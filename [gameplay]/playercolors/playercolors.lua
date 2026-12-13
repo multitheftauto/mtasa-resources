@@ -23,4 +23,6 @@ end
 addEventHandler("onResourceStart", root, handleResourceStartStop)
 addEventHandler("onResourceStop", root, handleResourceStartStop)
 
-
+-- Exported in meta.xml; other resources call exports.playercolors:getPlayerColor(player)
+getPlayerColor = getPlayerNametagColor
+getPlayerColour = getPlayerNametagColor
