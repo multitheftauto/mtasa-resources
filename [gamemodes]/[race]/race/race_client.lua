@@ -8,6 +8,87 @@ g_Pickups = {}
 g_VisiblePickups = {}
 g_Objects = {}
 
+local function applyMarkerTargetArrowProperties(marker, targetColor, rawTargetSize)
+	if targetColor == "" or targetColor == false then
+		targetColor = nil
+	end
+
+	local targetSize = tonumber(rawTargetSize)
+	if rawTargetSize ~= nil and rawTargetSize ~= false and rawTargetSize ~= "" and not targetSize then
+		return false
+	end
+	if targetSize and targetSize < -1 then
+		return false
+	end
+	if targetSize and targetSize < 0 then
+		targetSize = nil
+	end
+
+	if targetColor == nil and targetSize == nil then
+		return true
+	end
+
+	if not isElement(marker) or getMarkerType(marker) ~= "checkpoint" then
+		return false
+	end
+
+	local red, green, blue, alpha = getMarkerTargetArrowProperties(marker)
+	if not red then return false end
+	if targetColor ~= nil then
+		if type(targetColor) == "string" then
+			red, green, blue, alpha = getColorFromString(targetColor)
+			if not red then return false end
+		elseif type(targetColor) == "table" then
+			red, green, blue, alpha = tonumber(targetColor[1]), tonumber(targetColor[2]), tonumber(targetColor[3]), tonumber(targetColor[4]) or 255
+			if not red or not green or not blue then return false end
+		else
+			return false
+		end
+	end
+
+	if targetSize ~= nil then
+		return setMarkerTargetArrowProperties(marker, red, green, blue, alpha, targetSize)
+	end
+	return setMarkerTargetArrowProperties(marker, red, green, blue, alpha)
+end
+
+local function applyElementTargetArrowProperties(marker)
+	if not isElement(marker) or getElementType(marker) ~= "marker" then
+		return false
+	end
+
+	local target = getElementData(marker, "target")
+	if type(target) == "string" and target ~= "" then
+		local x, y, z = target:match("^%s*([^,]+),%s*([^,]+),%s*([^,]+)%s*$")
+		x, y, z = tonumber(x), tonumber(y), tonumber(z)
+		if not x or not y or not z or not setMarkerTarget(marker, x, y, z) then
+			return false
+		end
+	elseif type(target) == "table" then
+		local x, y, z = tonumber(target[1]), tonumber(target[2]), tonumber(target[3])
+		if not x or not y or not z or not setMarkerTarget(marker, x, y, z) then
+			return false
+		end
+	end
+
+	return applyMarkerTargetArrowProperties(marker,
+		getElementData(marker, "targetcolor"), getElementData(marker, "targetsize"))
+end
+
+local function applyCheckpointTargetArrowProperties(checkpoint)
+	return applyMarkerTargetArrowProperties(checkpoint.marker, checkpoint.targetcolor, checkpoint.targetsize)
+end
+
+local function updateElementTargetArrowProperties(dataName)
+	if getElementType(source) == "marker" and
+		(dataName == nil or dataName == "target" or dataName == "targetcolor" or dataName == "targetsize") then
+		applyElementTargetArrowProperties(source)
+	end
+end
+addEventHandler("onClientElementCreate", root, updateElementTargetArrowProperties)
+addEventHandler("onClientElementDataChange", root, updateElementTargetArrowProperties)
+addEventHandler("onClientElementStreamIn", root, updateElementTargetArrowProperties)
+
 addEventHandler('onClientResourceStart', resourceRoot,
 	function()
 		g_Players = getElementsByType('player')
@@ -181,6 +262,9 @@ function initRace(vehicle, checkpoints, objects, pickups, mapoptions, ranked, du
 	g_MapInfo = mapinfo
     g_PlayerInfo = playerInfo
     triggerEvent('onClientMapStarting', localPlayer, mapinfo )
+	for _, marker in ipairs(getElementsByType("marker")) do
+		applyElementTargetArrowProperties(marker)
+	end
 
 	g_dxGUI.mapdisplay:text("Map: "..g_MapInfo.name)
 
@@ -631,6 +715,7 @@ function showNextCheckpoint(bOtherPlayer)
 		local nextCheckpoint = g_Checkpoints[i+1]
 		local nextMarker = createCheckpoint(i+1)
 		setMarkerTarget(curCheckpoint.marker, unpack(nextCheckpoint.position))
+		applyCheckpointTargetArrowProperties(curCheckpoint)
 	end
 	if not Spectate.active then
 		setElementData(localPlayer, 'race.checkpoint', i)

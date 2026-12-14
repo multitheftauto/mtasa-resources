@@ -1,6 +1,6 @@
 g_MapObjAttrs = {
 	spawnpoint = { 'position', 'rotation', 'vehicle', 'paintjob', 'upgrades' },
-	checkpoint = { 'id', 'nextid', 'position', 'size', 'color', 'type', 'vehicle', 'paintjob', 'upgrades' },
+	checkpoint = { 'id', 'nextid', 'position', 'size', 'color', 'type', 'targetcolor', 'targetsize', 'vehicle', 'paintjob', 'upgrades' },
 	object = { 'position', 'rotation', 'model' },
 	pickup = { 'position', 'type', 'vehicle', 'paintjob', 'upgrades', 'respawn' }
 }
@@ -292,7 +292,7 @@ function RaceElementMap:getAll(name, type)
 				val = { tonumber(getElementData(element, "rotX")) or 0, tonumber(getElementData(element, "rotY")) or 0, tonumber(val or getElementData(element, "rotZ")) or 0 }
 			elseif attr == "position" then
 				val = val or { tonumber(getElementData(element, "posX")), tonumber(getElementData(element, "posY")), tonumber(getElementData(element, "posZ")) }
-			elseif val then
+			elseif attr ~= "targetcolor" and val then
 				val = DMRaceMapObject.parseValue(result[i], val)
 			end
 			if val == "" then
