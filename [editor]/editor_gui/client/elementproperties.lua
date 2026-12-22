@@ -898,7 +898,7 @@ function setPropertiesChanged(newState)
 		guiSetVisible(btnOK, true)
 	end
 
-	propertiesChanged = newstate
+	propertiesChanged = newState
 end
 
 function cancelProperties()

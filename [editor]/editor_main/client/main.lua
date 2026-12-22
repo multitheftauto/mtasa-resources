@@ -1105,7 +1105,7 @@ function suspend(leavePlayersAttached)
 	if (g_mode == CAMERA_MODE) then
 		triggerEvent("doSetFreecamDisabled", root, true)
 		unbindControl("select_target_mouse", "both", processFreecamClick)
-	elseif (mode == CURSOR_MODE) then
+	elseif (g_mode == CURSOR_MODE) then
 		showCursor(false,false)
 	end
 	g_suspendedCamera = { getCameraMatrix() }

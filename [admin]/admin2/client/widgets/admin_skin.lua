@@ -179,7 +179,7 @@ function aSkin.Refresh()
             end
         end
         for model, skinName in pairs(skins) do
-            if model:find(filter, 1, True) or skinName:lower():find(filter, 1, true) then
+            if model:find(filter, 1, true) or skinName:lower():find(filter, 1, true) then
                 local row = guiGridListAddRow(aSkin.List)
                 guiGridListSetItemText(aSkin.List, row, 1, model, false, true)
                 guiGridListSetItemText(aSkin.List, row, 2, skinName, false, false)

@@ -93,7 +93,7 @@ local function calculatePosition ( absX, absY )
 	local hit, _, _, tpZ = processLineOfSight ( tpX, tpY, 3000, tpX, tpY, -3000 )
 					 tpZ = hit and tpZ or "auto"
 	guiSetText ( aWarpToPositionX, tpX ); guiSetText ( aWarpToPositionY, tpY ); guiSetText ( aWarpToPositionZ, tpZ )
-	return tpX, tpY, tpY
+	return tpX, tpY, tpZ
 end
 
 local function getTeleportPosition ( )

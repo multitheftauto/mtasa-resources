@@ -132,6 +132,7 @@ addEventHandler(
         end
 
         local id = 0
+        local file_name
         if (status == "ok") then
             -- save a local copy
             local time2 = getRealTime()
@@ -151,7 +152,7 @@ addEventHandler(
             if (file_player == "") then
                 file_player = "screen"
             end
-            local file_name = file_player .. "_" .. file_time .. ".jpg"
+            file_name = file_player .. "_" .. file_time .. ".jpg"
             while (fileExists("screenshots\\" .. file_name)) do
                 file_name = file_player .. "_" .. file_time .. "_" .. file_counter .. ".jpg"
                 file_counter = file_counter + 1

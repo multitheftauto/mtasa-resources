@@ -73,7 +73,7 @@ function loadCFGIntoMemory ( cfgstr )
                 return false
             end
 
-            outputDebugString ( "[HEDIT] Importing "..line.." handling entries into defaults.xml." )
+            outputDebugString ( "[HEDIT] Importing "..#lines.." handling entries into defaults.xml." )
             outputDebugString ( "[HEDIT] This may take a while. Please wait." )
 
             setTimer ( function ( )

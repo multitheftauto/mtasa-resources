@@ -469,7 +469,7 @@ end
 
 function shieldingyet ()
 	if isElementInWater(localPlayer) == false then
-		if sheildon ~= 1 then
+		if shieldon ~= 1 then
 			currenttask = getPedSimplestTask ( localPlayer )
 			if not notblockingTasks[currenttask] then
 				killTimer ( blockcheck )

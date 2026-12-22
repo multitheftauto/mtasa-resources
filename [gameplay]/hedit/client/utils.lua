@@ -279,7 +279,7 @@ function saveClientHandling ( vehicle, name, description )
         local str = valueToString ( p, v )
         handling[p] = str
         if not xmlNodeSetAttribute ( handlingnode, p, str ) then
-            outputDebugString ( "Can't write attribute! property: "..tostring(property).." - str: "..tostring(str) )
+            outputDebugString ( "Can't write attribute! property: "..tostring(p).." - str: "..tostring(str) )
         end
     end
 
