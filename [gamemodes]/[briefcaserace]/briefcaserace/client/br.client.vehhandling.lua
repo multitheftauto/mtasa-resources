@@ -9,7 +9,7 @@ local intervalTickStart = 0
 
 local pausing = false
 local lastFrameTick -- we need to know the time elapsed since the last frame to calculate the change in velocity due to gravity
---local lastFrameSpeed = 0 -- used to comapre the current speed to last speed to check big drops, and thus detect collisions
+--local lastFrameSpeed = 0 -- used to compare the current speed to last speed to check big drops, and thus detect collisions
 
 local lastVelX, lastVelY, lastVelZ = 0, 0, 0
 

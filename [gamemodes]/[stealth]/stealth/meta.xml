@@ -54,7 +54,7 @@
 		<setting name="satchelammo" value="[4]" />
 		<setting name="teargasammo" value="[4]" />
 		<setting name="molatovammo" value="[4]" />
-		<!--Table of weapons that lasersight is enabled.  Just use [ ] if you want to disable.  Note this wont work for weapons that laser sight is not coded for (atm only Sniper + M4) -->
+		<!--Table of weapons that lasersight is enabled.  Just use [ ] if you want to disable.  Note this won't work for weapons that laser sight is not coded for (atm only Sniper + M4) -->
 		<setting name="lasersight" value="[ [ 31, 34 ] ]" />
 	</settings>
 </meta>

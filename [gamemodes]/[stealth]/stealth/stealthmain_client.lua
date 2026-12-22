@@ -120,7 +120,7 @@ function confirmSelections ( button, state, absoluteX, absoluteY, worldX, worldY
 		teamName = "mercenaries" --if its the mercernariesOK it must be the mercenaries team
 	elseif source == spiesOK then
 		teamName = "spies"
-	else --if it wasnt either, for some reason, just stop the function.
+	else --if it wasn't either, for some reason, just stop the function.
 		return
 	end
 	showCursor (false)
@@ -169,7 +169,7 @@ function confirmSelections ( button, state, absoluteX, absoluteY, worldX, worldY
 		end
 	end
 
-	--now we retrieve the new selections, incase they have changed
+	--now we retrieve the new selections, in case they have changed
 	primarySelection = getSelectedWeapon ( teamName, "primary" )
 	secondarySelection = getSelectedWeapon ( teamName, "secondary" )
 	throwableSelection = getSelectedWeapon ( teamName, "throwable" )
@@ -227,7 +227,7 @@ getSelectedWeapon (  string teamName, string category )
 * category: This is the selection category.  Can either be "primary", "secondary", "throwable", "spygadget"
 
 This will return the exact string of the item they selected (see appropriate values in the table below) in that category.
-If they didnt select one, or an invalid team or category was input, it will return false.
+If they didn't select one, or an invalid team or category was input, it will return false.
 
 ----
 To forcefully set an item in a certain category, use
@@ -242,7 +242,7 @@ It will return true if successful, false otherwise.  Passing too high or low num
 Lastly, ive left some code in the confirmSelections function below, which is commented.  You should find this useful.
 -----------------------------------------------------------------------------]]
 
---set the weapons you want here.  Easilly change the names or add new ones, so long as syntax is correct
+--set the weapons you want here.  Easily change the names or add new ones, so long as syntax is correct
 mercenariesWeapons = {
 ["primary"] = {
 				"spaz-12",
@@ -291,7 +291,7 @@ spiesWeapons = {
 				"armor"
 				}
 }
---lua cant tell the order of tables which have strings as keys.  so you have to define what order categories should be created in the menu
+--lua can't tell the order of tables which have strings as keys.  so you have to define what order categories should be created in the menu
 catOrder = {
 ["primary"] = 0,
 ["secondary"] = 1,
@@ -307,7 +307,7 @@ local menuHeight = 0.34
 
 local gridlistGap = 0.05
 
----------------------I dont suggest you edit anything below this line unless you know what you''re doing-----------------
+---------------------I don't suggest you edit anything below this line unless you know what you''re doing-----------------
 
 function setupStealthMenus ( name )
 	if name ~= getThisResource() then return end
@@ -321,7 +321,7 @@ function setupStealthMenus ( name )
 	spiesOK = guiCreateButton ( 0.4, 0.85, 0.20, 0.15, "OK", true, spiesMenu )
 	mercenariesOK = guiCreateButton ( 0.4, 0.85, 0.20, 0.15, "OK", true, mercenariesMenu )
 
-	--make it so they cant be moved or sized
+	--make it so they can't be moved or sized
 --	guiWindowSetMovable ( spiesMenu, false )
 --	guiWindowSetMovable ( mercenariesMenu, false )
 --	guiWindowSetSizable ( spiesMenu, false )

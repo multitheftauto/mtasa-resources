@@ -7,7 +7,7 @@ function elementSearch ( cachetable, query, results, foundCache )
 		if ( type(gindex) == "string" ) then --if a category
 			results = elementSearch ( object, query, results, foundCache ) --recursively check this category
 		else
-			if not foundCache[model] then --if it wasnt found already
+			if not foundCache[model] then --if it wasn't found already
 				local matches = false
 				if query == "" then
 					table.insert ( results, object )

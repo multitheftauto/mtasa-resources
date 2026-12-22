@@ -39,7 +39,7 @@ addEventHandler('onRequestAddonsChange', resourceRoot,
 -- Get info about addons running or not
 --------------------------------
 function getAddonsInfo()
-	-- Find availible
+	-- Find available
 	local addonsInfoMap = {}
 	for _, resource in ipairs(getResources()) do
 		if getResourceInfo ( resource, 'addon' ) == 'race' then

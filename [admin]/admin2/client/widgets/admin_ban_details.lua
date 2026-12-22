@@ -31,7 +31,7 @@ function aBanDetails.Show(banID, showUnban)
     addEventHandler("onClientGUIClick", aBanDetails.Form, aBanDetails.onClick)
     guiSetVisible(aBanDetails.Form, true)
 
-    -- Toggle visibilty of certain elements if this is being opened as a confimration dialog for unban action
+    -- Toggle visibility of certain elements if this is being opened as a confirmation dialog for unban action
     if showUnban then
         guiSetText(aBanDetails.ConfirmationText, "Are you sure you want to remove this ban?")
         guiSetVisible(aBanDetails.CloseButton, false)

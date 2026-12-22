@@ -197,7 +197,7 @@ sfxBrowser.ms_Data = {
 		{num = 52, mission = "9400 -  9451", desc = "Tanker Commander Dialogue"};
 		{num = 77, mission = "9600 -  9676", desc = "Small Town Bank Dialogue"};
 		{num = 115, mission = "9800 -  9914", desc = "Extra Catalina Dialogue 2"};
-		{num = 16, mission = "10000 - 10015", desc = "High Stakes, Low Rider Dialoge"};
+		{num = 16, mission = "10000 - 10015", desc = "High Stakes, Low Rider Dialogue"};
 		{num = 15, mission = "10200 - 10214", desc = "Impounded Dialogue (Unused)"};
 		{num = 10, mission = "10400 - 10409", desc = "Extra Cesar Dialogue"};
 		{num = 64, mission = "10600 - 10663", desc = "Burning Desire Dialogue"};

@@ -196,7 +196,7 @@ addEventHandler ( "onClientRender", root,
 					break
 				end
 				local l,t,r,b
-				--If we arent using a bounding box
+				--If we aren't using a bounding box
 				if not self.tBoundingBox then
 					--Decide if we use relative or absolute
 					local p_screenX,p_screenY = 1,1

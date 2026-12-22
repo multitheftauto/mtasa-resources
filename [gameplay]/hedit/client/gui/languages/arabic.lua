@@ -14,7 +14,7 @@ guiLanguage.arabic = {
 
     sameValue = "The %s is already that!",
     exceedLimits = "Value used at %s exceeds the limit. [%s]!",
-    cantSameValue = "%s may not the same as %s!",
+    cantSameValue = "%s may not be the same as %s!",
     needNumber = "يجب عليك استخدام رقم",
     unsupportedProperty = "%s هذه ليست خاصية مدعومة.",
     successRegular = "%s set to %s.",

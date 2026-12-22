@@ -22,7 +22,7 @@
 	<!-- the time limit in minutes. If no one reaches the point limit by this time, the game will end. Possible values: [ false ] - no time limit, [ 30 ] - 30 minute time limit -->
         <setting name="#timelimit" value="[ false ]" />
 
-	<!-- a boolean indicating whether the briefcase can only be deliverd on foot: [ false ] - on foot or in car, [ true ] - only on foot -->
+	<!-- a boolean indicating whether the briefcase can only be delivered on foot: [ false ] - on foot or in car, [ true ] - only on foot -->
         <setting name="#onfootonly" value="[ true ]" />
 
 	<!-- A boolean indicating whether to hide the destination blip from enemies (players without the blip): [ true ] - hide, [ false ] - don't hide -->
@@ -47,7 +47,7 @@
 	<!-- A boolean indicating whether friendly fire is enabled (teams only): [ true ], [ false ] -->
         <setting name="#ff" value="[ false ]" />
 
-	<!-- the skins used for each team (teams only): key is the team name, value is a comma seperated string of skin IDs, e.g. [ {'Ballas':'105,106'} ] -->
+	<!-- the skins used for each team (teams only): key is the team name, value is a comma-separated string of skin IDs, e.g. [ {'Ballas':'105,106'} ] -->
         <setting name="#teamskins" value="[ { 'Suits':'17,57.141,147,153,165,166,186,187,227,228', 'Hippies':'77,79,134,135,136,137,168,181,212,213,230,239,78' } ]" />
 
 	<!-- A boolean indicating whether to show debug output: [ true ], [ false ] -->

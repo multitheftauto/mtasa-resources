@@ -157,7 +157,7 @@ function shootingnoise ( weapon )
 	end
 end
 
---THIS PART CAUSES PLAYERS TO MAKE NOISE IF THEY DONT CROUCH OR SLOW WALK
+--THIS PART CAUSES PLAYERS TO MAKE NOISE IF THEY DON'T CROUCH OR SLOW WALK
 function walksoundstart (source, key, keystate)
 	if isplayermoving ~= 1 then
 		movementsound = setTimer ( movementcheck, 900, 0 )

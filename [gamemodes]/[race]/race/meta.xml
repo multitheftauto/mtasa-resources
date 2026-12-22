@@ -280,7 +280,7 @@
 					friendlyname="Anyone can spectate"
 					group="Spectating"
 					accept="false,true"
-					desc="Allow any player to start spectating with the 'B' key. (Does not work in no repawn maps)"
+					desc="Allow any player to start spectating with the 'B' key. (Does not work in maps without respawns)"
 					/>
 
 		<setting name="*norsadminspectate" value="false"

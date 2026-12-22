@@ -19,11 +19,11 @@
 	<settings>
 		<setting friendlyname="Rows on the board" name="*boardRows" value="[10]"/>
 		<setting friendlyname="Columns on the board" name="*boardColumns" value="[8]"/>
-		<setting friendlyname="Remaing/winning boards" desc="Remaing boards at the end of the round" name="*winningBoards" value="[3]"/>
+		<setting friendlyname="Remaining/winning boards" desc="Remaining boards at the end of the round" name="*winningBoards" value="[3]"/>
 		<setting friendlyname="Score limit" desc="Amount of score needed to win" name="*scoreLimit" value="[10]"/>
 		<setting friendlyname="Falling boards interval nr.1" desc="The first interval between the falling boards, used when 30 or more remain boards" name="*callSpeedA" value="[250]"/>
-		<setting friendlyname="Falling boards interval nr.2" desc="The second interval between the falling boards, used when 15 to 29 remaing boards" name="*callSpeedB" value="[500]"/>
-		<setting friendlyname="Falling boards interval nr.3" desc="The last interval between the falling boards, used when 14 or less remaing boards" name="*callSpeedC" value="[750]"/>
+		<setting friendlyname="Falling boards interval nr.2" desc="The second interval between the falling boards, used when 15 to 29 remaining boards" name="*callSpeedB" value="[500]"/>
+		<setting friendlyname="Falling boards interval nr.3" desc="The last interval between the falling boards, used when 14 or less remaining boards" name="*callSpeedC" value="[750]"/>
 		<setting name="*peacefulMode" value="true"
 					friendlyname="PeacefulMode"
 					accept="true,false"

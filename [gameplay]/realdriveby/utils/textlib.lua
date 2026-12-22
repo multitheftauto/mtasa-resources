@@ -205,7 +205,7 @@ addEventHandler ( "onClientRender", root,
 					break
 				end
 				local l,t,r,b
-				--If we arent using a bounding box
+				--If we aren't using a bounding box
 				if not self.tBoundingBox then
 					--Decide if we use relative or absolute
 					local p_screenX,p_screenY = 1,1
@@ -251,7 +251,7 @@ addEventHandler ( "onClientRender", root,
 					att4 = att4 or 0
 					att5 = att5 or self.tColor[4]
 					outlinesize = att1 or 2
-					outlinesize = math.min(self.fScale,outlinesize) --Make sure the outline size isnt thicker than the size of the label
+					outlinesize = math.min(self.fScale,outlinesize) --Make sure the outline size isn't thicker than the size of the label
 					if outlinesize > 0 then
 						for offsetX=-outlinesize,outlinesize,outlinesize do
 							for offsetY=-outlinesize,outlinesize,outlinesize do

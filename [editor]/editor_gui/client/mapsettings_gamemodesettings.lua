@@ -9,7 +9,7 @@ function(tableEDF, resource, isMapLoading)
 	--store all our data neatly under the resource
 	edfSettings[resource] = tableEDF["settings"]
 	refreshGamemodeSettings()
-	--send back the intepreted gui table so the server knows the settings !!Lazy, server could interpret this info or only one client could send it
+	--send back the interpreted gui table so the server knows the settings !!Lazy, server could interpret this info or only one client could send it
 	-- prevent edf from overwriting map settings while the map is being loaded
 	if not isMapLoading then
 		mapsettings.gamemodeSettings = copyTable ( mapsettings.rowValues )
@@ -24,7 +24,7 @@ function(resource, isMapLoading)
 	--store all our data neatly under the resource
 	edfSettings[resource] = nil
 	refreshGamemodeSettings()
-	--send back the intepreted gui table so the server knows the settings !!Lazy, server could interpret this info or only one client could send it
+	--send back the interpreted gui table so the server knows the settings !!Lazy, server could interpret this info or only one client could send it
 	-- prevent edf from overwriting map settings while the map is being loaded
 	if not isMapLoading then
 		mapsettings.gamemodeSettings = copyTable ( mapsettings.rowValues )

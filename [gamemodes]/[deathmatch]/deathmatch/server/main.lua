@@ -6,7 +6,7 @@ local defaults = {
 	fragLimit = 10,
 	timeLimit = 600, --10 minutes
 	respawnTime = 10, -- 10 seconds
-	spawnWeapons = "22:100", -- "weaponID:ammo,weaponID:ammmo"
+	spawnWeapons = "22:100", -- "weaponID:ammo,weaponID:ammo"
 }
 
 --

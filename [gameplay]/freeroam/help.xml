@@ -1,7 +1,7 @@
 <help popup="yes">
 Freeroam GUI
 
-When you first join, you are given an image of the San Andreas map. Doubleclick an area on the map to spawn. Once you've spawned, you can either press F1 for a selection of buttons for common functions, or type a command as listed below:
+When you first join, you are given an image of the San Andreas map. Double-click an area on the map to spawn. Once you've spawned, you can either press F1 for a selection of buttons for common functions, or type a command as listed below:
 
 Player:
  ss / setskin [id]

@@ -35,7 +35,7 @@ function aMuteDetails.Show(Serial, showUnmtue)
     addEventHandler("onClientGUIClick", aMuteDetails.Form, aMuteDetails.onClick)
     guiSetVisible(aMuteDetails.Form, true)
 
-    -- Toggle visibilty of certain elements if this is being opened as a confimration dialog for unmute action
+    -- Toggle visibility of certain elements if this is being opened as a confirmation dialog for unmute action
     if showUnmtue then
         guiSetText(aMuteDetails.ConfirmationText, "Are you sure you want to remove this mute?")
         guiSetVisible(aMuteDetails.CloseButton, false)

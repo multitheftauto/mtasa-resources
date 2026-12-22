@@ -63,7 +63,7 @@ end
 --// Get 'new' matrix object //
 --/////////////////////////////
 
---// matrix:new ( rows [, comlumns [, value]] )
+--// matrix:new ( rows [, columns [, value]] )
 -- if rows is a table then sets rows as matrix
 -- if rows is a table of structure {1,2,3} then it sets it as a vector matrix
 -- if rows and columns are given and are numbers, returns a matrix with size rowsxcolumns
@@ -106,7 +106,7 @@ function matrix:new( rows, columns, value )
 	return setmetatable( mtx,matrix_meta )
 end
 
---// matrix ( rows [, comlumns [, value]] )
+--// matrix ( rows [, columns [, value]] )
 -- set __call behaviour of matrix
 -- for matrix( ... ) as matrix.new( ... )
 setmetatable( matrix, { __call = function( ... ) return matrix.new( ... ) end } )
@@ -122,7 +122,7 @@ setmetatable( matrix, { __call = function( ... ) return matrix.new( ... ) end } 
 --// matrix 'matrix' functions //
 --///////////////////////////////
 
---// for real, complx and symbolic matrices //--
+--// for real, complex and symbolic matrices //--
 
 -- note: real and complex matrices may be added, subtracted, etc.
 --		real and symbolic matrices may also be added, subtracted, etc.
@@ -331,7 +331,7 @@ function matrix.det( m1 )
 			-- traverse all fields setting element to zero
 			-- we don't set to zero cause we don't use that column anymore then anyways
 			for i = 1,rows-1 do
-				-- factor is the dividor of the first element
+				-- factor is the divisor of the first element
 				-- if element is not already zero
 				if not fiszero( mtx[i][j] ) then
 					local factor = mtx[i][j]/subdet
@@ -401,7 +401,7 @@ local numfiszero = function( num ) return num == 0 end
 local numfsetzero = function( mtx,i,j ) mtx[i][j] = 0 end
 local numfisone = function( num ) return math.abs(num) == 1 end
 local numfsetone = function( mtx,i,j ) mtx[i][j] = 1 end
--- note: in --// ... //-- we have a way that does no divison,
+-- note: in --// ... //-- we have a way that does no division,
 -- however with big number and matrices we get problems since we do no reducing
 function matrix.dogauss( mtx )
 	local fiszero,fsetzero,fisone,fsetone,abs
@@ -421,7 +421,7 @@ function matrix.dogauss( mtx )
 	local rows,columns = #mtx,#mtx[1]
 	-- stairs left -> right
 	for j = 1,rows do
-		-- check if element can be setted to one
+		-- check if element can be set to one
 		if setelementtosmallest( mtx,j,j,fiszero,fisone,abs ) then
 			-- start parsing rows
 			for i = j+1,rows do
@@ -516,12 +516,12 @@ end
 -- condition: matrix rows == matrix columns; must have a invers matrix and a square root
 -- if called without additional arguments, the function finds the first nearest square root to
 -- input matrix, there are others but the error between them is very small
--- if called with agument iters, the function will return the matrix by number of iterations
+-- if called with argument iters, the function will return the matrix by number of iterations
 -- the script returns:
 --		as first argument, matrix^.5
 --		as second argument, matrix^-.5
 --		as third argument, the average error between (matrix^.5)^2-inputmatrix
--- you have to determin for yourself if the result is sufficent enough for you
+-- you have to determine for yourself if the result is sufficient for you
 -- local average error
 local function get_abs_avg( m1, m2 )
 	local dist = 0
@@ -843,7 +843,7 @@ end
 local get_str = function( e )
 	return tostring(e)
 end
--- local get_elemnts in string and formated
+-- local get_elemnts in string and formatted
 local getf_tstr = function( t,fstr )
 	local tval = {}
 	for i,v in ipairs( t ) do
@@ -872,7 +872,7 @@ function matrix.tostring( mtx, formatstr )
 		elseif mtype == "complex" then getstr = getf_cxstr
 		elseif mtype == "symbol" then getstr = getf_symstr
 		else getstr = getf_str end
-		-- iteratr
+		-- iterator
 		for i = 1,#mtx do
 			local tstr = {}
 			for j = 1,#mtx[1] do
@@ -1163,7 +1163,7 @@ end
 --////////////////////////--
 
 --// MetaTable
--- as we declaired on top of the page
+-- as we declared on top of the page
 -- local/shared metatable
 -- matrix_meta
 

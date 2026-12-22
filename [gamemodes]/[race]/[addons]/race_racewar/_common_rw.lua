@@ -8,7 +8,7 @@ _TESTING = false				-- Any user can issue test commands
 
 
 ---------------------------------------------------------------------------
--- Math extentions
+-- Math extensions
 ---------------------------------------------------------------------------
 function math.lerp(from,to,alpha)
 	return from + (to-from) * alpha
@@ -35,7 +35,7 @@ end
 
 
 ---------------------------------------------------------------------------
--- String extentions
+-- String extensions
 ---------------------------------------------------------------------------
 function string:split(sep)
 	if #self == 0 then
@@ -56,7 +56,7 @@ end
 
 
 ---------------------------------------------------------------------------
--- Table extentions
+-- Table extensions
 ---------------------------------------------------------------------------
 function table.map(t, callback, ...)
 	for k,v in ipairs(t) do

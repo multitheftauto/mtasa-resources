@@ -345,7 +345,7 @@ function loadHandling ( vehicle, lowerCaseName, cacheLib )
     local cache = xmlCache[cachelib][lowerCaseName]
 
     if not cache then
-        outputHandlingLog ( "unexisting save" )
+        outputHandlingLog ( "nonexistent save" )
         return false
     end
 

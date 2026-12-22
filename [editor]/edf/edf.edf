@@ -9,7 +9,7 @@
 		<data name="doublesided" type="selection:false,true" description="MTA double sidedness" required="false" />
 		<data name="scale" type="number" description="Object scale" default="1" required="false" />
 		<data name="collisions" type="selection:true,false" description="Object collisions" required="false" default="true" />
-		<data name="breakable" type="selection:true,false" description="Object breakablity" required="false" default="true" />
+		<data name="breakable" type="selection:true,false" description="Object breakability" required="false" default="true" />
 		<data name="frozen" type="selection:false,true" description="Frozen" required="false" default="false" />
 	</element>
 	<element name="marker" friendlyname="Marker">
@@ -27,7 +27,7 @@
 		<data name="position" type="coord3d" description="XYZ position" default="0,0,0" />
 		<data name="type" type="pickupType" description="Pickup type" default="health" />
 		<data name="amount" type="number" description="Health points, armor points or weapon ammo" default="100" />
-		<data name="respawn" type="integer" description="Respawn time in miliseconds" default="30000" />
+		<data name="respawn" type="integer" description="Respawn time in milliseconds" default="30000" />
 		<data name="interior" type="integer" description="GTA interior world" default="0" />
 		<data name="dimension" type="integer" description="MTA dimension" default="0" />
 	</element>

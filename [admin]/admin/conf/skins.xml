@@ -40,7 +40,7 @@
 		<skin model="309" name="Janitor" />
 		<skin model="310" name="Big Bear" />
 		<skin model="311" name="Big Smoke with Vest" />
-		<skin model="312" name="Physco" />
+		<skin model="312" name="Psycho" />
 	</group>
 	<group name="Beach">
 		<skin model="18" name="Black Beachguy" />
@@ -115,7 +115,7 @@
 		<skin model="31" name="Fat Cowgirl" />
 		<skin model="33" name="Bounty Hunter" />
 		<skin model="34" name="Marlboro Man" />
-		<skin model="44" name="Tatooed Plaid" />
+		<skin model="44" name="Tattooed Plaid" />
 		<skin model="128" name="Native Rancher" />
 		<skin model="129" name="Native Librarian" />
 		<skin model="130" name="Native Ugly" />
@@ -338,7 +338,7 @@
 		<skin model="245" name="Ghetto Ho" />
 		<skin model="246" name="Cop Stripper" />
 		<skin model="249" name="Pimp" />
-		<skin model="256" name="Shoolgirl 2" />
+		<skin model="256" name="Schoolgirl 2" />
 		<skin model="257" name="Bondage Girl" />
 	</group>
 	<group name="Sports">

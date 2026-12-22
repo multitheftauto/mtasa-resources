@@ -488,7 +488,7 @@ function getRandomMapCompatibleWithGamemode( gamemode, oldestPercentage, minSpaw
 			return map
 		end
 
-		-- Remember best match incase we cant find any with enough spawn points
+		-- Remember best match in case we can't find any with enough spawn points
 		if not fallbackMap or getMapSpawnPointCount( fallbackMap ) < getMapSpawnPointCount( map ) then
 			fallbackMap = map
 		end
@@ -515,7 +515,7 @@ function getRandomMapCompatibleWithGamemode( gamemode, oldestPercentage, minSpaw
 end
 
 -- Look for spawnpoints in map file
--- Not very quick as it loads the map file everytime
+-- Not very quick as it loads the map file every time
 function countSpawnPointsInMap(res)
 	local count = 0
 	local meta = xmlLoadFile(':' .. getResourceName(res) .. '/' .. 'meta.xml')

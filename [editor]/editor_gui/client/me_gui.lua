@@ -7,7 +7,7 @@ local bar = {}
 menuButtons = { { ["name"]="new" },{ ["name"]="open" },{ ["name"]="save" },{ ["name"]="save as" },{ ["name"]="options" },{ ["name"]="undo" },{ ["name"]="redo" }, { ["name"]="locations" }--[[,{ ["name"]="clipboard" },{ ["name"]="exit" } ]]}
 secondMenuButtons = { { ["name"]="current elements" },{ ["name"]="map settings" },{["name"]="definitions"}, { ["name"]="test" } }
 
-resourceElementDefinitions = {} --This table stores all edf definitions of every element type accroding to resource.
+resourceElementDefinitions = {} --This table stores all edf definitions of every element type according to resource.
 iconData = {} --iconData allows differentiation between different icon types, and stores the function for each icon.
 elementIcons = {} --these are the icons that go along the bottom
 

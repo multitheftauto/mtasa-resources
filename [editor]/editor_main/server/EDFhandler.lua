@@ -1,4 +1,4 @@
-local clientGUILoaded = {} --We dont want to trigger client events if they havent downloaded client scripts yet
+local clientGUILoaded = {} --We don't want to trigger client events if they haven't downloaded client scripts yet
 loadedEDF = {}
 
 addEventHandler ( "onResourceStart", resourceRoot,

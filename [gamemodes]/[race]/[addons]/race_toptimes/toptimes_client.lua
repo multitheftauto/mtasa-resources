@@ -157,7 +157,7 @@ function CToptimes:openWindow ()
 	local sizeY = self.size.y
 
 	-- windowbg is the root gui element.
-	-- windowbg holds the backround image, to which the required alpha is applied
+	-- windowbg holds the background image, to which the required alpha is applied
 	self.gui['windowbg'] = guiCreateStaticImage(100, 100, sizeX, sizeY, 'img/timepassedbg.png', false, nil)
 	guiSetAlpha(self.gui['windowbg'], 0.4)
 	guiSetVisible( self.gui['windowbg'], false )

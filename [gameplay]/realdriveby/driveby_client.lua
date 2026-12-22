@@ -15,7 +15,7 @@ local function setupDriveby( player, seat )
 	else
 		driver = false
 	end
-	--By default, we set the player's equiped weapon to nothing.
+	--By default, we set the player's equipped weapon to nothing.
 	setPedWeaponSlot( localPlayer, 0 )
 	if settings.autoEquip then
 		toggleDriveby()
@@ -87,12 +87,12 @@ addEventHandler("doSendDriveBySettings",localPlayer,
 
 --This function handles the driveby toggling key.
 function toggleDriveby()
-	--If he's not in a vehicle dont bother
+	--If he's not in a vehicle don't bother
 	if not isPedInVehicle( localPlayer ) then return end
-	--If its a blocked vehicle dont allow it
+	--If its a blocked vehicle don't allow it
 	local vehicleID = getElementModel ( getPedOccupiedVehicle ( localPlayer ) )
 	if settings.blockedVehicles[vehicleID] then return end
-	--Has he got a weapon equiped?
+	--Has he got a weapon equipped?
 	local equipedWeapon = getPedWeaponSlot( localPlayer )
 	if settings.enabled and equipedWeapon == 0 then
 		if exitingVehicle then return end
@@ -125,7 +125,7 @@ function toggleDriveby()
 			switchTo = lastSlot
 			switchToWeapon = lastSlotWeapon
 		end
-		--If a valid weapon was not found, dont set anything.
+		--If a valid weapon was not found, don't set anything.
 		if not switchTo then return end
 		setPedDoingGangDriveby ( localPlayer, true )
 		setPedWeaponSlot( localPlayer, switchTo )
@@ -175,11 +175,11 @@ function switchDrivebyWeapon(key2, progress)
 	if block then return end
 	progress = tonumber(progress)
 	if not progress then return end
-	--If the fire button is being pressed dont switch
+	--If the fire button is being pressed don't switch
 	if shooting then return end
-	--If he's not in a vehicle dont bother
+	--If he's not in a vehicle don't bother
 	if not isPedInVehicle( localPlayer ) then return end
-	--If he's not in driveby mode dont bother either
+	--If he's not in driveby mode don't bother either
 	local currentWeapon = getPedWeapon( localPlayer )
 	if currentWeapon == 1 then currentWeapon = 0 end --If its a brass knuckle, set it to a fist to avoid confusion
 	local currentSlot = getPedWeaponSlot(localPlayer)
@@ -217,7 +217,7 @@ function switchDrivebyWeapon(key2, progress)
 			break
 		end
 	end
-	--If a valid weapon was not found, dont set anything.
+	--If a valid weapon was not found, don't set anything.
 	if not switchTo then return end
 	lastSlot = switchTo
 	setPedWeaponSlot( localPlayer, switchTo )
@@ -226,7 +226,7 @@ end
 addCommandHandler ( "Next driveby weapon", switchDrivebyWeapon )
 addCommandHandler ( "Previous driveby weapon", switchDrivebyWeapon )
 
---Here lies the stuff that limits shooting speed (so slow weapons dont shoot ridiculously fast)
+--Here lies the stuff that limits shooting speed (so slow weapons don't shoot ridiculously fast)
 local limiterTimer
 function limitDrivebySpeed ( weaponID )
 	local speed = settings.shotdelay[tostring(weaponID)]

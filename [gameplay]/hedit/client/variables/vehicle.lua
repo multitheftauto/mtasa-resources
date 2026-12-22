@@ -24,7 +24,7 @@ addEventHandler ( "onClientPlayerWasted", localPlayer,
 -- And exiting normally.
 addEventHandler ( "onClientVehicleStartExit", root,
     function ( player )
-        -- Possible fix for when someone is trying to jack a locked vehicle, you cant open the editor anymore.
+        -- Possible fix for when someone is trying to jack a locked vehicle, you can't open the editor anymore.
         if player == localPlayer and not isVehicleLocked ( source ) then
             clearLog ( )
             pVehicle = false

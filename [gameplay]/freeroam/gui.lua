@@ -1,7 +1,7 @@
 local CONTROL_MARGIN_RIGHT = 5
 local LINE_MARGIN = 5
 local LINE_HEIGHT = 16
-local g_gridListContents = {}   -- info about binded gridlists
+local g_gridListContents = {}   -- info about bound gridlists
 local g_openedWindows = {}      -- {window1table = true, window2table = true, ...}
 local g_protectedElements = {}
 local GRIDLIST_UPDATE_CHUNK_SIZE = 10
@@ -692,7 +692,7 @@ function resetGridListPath(...)
 end
 
 function _updateBindedGridList(gridlist, listdata, expandLastLevel, isContinuation)
-	-- Updates the contents of a binded gridlist, following the current path
+	-- Updates the contents of a bound gridlist, following the current path
 	-- If expandLastLevel is true, when entering a view of groups with leaves right under
 	-- them, the leaves will be displayed in the list under the group headers
 	-- (instead of having to double click the group to view the leaves)

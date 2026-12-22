@@ -4,13 +4,13 @@ topMenuClicked = {} --a table storing all functions when the topmenu is clicked
 --since the highlighter covers an icon button, this function acts as a redirect and triggers the function for the proper button
 function buttonClicked(mouseButton, state )
 	if state ~= "up" then return end --Happens when you release the click
-	if source == guiGetMouseOverElement() then --we dont attach it to the event handler, because "selected" changes (we cant destroy or order GUI)
+	if source == guiGetMouseOverElement() then --we don't attach it to the event handler, because "selected" changes (we can't destroy or order GUI)
 		--tutorial hooks in here
 		if ( tutorialBlock ) then
 			if currentButton == tutorialBlock and mouseButton == "left" then
 				--if we need to outbranch, these could be made into events later
 				playSoundFrontEnd ( 41 )
-				--iconData stores the appropriate function to call for a button.  The button itself is passed as a var incase its an element icon.
+				--iconData stores the appropriate function to call for a button.  The button itself is passed as a var in case it's an element icon.
 				iconData[currentButton]["clicked"]( currentButton, mouseButton )
 				if tutorialVars.blockTutorialNext then return end
 				tutorialNext()
@@ -19,7 +19,7 @@ function buttonClicked(mouseButton, state )
 			if currentButton then
 				--if we need to outbranch, these could be made into events later
 				playSoundFrontEnd ( 41 )
-				--iconData stores the appropriate function to call for a button.  The button itself is passed as a var incase its an element icon.
+				--iconData stores the appropriate function to call for a button.  The button itself is passed as a var in case it's an element icon.
 				if (iconData[currentButton].name == "save" or iconData[currentButton].name == "save as") then
 					exports.editor_main:dropElement()
 				end

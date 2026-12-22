@@ -7,7 +7,7 @@
 --
 -- Override
 --
--- Multiple persistant settings
+-- Multiple persistent settings
 --
 --------------------------------------------------------
 Override = {}
@@ -64,7 +64,7 @@ function Override.set( reason, element, value, var, default )
 	if not Override.list[element] then		Override.list[element] = {}		end
 	if not Override.list[element][var] then	Override.list[element][var] = { default=default}	end
 	Override.list[element][var][reason] = value
-	-- Set timer to auto-flush incase it is not done manually
+	-- Set timer to auto-flush in case it is not done manually
 	if not TimerManager.hasTimerFor("override") then
 		TimerManager.createTimerFor("map","override"):setTimer( Override.flushAll, 50, 1 )
 	end

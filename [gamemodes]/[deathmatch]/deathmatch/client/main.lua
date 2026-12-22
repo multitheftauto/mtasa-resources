@@ -145,7 +145,7 @@ function localPlayerWasted()
     -- set timer to show the spectate screen
     _wastedTimer = setTimer(startSpectating, WASTED_CAMERA_DURATION, 1)
 
-    -- create a respawn timer is repawn is enabled
+    -- create a respawn timer if respawning is enabled
     if _respawnTime > 0 then
         _respawnTimer = exports.missionTimer:createMissionTimer(WASTED_CAMERA_DURATION + _respawnTime, true, "You will respawn in %s seconds", 0.5, 50, true, "default-bold", 1)
     end

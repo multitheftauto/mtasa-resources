@@ -23,7 +23,7 @@ function saveGaugePositionToFile( )
 		xmlSaveFile( xml );
 		return
 	end
-	outputDebugString( "Coundn't save gauge position." );
+	outputDebugString( "Couldn't save gauge position." );
 end
 
 function loadGaugePositionFromFile( )

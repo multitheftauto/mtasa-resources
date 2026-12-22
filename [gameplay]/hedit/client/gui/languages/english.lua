@@ -6,7 +6,7 @@ guiLanguage.english = {
 
     restrictedPassenger = "You are not allowed to use the handling editor as a passenger.",
     needVehicle = "You must be driving a vehicle to use the handling editor!",
-    needLogin = "You must be logged in in order to view this menu.",
+    needLogin = "You must be logged in to view this menu.",
     needAdmin = "You must be logged in as an administrator to access this menu.",
     accessDenied = "You do not have the required permissions to access this menu.",
     invalidView = "This menu does not exist!",
@@ -14,7 +14,7 @@ guiLanguage.english = {
 
     sameValue = "The %s is already that!",
     exceedLimits = "Value used at %s exceeds the limit. [%s]!",
-    cantSameValue = "%s may not the same as %s!",
+    cantSameValue = "%s may not be the same as %s!",
     needNumber = "You must use a number!",
     unsupportedProperty = "%s is not a supported property.",
     successRegular = "%s set to %s.",
@@ -44,7 +44,7 @@ guiLanguage.english = {
     unsaved = "Unsaved",
 
     clickToEdit = "Click to edit or drag to quick-tune.",
-    enterToSubmit = "Press enter to confirm.",
+    enterToSubmit = "Press Enter to confirm.",
     clickToViewFullLog = "Click to view the complete vehicle log.",
     copiedToClipboard = "The handling settings have been copied to the clipboard!",
 
@@ -241,7 +241,7 @@ guiLanguage.english = {
         ["identifier"] = {
             friendlyName = "Vehicle Identifier",
             information = "This represents the vehicle identifier to be used in handling.cfg.",
-            syntax = { "String", "Only use valid identifiers, otherwise exporting wont work." }
+            syntax = { "String", "Use only valid identifiers. Otherwise, exporting won't work." }
         },
         ["mass"] = {
             friendlyName = "Mass",
@@ -465,7 +465,7 @@ guiLanguage.english = {
                     ["1"] = {"1G_BOOST","Gives the engine more power for standing starts (for better hill climbing)."},
                     ["2"] = {"2G_BOOST","Gives the engine more power at slightly higher speeds."},
                     ["4"] = {"NPC_ANTI_ROLL","Disables body roll when driven by AI characters."},
-                    ["8"] = {"NPC_NEUTRAL_HANDL","Reduces the likelness of the vehicle to spin out when driven by AI characters."}
+                    ["8"] = {"NPC_NEUTRAL_HANDL","Reduces the likelihood that the vehicle will spin out when driven by AI characters."}
                 },
                 {
                     ["1"] = {"NO_HANDBRAKE","Disables the handbrake effect."},

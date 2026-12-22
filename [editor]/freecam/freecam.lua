@@ -193,7 +193,7 @@ local function freecamFrame ()
     local camAngleY = camPosY - camTargetY
     local camAngleZ = 0 -- we ignore this otherwise our vertical angle affects how fast you can strafe
 
-    -- Calulcate the length of the vector
+    -- Calculate the length of the vector
     local angleLength = math.sqrt(camAngleX*camAngleX+camAngleY*camAngleY+camAngleZ*camAngleZ)
 
     -- Normalize the vector, ignoring the Z axis, as the camera is stuck to the XY plane (it can't roll)
@@ -206,7 +206,7 @@ local function freecamFrame ()
     local normalAngleY = 0
     local normalAngleZ = 1
 
-    -- Perform a cross product with the rotation vector and the normalzied angle
+    -- Perform a cross product with the rotation vector and the normalized angle
     local normalX = (camNormalizedAngleY * normalAngleZ - camNormalizedAngleZ * normalAngleY)
     local normalY = (camNormalizedAngleZ * normalAngleX - camNormalizedAngleX * normalAngleZ)
     local normalZ = (camNormalizedAngleX * normalAngleY - camNormalizedAngleY * normalAngleX)
@@ -272,7 +272,7 @@ local function freecamMouse (cX,cY,aX,aY)
 		rotY = rotY + 2 * PI
 	end
     -- limit the camera to stop it going too far up or down - PI/2 is the limit, but we can't let it quite reach that or it will lock up
-	-- and strafeing will break entirely as the camera loses any concept of what is 'up'
+	-- and strafing will break entirely as the camera loses any concept of what is 'up'
     if rotY < -PI / 2.05 then
        rotY = -PI / 2.05
     elseif rotY > PI / 2.05 then

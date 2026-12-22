@@ -577,7 +577,7 @@ function createHighlighterText ( absX,absY,text1,text2,text3 )
 	local extent = dxGetTextWidth ( text1, INFO_SCALE, INFO_FONT )
 	local xPos = absX - (extent/2)
 	local yPos = absY - 48
-	--First one is for the shaddow
+	--First one is for the shadow
 	dxDrawText ( text1, xPos + 1, yPos + 1, xPos + extent, yPos + height, -16777216, INFO_SCALE, INFO_FONT )
 	dxDrawText ( text1, xPos, yPos, xPos + extent, yPos + height, INFO_COLOR, INFO_SCALE, INFO_FONT )
 	--
@@ -1235,7 +1235,7 @@ function processCursorLineOfSight()
 	-- get start point of vector
 	local camX, camY, camZ = getCameraMatrix()
 
-	--! getCursorPosition is innacurate, so we get the coordinates from the click event
+	--! getCursorPosition is inaccurate, so we get the coordinates from the click event
 	local cursorX, cursorY, endX, endY, endZ = getCursorPosition()
 
 	local surfaceFound, targetX, targetY, targetZ, targetElement,

@@ -9,7 +9,7 @@
 --		e.g. 5; {2,3}; "2", "2+i", "-2i", "2^2*3+1/3i"
 --		note: 'i' is always in the numerator, spaces are not allowed
 
--- a complex number is defined as carthesic complex number
+-- a complex number is defined as Cartesian complex number
 -- complex number := { real_part, imaginary_part }
 -- this gives fast access to both parts of the number for calculation
 -- the access is faster than in a hash table
@@ -128,7 +128,7 @@ function complex.type( arg )
 end
 
 -- complex.convpolar( r, phi )
--- convert polar coordinates ( r*e^(i*phi) ) to carthesic complex number
+-- convert polar coordinates ( r*e^(i*phi) ) to Cartesian complex number
 -- r (radius) is a number
 -- phi (angle) must be in radians; e.g. [0 - 2pi]
 function complex.convpolar( radius, phi )
@@ -136,7 +136,7 @@ function complex.convpolar( radius, phi )
 end
 
 -- complex.convpolardeg( r, phi )
--- convert polar coordinates ( r*e^(i*phi) ) to carthesic complex number
+-- convert polar coordinates ( r*e^(i*phi) ) to Cartesian complex number
 -- r (radius) is a number
 -- phi must be in degrees; e.g. [0° - 360°]
 function complex.convpolardeg( radius, phi )
@@ -291,7 +291,7 @@ function complex.pow( cx,num )
 	end
 	-- we calculate the polar complex number now
 	-- since then we have the versatility to calc any potenz of the complex number
-	-- then we convert it back to a carthesic complex number, we loose precision here
+	-- then we convert it back to a Cartesian complex number, we loose precision here
 	local length,phi = math.sqrt( cx[1]^2 + cx[2]^2 )^num, math.atan2( cx[2], cx[1] )*num
 	return setmetatable( { length * math.cos( phi ), length * math.sin( phi ) }, complex_meta )
 end

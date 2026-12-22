@@ -46,7 +46,7 @@ addEventHandler( "onClientResourceStart", resourceRoot,
 )
 
 ---------------------------------------------------------------------------
--- Math extentions
+-- Math extensions
 ---------------------------------------------------------------------------
 function math.lerp(from,to,alpha)
     return from + (to-from) * alpha

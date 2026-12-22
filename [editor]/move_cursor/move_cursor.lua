@@ -170,7 +170,7 @@ local function rotateWithMouseWheel(key, keyState)
 		local elementType = getElementType(selectedElement)
 		if (elementType == "vehicle") or (elementType == "object") or exports.edf:isRotatableMarker(selectedElement) then
 			rotX, rotY, rotZ = exports.editor_main:applyIncrementalRotation(selectedElement, "yaw", speed)
-			--Peds dont have their rotation updated with their attached parents
+			--Peds don't have their rotation updated with their attached parents
 			for i,element in ipairs(getAttachedElements(selectedElement)) do
 				if getElementType(element) == "ped" then
 					setElementRotation(element, 0,0,-rotZ, "default", true)

@@ -261,7 +261,7 @@ function spawnPlayerAtRandomSpawnpoint ( player )
 end
 
 function spawnPlayerAtSpawnpoint ( player, sp )
---outputServerLog("GOING TO SPWAN PLAYER!")
+--outputServerLog("GOING TO SPAWN PLAYER!")
 	setCameraTarget ( player, player ) -- added 7/8/09, as when the player joins and you spawn him it doesn't set the camera on him
 	fadeCamera ( player, true )
 	return call(getResourceFromName"spawnmanager","spawnPlayerAtSpawnpoint",player,sp )

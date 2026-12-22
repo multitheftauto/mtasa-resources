@@ -29,7 +29,7 @@ function aAntiCheatTab.Create ( tab )
 				{ id=11, desc="Dll injector / Trainer" },
 				{ id=13, desc="Data files issue" },
 				{ id=17, desc="Speed / wall hacks" },
-				{ id=18, desc="Modifed game files" },
+				{ id=18, desc="Modified game files" },
 				{ id=21, desc="Trainers / custom gta_sa.exe" },
 				{ id=26, desc="Anti-cheat component blocked" },
 			}

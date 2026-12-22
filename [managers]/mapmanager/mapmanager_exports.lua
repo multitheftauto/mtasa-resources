@@ -21,7 +21,7 @@ function changeGamemode(gamemode, map, ignorePlayerCount)
 		end
 	end
 
-    -- Special thing if trying to start a gamemode which is already running, and mapmanger does not know about it.
+    -- Special thing if trying to start a gamemode which is already running, and mapmanager does not know about it.
 	if currentGamemode == nil and getResourceState(gamemode) == "running" then
 	    currentGamemode = gamemode
     end

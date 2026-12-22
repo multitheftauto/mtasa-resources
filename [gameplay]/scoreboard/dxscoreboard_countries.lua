@@ -42,7 +42,7 @@ if showCountries then
 	addEventHandler("onResourceStop", root, function(resource) if getResourceName(resource)=="ip2c" then setPlayersScoreboardData() end end)
 end
 
--- Privacy-aware players, or those that feel targetted/harrassed, can pretend to be from any country they choose
+-- Privacy-aware players, or those that feel targeted/harassed, can pretend to be from any country they choose
 addCommandHandler("setcountry",
 	function(thePlayer, command, country_code)
 		if not country_code then

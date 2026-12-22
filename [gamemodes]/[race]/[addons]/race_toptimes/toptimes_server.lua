@@ -137,7 +137,7 @@ end
 function SToptimesManager:setModeAndMap( raceModeName, mapName, statsKey )
 	outputDebug( 'TOPTIMES', 'SToptimesManager:setModeAndMap ' .. raceModeName .. '<>' .. mapName )
 
-	-- Reset updatings from the previous map
+	-- Reset updates from the previous map
 	self.playersWhoWantUpdates = {}
 	self.updateQueue = {}
 	if self.serviceQueueTimer then

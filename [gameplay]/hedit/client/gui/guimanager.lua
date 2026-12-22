@@ -57,7 +57,7 @@ end
 
 function guiGetElementFromID ( id )
     if not guiID[id] then
-        outputDebugString ( "Unexisting guiID '"..tostring(id) )
+        outputDebugString ( "Nonexistent guiID '"..tostring(id) )
 
         return false
     end
@@ -160,7 +160,7 @@ function toggleEditor ( )
             return false
         end
 
-        -- Hack to destroy the warning messages from "Youre not in a vehicle" when opening the editor WITH a vehicle
+        -- Hack to destroy the warning messages from "You're not in a vehicle" when opening the editor WITH a vehicle
         if isElement ( warningWnd ) and guiGetVisible ( warningWnd ) then
             guiDestroyWarningWindow ( )
         end
@@ -193,7 +193,7 @@ function setVisible ( bool )
 
     local window = heditGUI.window
 
-    -- We shouldnt call all the stuff when the state of the window is already the state we want
+    -- We shouldn't call all the stuff when the state of the window is already the state we want
     -- Otherwise we will call showCursor again, which will cause major problems with hiding or showing it
     if guiGetVisible ( window ) == bool then
         return false
@@ -471,7 +471,7 @@ function guiUpdateView ( View )
         local veh = getPedOccupiedVehicle ( localPlayer )
         if not veh or veh ~= pVehicle then
             -- This should never happen
-            outputDebugString ( "guiUpdateView is called while your vehicle differs from pVehicle or dont have a vehicle!" )
+            outputDebugString ( "guiUpdateView is called while your vehicle differs from pVehicle or you don't have a vehicle!" )
             return false
         end
 

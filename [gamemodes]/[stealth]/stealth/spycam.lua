@@ -1,4 +1,4 @@
---this was heavilly based on freecam, thanks eAi
+--this was heavily based on freecam, thanks eAi
 --max rots are half the distance either way
 local buttonStates = {}
 local maxRot = 90
@@ -46,7 +46,7 @@ function spyCamFrame ()
 
     local freeModeAngleX = math.sin(cameraAngleX / 2)
     local freeModeAngleY = math.cos(cameraAngleX / 2)
-    local yangle = cameraAngleY / 1.5 -- the 1.5 limits the ammount the camera can rotate, decrease it to increase the amount
+    local yangle = cameraAngleY / 1.5 -- the 1.5 limits the amount the camera can rotate, decrease it to increase the amount
 
     local freeModeAngleZ = math.sin(yangle)
     local camPosX, camPosY, camPosZ = spyCamX,spyCamY,spyCamZ
@@ -62,7 +62,7 @@ function spyCamFrame ()
     local camAngleY = camPosY - camTargetY
     local camAngleZ = camPosZ - camTargetZ
 
-    -- Calulcate the length of the vector
+    -- Calculate the length of the vector
     local angleLength = math.sqrt(camAngleX*camAngleX+camAngleY*camAngleY+camAngleZ*camAngleZ)
 
     -- Update the target based on the new camera position (again, otherwise the camera kind of sways as the target is out by a frame)
@@ -119,7 +119,7 @@ end
 
 function toggleSpyCam()
 	if camFixed == false then
-		--if the spy cam hasnt been placed yet
+		--if the spy cam hasn't been placed yet
 		if ( spyCamX == false ) or ( spyCamY == false ) or ( spyCamZ == false ) or ( spyCamTargetX == false ) or ( spyCamTargetY == false ) or ( spyCamTargetZ == false ) then
 			return false
 		end

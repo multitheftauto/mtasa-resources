@@ -103,5 +103,5 @@ local correctedValues = {
 }
 
 local function getCorrectedHandlingValue ( value )
-    return correctedValues[string.lower(value)] or "big" -- as 3 cant be converted to 'tall', we use 'big'
+    return correctedValues[string.lower(value)] or "big" -- as 3 can't be converted to 'tall', we use 'big'
 end

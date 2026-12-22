@@ -250,7 +250,7 @@ function aSpectator.Render ()
 	local x, y, z = getElementPosition ( aSpectator.Spectating )
 
 	if ( not x ) then
-		dxDrawText ( "Error recieving coordinates", sx - 170, 200, sx - 170, 200, tocolor ( 255, 0, 0, 255 ), 1 )
+		dxDrawText ( "Error receiving coordinates", sx - 170, 200, sx - 170, 200, tocolor ( 255, 0, 0, 255 ), 1 )
 		return
 	end
 

@@ -1,5 +1,5 @@
 <meta>
-  <info type="map" gamemodes="race" name="Offroad BLASTAround" author="BLASTAxerox" description="Nasty Offroad course with mutiple hairpin turns and difficult inclines.  Respect to the BLASTA crew." version="0" />
+  <info type="map" gamemodes="race" name="Offroad BLASTAround" author="BLASTAxerox" description="Nasty Offroad course with multiple hairpin turns and difficult inclines.  Respect to the BLASTA crew." version="0" />
   <map src="Offroad BLASTAround.map" />
   <settings>
     <setting name="#respawn" value="timelimit" />

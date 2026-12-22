@@ -217,7 +217,7 @@ function onGotVersInfo( responseData, errno )
 				setPanelSetting( "lastFetchedReleaseVersion", releaseMinVersion )
 				setPanelSetting( "lastFetchedLatestVersion", latestMinVersion )
 				sendAllSettingsToClient()
-				--outputDebug("valid version datas")
+				--outputDebug("valid version data")
 			end
 		end
 	end

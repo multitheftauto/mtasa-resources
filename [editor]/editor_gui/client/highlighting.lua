@@ -19,7 +19,7 @@ function hideHighlighter()
 	guiSetVisible ( selected, false )
 	currentButton = false
 	local resourceText = guiGetText ( selectedResourceText )
-	if ( string.find( resourceText, "%)", -1) ) and ( string.find( resourceText, "%(", -29) ) then--this check should not be required, but just incase
+	if ( string.find( resourceText, "%)", -1) ) and ( string.find( resourceText, "%(", -29) ) then--this check should not be required, but just in case
 		setSelectedResourceText ( string.sub ( resourceText, 1, -31 ) )
 	end
 end
@@ -39,7 +39,7 @@ end
 function elementIconsMouseOver ( source )
 	isCurrentButtonElement = true
 	local resourceText = guiGetText ( selectedResourceText )
-	if ( not string.find( resourceText, "%)", -1) ) and ( not string.find( resourceText, "%(", -29) ) then--this check should not be required, but just incase
+	if ( not string.find( resourceText, "%)", -1) ) and ( not string.find( resourceText, "%(", -29) ) then--this check should not be required, but just in case
 		setSelectedResourceText ( resourceText.." (Scroll to change definition)" )
 	end
 	local name = elementIcons[source]["name"]

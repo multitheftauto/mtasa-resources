@@ -100,7 +100,7 @@ function aOptionsTab.onClientScroll(element)
     if (source == aOptionsTab.MouseSense) then
         guiSetText(
             aOptionsTab.MouseSenseCur,
-            "Cursor sensivity: (" .. string.sub(guiScrollBarGetScrollPosition(source) / 50, 0, 4) .. ")"
+            "Cursor sensitivity: (" .. string.sub(guiScrollBarGetScrollPosition(source) / 50, 0, 4) .. ")"
         )
     end
 end

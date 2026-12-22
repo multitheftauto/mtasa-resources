@@ -105,12 +105,12 @@
     <group action="adminr" r="255" g="0" b="0">
       <admin>$player's admin rights have been revoked</admin>
       <player>Your admin rights have been revoked$by_admin_4plr.</player>
-      <log>ADMIN: $admin has revoked admin privilegies from $player</log>
+      <log>ADMIN: $admin has revoked admin privileges from $player</log>
     </group>
     <group action="admina" r="0" g="255" b="0">
       <admin>$player has been given admin rights</admin>
       <player>You have been give admin rights$by_admin_4plr.</player>
-      <log>ADMIN: $admin has given admin privilegies to $player</log>
+      <log>ADMIN: $admin has given admin privileges to $player</log>
     </group>
     <group action="givevehicle" r="0" g="255" b="0">
       <admin>$player has been given a '$data'</admin>

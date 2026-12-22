@@ -120,7 +120,7 @@ addEventHandler("onResourceStart", root,
 
 addEventHandler("onResourceStop", root,
 	function (stoppedResource)
-		-- Incase the resource being stopped has been deleted
+		-- In case the resource being stopped has been deleted
 		local stillExists = false
 		for i, res in ipairs(getResources()) do
 			if res == stoppedResource then

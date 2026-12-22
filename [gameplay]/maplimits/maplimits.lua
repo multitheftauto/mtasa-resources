@@ -101,7 +101,7 @@ function stuff( player, flag )
 			k = k + 1
 		end
 		if ( flag ~= newFlag ) then
-			if ( getElementInterior (player) == 0 ) then --dont trigger on interiors
+			if ( getElementInterior (player) == 0 ) then --don't trigger on interiors
 				if ( newFlag ) then
 					if ( not isPedDead( player ) ) then	--Lol, inefficient. Bite me.
 						textDisplayAddObserver ( mapl_disp, player )
@@ -112,7 +112,7 @@ function stuff( player, flag )
 			end
 		end
 		if newFlag and ( not isPedDead( player ) ) then
-			if ( getElementInterior (player) == 0 ) then --dont trigger on interiors
+			if ( getElementInterior (player) == 0 ) then --don't trigger on interiors
 				local playerHP = getElementHealth( player )
 				if ( playerHP > 10 ) then
 					setElementHealth( player, playerHP - 1 )

@@ -14,7 +14,7 @@ function aPerformance ()
 	if ( aPerformanceForm == nil ) then
 		local x, y = guiGetScreenSize()
 		aPerformanceForm	= guiCreateWindow ( x / 2 - 160, y / 2 - 100, 320, 320, "Admin Performance Options", false )
-		aPerformanceLabel	= guiCreateLabel ( 0.03, 0.87, 0.74, 0.18, "It's recomended to unload the widgets you do not often use to save RAM", true, aPerformanceForm )
+		aPerformanceLabel	= guiCreateLabel ( 0.03, 0.87, 0.74, 0.18, "It's recommended to unload the widgets you do not often use to save RAM", true, aPerformanceForm )
 					   guiLabelSetHorizontalAlign ( aPerformanceLabel, "left", true )
 					   guiLabelSetColor ( aPerformanceLabel, 255, 0, 0 )
 		aPerformanceSpectator	= guiCreateCheckBox ( 0.05, 0.10, 0.90, 0.08, "Unload spectator when not used", false, true, aPerformanceForm )

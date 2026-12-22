@@ -207,7 +207,7 @@ function aSynchCoroutineFunc( type, data, typeOfTag, banSearchTag )
 		return
 
 	end
-	if (isElement(source)) then -- Incase the source has quit during coroutine loading
+	if (isElement(source)) then -- In case the source has quit during coroutine loading
 		triggerClientEvent ( source, "aClientSync", theSource, type, tableOut )
 	end
 end

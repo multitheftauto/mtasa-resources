@@ -19,7 +19,7 @@
 			value="5000"
 			accept="500-60000"
 			group="Durations"
-			desc="Time in miliseconds between a player being able to change their name to prevent nick change spam"
+			desc="Time in milliseconds between a player being able to change their name to prevent nick change spam"
 		/>
 	</settings>
 </meta>

@@ -149,7 +149,7 @@ function Superman.Start()
   addEventHandler("onClientElementStreamIn", root, Superman.onStreamIn)
   addEventHandler("onClientElementStreamOut", root, Superman.onStreamOut)
 
-  -- Initializate attributes
+  -- Initialize attributes
   self.rotations = {}
   self.previousVelocity = {}
 end

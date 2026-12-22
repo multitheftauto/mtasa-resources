@@ -52,7 +52,7 @@ local function onRender()
 					local accel
 					local velocityChanged
 					if divingSpeed then
-						-- stop people being able to gain height while parachuting into a slope by adding a minimum speed, doesnt address the root cause though i cant see a better way of fixing this
+						-- stop people being able to gain height while parachuting into a slope by adding a minimum speed, doesn't address the root cause though I can't see a better way of fixing this
 						if velZ > -freefall_speed then
 							velZ = -s(freefall_speed)
 						end

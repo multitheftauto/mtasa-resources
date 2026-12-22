@@ -35,7 +35,7 @@ local function renderGridlines()
 	--Work out our line thickness
 	local thickness = (100/getDistanceBetweenPoints3D(camX,camY,camZ,x,y,z)) * MAX_THICKNESS
 
-	--Apply the adjustment for non-centered bounding box according to c++ implementaion
+	--Apply the adjustment for non-centered bounding box according to c++ implementation
 	--https://github.com/multitheftauto/mtasa-blue/blob/88d303c0bbcc0ed4fee958df2d16ace562ce0108/Client/mods/deathmatch/logic/CClientStreamElement.cpp#L224
 
 	local halfCenterX = (minX + maxX) * 0.25

@@ -334,7 +334,7 @@ function SDatabaseTable:renameColumn( oldName, newName, newType )
         row[oldName] = nil
     end
 
-    -- Handle chaging type
+    -- Handle changing type
     if newType and self.columnTypes[i] ~= newType then
 
         self.columnTypes[i] = newType

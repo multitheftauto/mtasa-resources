@@ -7,7 +7,7 @@
 -- make cars only drop from collision damage, not from weapon damage (done, REALLY needs testing)
 -- do player blips work? make them color-coded to team? (done, need testing) (sometimes blips get left behind?)
 -- some garage cols are bad, gonna need to get the sizes of those myself (done, at least for san fierro)
--- dead guys sometimes get briefcase? (maybe when they spawn they hit it if it was at theit death location).. REALLY needs testing --> one solution, make it not hittable for a few secs after spawn
+-- dead guys sometimes get briefcase? (maybe when they spawn they hit it if it was at their death location).. REALLY needs testing --> one solution, make it not hittable for a few secs after spawn
 -- on finish, victory message isn't displayed (in team mode): for enemy, works on delivery? (fixed?)
 -- make teams more easily identifiable.. nametag colors etc.. team skins option? (done, but more could be done)
 -- think of better ways to have cars drop briefcases (maybe they drop too easily when damaged, use x^2?) (irrelevant now)
@@ -21,17 +21,17 @@
 -- play objective complete sound on delivery
 -- IN TEAM MODE, CAN'T SEE OBJECTIVE MARKER AFTER FIRST DELIVERY (fixed)
 -- prevent teams for cheating to get points: (done)
---  don't give them points from jacking the orb from eachother's cars
+--  don't give them points from jacking the orb from each other's cars
 --  limit points after drop.. e.g. they only get the 20 the first couple of times they pick up a particular briefcase (make this for non-teams as well?)
 -- make bike fall-off make you drop briefcase!! (or whenever startExit doesn't trigger and only exit triggers? so for all involuntary exits...) (done)
 -- make it so... the faster the vehicle, the easier it drops (or classify into: coupes, sedans, old cars, trucks, big trucks, etc) (done)
 -- add spray shops for vehicle repairs, or repair pickups? (done)
 -- add weapon pickups (randomly placed?)
 -- add a volatility meter client-side so people see how easily they can drop the orb (done) (removed, irrelevant now)
--- put stuff into settings and make some of it adjustable in the middle of the game (hiding/showing destiantion to players, etc.) (done)
+-- put stuff into settings and make some of it adjustable in the middle of the game (hiding/showing destination to players, etc.) (done)
 -- finish implementing team support (done)
 --  make each team have a different objective
---  make negative annoucements red for teams, positive blue (done?)
+--  make negative announcements red for teams, positive blue (done?)
 -- display who carrier is (done, press tab)
 -- objective not accurate at high speeds (or is it?) (it is)
 -- reset flag after idle time (done?)
@@ -197,7 +197,7 @@ function endGame(showScores, tellMapCycler)
 		end_teamSpawn()
 	end
 
-	-- remove all players from readyPlayers -- unecessary as they're removed in br.server.spawn now ?
+	-- remove all players from readyPlayers -- unnecessary as they're removed in br.server.spawn now ?
 	local tempTable = {}
 	for i,v in ipairs(getReadyPlayers()) do -- copy the table of ready players
 		tempTable[i] = v
@@ -582,7 +582,7 @@ end
 --  increases jacker's score, attaches orb to jacker, adds carrier events to jacker, makes jacker a carrier
 -- removes vehicle damage handler if it wasn't already removed (this can happen in the case of falling off a bike, for example)
 function onCarrierVehicleExit(vehicle, seat, jacker)
-	assert(theBriefcase and theBriefcase:getCarrier() == source, "Carrier exitted vehicle - the briefcase does not exist or the carrier isn't the guy who exitted")
+	assert(theBriefcase and theBriefcase:getCarrier() == source, "Carrier exited vehicle - the briefcase does not exist or the carrier isn't the guy who exited")
 	assert(not settings.teams or isPlayerOnValidTeam(source), "Player not on valid team")
 	if (jacker) then
 		assert(not settings.teams or isPlayerOnValidTeam(jacker), "Player not on valid team")
@@ -621,7 +621,7 @@ function onCarrierVehicleExit(vehicle, seat, jacker)
 		displayMessageForPlayer(source, 2, "[Five second pickup penalty]", 5000, 0.5, 0.535, 170, 0, 0, 1.75)
 		------------------------------------
 	end
-	-- in the case where the carrier falls of a bike (ie. onVehicleStartExit isn't triggered, but the player has in fact exitted the vehicle!),
+	-- in the case where the carrier falls of a bike (ie. onVehicleStartExit isn't triggered, but the player has in fact exited the vehicle!),
 	-- the code below will catch the exit and remove the onCarrierVehicleDamageEvent
 	local vehicle2 = getElementData(source, "carrierVehicle")
 	if (vehicle2) then
@@ -896,7 +896,7 @@ end
 -- MARKER MANAGEMENT FUNCTIONS --
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
--- zzz shouldnt it be set no hittable client-side?
+-- zzz shouldn't it be set no hittable client-side?
 -- destroys and resets orb after inactivity
 function destroyAndResetIdleBriefcase()
 	-- kill timer
@@ -910,7 +910,7 @@ function destroyAndResetIdleBriefcase()
 		lastCarrier = false
 	end
 	-- display message that orb is being reset
-	displayMessageForPlayers(1, "[Reseting briefcase due to inactivity]")
+	displayMessageForPlayers(1, "[Resetting briefcase due to inactivity]")
 end
 
 -- chooses a random briefcase spawn location from map file, creates idle briefcase
@@ -944,7 +944,7 @@ function resetBriefcase()
 	end
 end
 
--- chooses a random desstination spawn location from map file, creates destination
+-- chooses a random destination spawn location from map file, creates destination
 function resetObjectives()
 	resetObjectivesTimer = nil
 	---MODIFIED FROM ERORR'S ORIGINAL CODE.  More editor compatible, as there's no unnecessary parent group anymore.

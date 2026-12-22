@@ -169,7 +169,7 @@ addEventHandler("deleteRevertMap_c", localPlayer,
 				aMessageBox ( "info", "Map '"..mapName.."' reverted successfully!" )
 			end
 		else
-			aMessageBox ( "error", "cant delete/revert!" )
+			aMessageBox ( "error", "Can't delete/revert!" )
 		end
 	end
 )

@@ -134,7 +134,7 @@ addEventHandler('onClientResourceStart', resourceRoot,
 		end
 
 		if isVersion101Compatible() then
-			-- Dont clip vehicles (1.0.1 function)
+			-- Don't clip vehicles (1.0.1 function)
 			setCameraClip ( true, false )
 		end
 
@@ -354,7 +354,7 @@ function initRace(vehicle, checkpoints, objects, pickups, mapoptions, ranked, du
     delay = math.max(50,delay)
     setTimer(TravelScreen.hide,delay,1)
 
-    -- Delay readyness until after title
+    -- Delay readiness until after title
     TitleScreen.bringForwardFadeout(3000)
     delay = delay + math.max( 0, TitleScreen.getTicksRemaining() - 1500 )
 

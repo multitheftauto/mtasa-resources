@@ -185,7 +185,7 @@ addEvent("uncloaksomeoneelse", true)
 function uncloakaperson (thisplayer)
 	local oldskin = getElementData ( thisplayer, "playerskin" )
 	setElementModel ( thisplayer, oldskin )
-	setElementAlpha ( thisplayer, 255 ) --- NECCESARY???
+	setElementAlpha ( thisplayer, 255 ) --- NECESSARY???
 end
 
 addEventHandler("uncloaksomeoneelse", root, uncloakaperson)

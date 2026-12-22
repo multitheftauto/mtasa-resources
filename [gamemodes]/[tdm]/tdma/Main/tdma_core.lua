@@ -344,7 +344,7 @@ function updateKills( idPlayer, idTeam )
 end
 
 function tmrRestartRound ( timerID, player )
-	----outputDebugString ( "Mission timer has been triggerd, their " .. timerID .. " and " .. rndTimer .. " [timerid/rndtimer]" )
+	----outputDebugString ( "Mission timer has been triggered, their " .. timerID .. " and " .. rndTimer .. " [timerid/rndtimer]" )
 	if ( tostring(timerID) == tostring(rndTimer) ) then
 		destroyMissionTimer ( timerID )
 		--[[for k,v in ipairs(getElementsByType("player")) do
@@ -367,7 +367,7 @@ end
 
 
 function hasTeamWon( idTeam )
-	----outputDebugString ( "Current Kills: " .. gameTeams[idTeam].kills .. " aginst " .. gameMaxKills )
+	----outputDebugString ( "Current Kills: " .. gameTeams[idTeam].kills .. " against " .. gameMaxKills )
 	if ( tonumber(gameTeams[idTeam].kills) == tonumber(gameMaxKills) ) then
 		--Yep, won it
 		showTextForAll ( 5000, 0, 0, 255, 1.5, gameTeams[idTeam].name .. " team has won the match!" )

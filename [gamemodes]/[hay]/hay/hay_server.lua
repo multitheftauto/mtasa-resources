@@ -157,7 +157,7 @@ function startRound()
         end
     end
 
-    --Place number of haybails in matrix
+    --Place number of hay bales in matrix
     local x, y, z
     for count = 1, options.b do
         repeat
@@ -190,7 +190,7 @@ function startRound()
         barrier_r = options.y / 2 + 20
     end
 
-    --Place top-haybail + minigun
+    --Place top hay bale + minigun
     topHay = createObject(3374, barrier_x, barrier_y, options.z * 3 + 3)
     thePickup = createPickup(barrier_x, barrier_y, options.z * 3 + 6, 3, 2880, 1)
     addEventHandler("onPickupHit", thePickup, onPickupHit)

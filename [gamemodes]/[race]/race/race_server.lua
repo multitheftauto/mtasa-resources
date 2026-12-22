@@ -1487,7 +1487,7 @@ function checkClient(checkAccess,player,...)
 		if not isPlayerInACLGroup(player, g_GameOptions.admingroup) then
 			local desc = table.concat({...}," ")
 			local ipAddress = getPlayerIP(client or player)
-			outputDebugString( "Race security - Client without required rights trigged a race event. " .. tostring(ipAddress) .. " (" .. tostring(desc) .. ")", 2 )
+			outputDebugString( "Race security - Client without required rights triggered a race event. " .. tostring(ipAddress) .. " (" .. tostring(desc) .. ")", 2 )
 			return true
 		end
 	end

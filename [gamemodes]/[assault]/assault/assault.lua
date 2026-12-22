@@ -53,7 +53,7 @@ function startAssaultMap(startedMap)
 	startRound()
 end
 --[[
-Removes all required map-based settings when a map is stopped (but only if the resource wasnt stopped too)
+Removes all required map-based settings when a map is stopped (but only if the resource wasn't stopped too)
 ]]
 function stopAssaultMap()
 	--outputDebugString(getResourceState(getResourceFromName("assault")))
@@ -644,7 +644,7 @@ function checkRequired( requiredString )
 	end
 	return ok
 end
--- Simply checks if all objectives are reched
+-- Simply checks if all objectives are reached
 function allObjectivesReached()
 	for k,v in pairs(status) do
 		if (v.reached == false) then return false end
@@ -721,7 +721,7 @@ Players and Teams
 ####
 ]]
 
--- Makes a player join team1 if there arent too many already
+-- Makes a player join team1 if there aren't too many already
 function joinTeam1( source )
 	if (countPlayersInTeam(team1) - countPlayersInTeam(team2) > options.teamBalance - 1) then
 		showTextForPlayer ( source, 2000, 255, 0, 0, 1.4, 0.62, "Can't join "..team1Name.." (too many players)" )
@@ -729,7 +729,7 @@ function joinTeam1( source )
 		joinTeam(source, team1)
 	end
 end
--- Makes a player join team2 if there arent too many already
+-- Makes a player join team2 if there aren't too many already
 function joinTeam2( source )
 	if (countPlayersInTeam(team2) - countPlayersInTeam(team1) > options.teamBalance - 1) then
 		showTextForPlayer ( source, 2000, 255, 0, 0, 1.4, 0.62, "Can't join "..team2Name.." (too many players)" )

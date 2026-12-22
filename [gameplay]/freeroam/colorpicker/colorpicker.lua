@@ -314,7 +314,7 @@ colorPicker = {
 		local paletteX, paletteY = wx + colorPicker.selectWindow.paletteX, wy + colorPicker.selectWindow.paletteY
 		local luminanceX, luminanceY = paletteX + 255 + colorPicker.selectWindow.luminanceOffset, paletteY
 		local alphaX, alphaY = paletteX + 255 + colorPicker.selectWindow.alphaOffset - 1, paletteY
---Wont work until I get the actual mouse working
+--Won't work until I get the actual mouse working
 		local cursorX, cursorY = getCursorPosition()
 		local screenW, screenH = guiGetScreenSize()
 

@@ -542,7 +542,7 @@ local function addEDFPropertyControlsForElement( element )
 
 	-- restrict parent types
 	cntParent:setTypes(creatorDef[elementType].parents)
-	-- do not allow choosing the element as its own parent, or if it is a parent already, dont allow it to be a child of its own child (makes no sense)
+	-- do not allow choosing the element as its own parent, or if it is a parent already, don't allow it to be a child of its own child (makes no sense)
 	local ignoredElements = findChildren (element)
 	table.insert(ignoredElements,element)
 	cntParent:setIgnoredElements( ignoredElements )
@@ -824,7 +824,7 @@ function openPropertiesBox( element, resourceName, shortcut )
 	end
 
 	--Hack to ensure the OK button doesn't get pressed immediately if the properties box is opened whilst the cursor is over the OK button
-	if not getKeyState ( "mouse1" ) then --If the left mouse key isnt being pressed, we're okay to allow the OK button to be pressed
+	if not getKeyState ( "mouse1" ) then --If the left mouse key isn't being pressed, we're okay to allow the OK button to be pressed
 		addEventHandler( "onClientGUIClick", btnOK, toggleProperties, false )
 	else --Otherwise, we attach a handler which waits for the left mouse button to be released before activating the OK button
 		addEventHandler ( "onClientClick", root, addOKButtonHandler )

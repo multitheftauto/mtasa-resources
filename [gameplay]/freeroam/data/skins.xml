@@ -37,7 +37,7 @@
 		<skin id="309" name="Janitor" keywords="janitor,casino,male,latin"/>
 		<skin id="310" name="Big Bear" keywords="big,bear,druggie,grove,sreet"/>
 		<skin id="311" name="Big Smoke Vest" keywords="big,smoke,male,fat,black,grove,street,ballas"/>
-		<skin id="312" name="Physco" keywords="physco,army,camo,camoflage,male,white"/>
+		<skin id="312" name="Psycho" keywords="psycho,army,camo,camouflage,male,white"/>
 	</group>
 	<group name="Beach">
 		<skin id="18" name="Black Beachguy" keywords="shorts,guy,male,barefoot,necklace,jewelry,glasses,sunglasses,earrings,topless,shirtless"/>
@@ -112,7 +112,7 @@
 		<skin id="31" name="Fat Cowgirl" keywords="cowboy,hat,heavy,boots,girl,woman,white"/>
 		<skin id="33" name="Bounty Hunter" keywords="trench,long,black,cowboy,hat,flag,patriot,hanky,handkercheif,hanky,trenchcoat,white,guy,male"/>
 		<skin id="34" name="Marlboro Man" keywords="cowboy,cigarette,smoke,hat,plaid,boots,belt,buckle,beard,mustache,guy,male,white"/>
-		<skin id="44" name="Tatooed Plaid" keywords="checkers,mustache,tattoo,white,guy,male"/>
+		<skin id="44" name="Tattooed Plaid" keywords="checkers,mustache,tattoo,white,guy,male"/>
 		<skin id="128" name="Native Rancher" keywords="eagle,ranch,indian,necklace,guy,male"/>
 		<skin id="129" name="Native Librarian" keywords="old,girl,woman,dress,glasses,necklace,jewelry,grouchy,indian"/>
 		<skin id="130" name="Native Ugly" keywords="pigtails,nose,ugly,indian,girl,woman,dress,fat,heavy"/>
@@ -131,7 +131,7 @@
 		<skin id="199" name="Heidi" keywords="flowers,floral,dress,pigtails,fat,heavy,white,girl,woman,mole"/>
 		<skin id="200" name="Hairy Redneck" keywords="overalls,shorts,shirtless,topless,hair,cigarette,smoke,white,guy,male,dirty,manbearpig"/>
 		<skin id="201" name="Trucker Girl" keywords="bra,plaid,hat,baseball,white,girl,woman,redneck"/>
-		<skin id="202" name="Beer Trucker" keywords="fleischberg,alchohol,hat,baseball,andreas,mustache,beard,guy,male,white"/>
+		<skin id="202" name="Beer Trucker" keywords="fleischberg,alcohol,hat,baseball,andreas,mustache,beard,guy,male,white"/>
 		<skin id="236" name="Happy Old Man" keywords="plaid,checker,mustache,bald,elderly,guy,male"/>
 		<skin id="261" name="Southerner" keywords="redneck,goatee,spinach,hat,racist,baseball,beard,white,guy,male,plaid"/>
 	</group>
@@ -143,13 +143,13 @@
 		<skin id="221" name="Beardo Casual" keywords="beard,mustache,black,guy,male"/>
 		<skin id="222" name="Beardo Clubbing" keywords="beard,mustache,black,guy,male"/>
 		<skin id="247" name="Biker Vest" keywords="tattoo,bandana,bike,snake,beard,mustache,leather,bracelet,cobra,white,guy,male"/>
-		<skin id="254" name="Biker Vest b" keywords="tatoo,bandana,bike,snake,beard,mustache,leather,bracelet,cobra,white,guy,male"/>
+		<skin id="254" name="Biker Vest b" keywords="tattoo,bandana,bike,snake,beard,mustache,leather,bracelet,cobra,white,guy,male"/>
 	</group>
 	<group name="Emergency Workers">
 		<group name="Authorities">
 			<skin id="71" name="Security Guard" keywords="white,guy,male,authority,hat,watch,walkie,talkie,holster,mustache,baseball,jewelry"/>
-			<skin id="163" name="Casino Bouncer 1" keywords="agent,matrix,security,earpeice,walkie,communicator,headset,headphone,mic,suit,formal,casino,bald,black,guy,male"/>
-			<skin id="164" name="Casino Bouncer 2" keywords="agent,matrix,security,earpeice,walkie,communicator,headset,headphone,mic,suit,formal,casino,beard,mustache,white,guy,male"/>
+			<skin id="163" name="Casino Bouncer 1" keywords="agent,matrix,security,earpiece,walkie,communicator,headset,headphone,mic,suit,formal,casino,bald,black,guy,male"/>
+			<skin id="164" name="Casino Bouncer 2" keywords="agent,matrix,security,earpiece,walkie,communicator,headset,headphone,mic,suit,formal,casino,beard,mustache,white,guy,male"/>
 			<skin id="165" name="Agent Kay" keywords="MIB,men,glasses,government,secret,alien,suit,formal,shades,extraterestrial,tommy,lee,jones,white,guy,male"/>
 			<skin id="166" name="Agent Jay" keywords="MIB,men,glasses,government,secret,alien,suit,formal,shades,extraterestrial,will,smith,fresh,prince,black,guy,male,mustache"/>
 		</group>
@@ -254,8 +254,8 @@
 		<group name="Bikers">
 			<skin id="100" name="Biker Blackshirt" keywords="glasses,gloves,necklace,jewelry,bike,tattoo,leather,vest,beard,mustache,snake,cobra"/>
 			<skin id="247" name="Biker Vest" keywords="tattoo,bandana,bike,snake,beard,mustache,leather,bracelet,cobra,white,guy,male"/>
-			<skin id="248" name="Biker Headband" keywords="gloves,bike,tatoo,leather,vest,beard,mustache,snake,cobra,bandana,chaps,white,guy,male"/>
-			<skin id="254" name="Biker Vest b" keywords="tatoo,bandana,bike,snake,beard,mustache,leather,bracelet,cobra,white,guy,male"/>
+			<skin id="248" name="Biker Headband" keywords="gloves,bike,tattoo,leather,vest,beard,mustache,snake,cobra,bandana,chaps,white,guy,male"/>
+			<skin id="254" name="Biker Vest b" keywords="tattoo,bandana,bike,snake,beard,mustache,leather,bracelet,cobra,white,guy,male"/>
 		</group>
 		<group name="Da Nang">
 			<skin id="121" name="Da Nang Army" keywords="vietnamese,oriental,gang,member,guy,male,tattoo,bald,boys"/>
@@ -277,7 +277,7 @@
 		<group name="Rifa">
 			<skin id="173" name="Rifa Hat" keywords="fierro,gang,member,mendez,mexican,hispanic,blue,turquoise,bandana,headband,guy,male,hat,mustache,suspenders"/>
 			<skin id="174" name="Rifa Vest" keywords="fierro,gang,member,mendez,mexican,hispanic,blue,turquoise,bandana,headband,guy,male,cross,religion,religious,crucifix,necklace,tattoo,shades,glasses,mustache,beard"/>
-			<skin id="175" name="Rifa Suspenders" keywords="fierro,gang,member,mendez,mexican,hispanic,blue,turquoise,bandana,headband,guy,male,mustache,tatoo"/>
+			<skin id="175" name="Rifa Suspenders" keywords="fierro,gang,member,mendez,mexican,hispanic,blue,turquoise,bandana,headband,guy,male,mustache,tattoo"/>
 		</group>
 		<group name="Russians">
 			<skin id="111" name="Russian Muscle" keywords="mob,mafia,enforcer,suit,business,white,guy,male,gang,member"/>
@@ -294,7 +294,7 @@
 			<skin id="119" name="Triad 3" keywords="asian,chinese,oriental,yakuza,suit,gang,member,mountain,cloud,gecko,tong,guy,male"/>
 		</group>
 		<group name="Vagos">
-			<skin id="108" name="Vagos Topless" keywords="shirtless,gang,member,yellow,headband,bandana,tatoo,tatoos,tatooed,jesus,religious,religion,christian,grim,reaper,beard,mustache,hispanic,mexican,guy,male"/>
+			<skin id="108" name="Vagos Topless" keywords="shirtless,gang,member,yellow,headband,bandana,tattoo,tattoos,tattooed,jesus,religious,religion,christian,grim,reaper,beard,mustache,hispanic,mexican,guy,male"/>
 			<skin id="109" name="Vagos Pants" keywords="gang,yellow,headband,bandana,tattoo,member,beard,mustache,hispanic,mexican,guy,male"/>
 			<skin id="110" name="Vagos Shorts" keywords="gang,yellow,headband,bandana,tattoo,member,beard,mustache,hispanic,mexican,guy,male,shorts,necklace,jewelry,cross,religion,religious,crucifix,christian"/>
 		</group>
@@ -361,7 +361,7 @@
 		<skin id="245" name="Ghetto Ho" keywords="fat,heavy,ugly,black,girl,woman,booty,heels"/>
 		<skin id="246" name="Cop Stripper" keywords="police,authority,officer,dance,strip,thong,corset,hat,badge,gloves,baton,stick,cuffs,walkie,collar,earrings,leather,heels,white,girl,woman"/>
 		<skin id="249" name="Pimp" keywords="fur,coat,suit,glasses,shades,hat,beard,black,guy,male"/>
-		<skin id="256" name="Shoolgirl 2" keywords="stripper,hooker,prostitute,whore,plaid,pigtails,heels,school,uniform,brittany,spears,braids,lace,black,girl,woman"/>
+		<skin id="256" name="Schoolgirl 2" keywords="stripper,hooker,prostitute,whore,plaid,pigtails,heels,school,uniform,brittany,spears,braids,lace,black,girl,woman"/>
 		<skin id="257" name="Bondage Girl" keywords="dog,collar,sadist,masochist,thong,leather,girdle,bustier,nipples,heels,corset,stripper,dancer,white,girl,woman"/>
 	</group>
 	<group name="Sports">
@@ -416,14 +416,14 @@
 		<skin id="137" name="Boxhead" keywords="box,hat,bannman,cardboard,sign,god,religion,religious,torn,dirty,homeless,bum,gloves,playing,bandage,ripped,crazy,nut,keep,out,white,guy,male"/>
 		<skin id="151" name="Melanie" keywords="glasses,fat,ugly,nerd,emo,heavy,white,girl,woman"/>
 		<skin id="167" name="Chicken" keywords="cluckin,bell,kfc,fried,fast,food,cock,taste,hat,costume,greasy,white,guy,male"/>
-		<skin id="181" name="Punk" keywords="mohawk,anarchy,tatoo,vest,button,spike,bastards,leather"/>
+		<skin id="181" name="Punk" keywords="mohawk,anarchy,tattoo,vest,button,spike,bastards,leather"/>
 		<skin id="212" name="Tin Foil Hat" keywords="paranoid,conspiracy,brainwaves,torn,shorts,ripped,dirty,sign,gambler,poor,bet,food,cardboard,mustache,beard,flowers,floral,homeless,bum,tramp,hobo,white,guy,male"/>
 		<skin id="213" name="Hobo Elvis" keywords="king,rock,impersonator,dirty,old,fat,homeless,ripped,torn,hairy,white,guy,male"/>
 		<skin id="230" name="Hooded Hobo" keywords="weel,pot,drug,addict,sign,cardboard,beard,mustache,shorts,shoeless,barefoot,bandages,homeless,bum,tramp"/>
 		<skin id="241" name="Afro Brother" keywords="fat,heavy,shades,glasses,tattoo,shorts,mustache,topless,shirtless,white,guy,male"/>
 		<skin id="242" name="Dreadlock Brother" keywords="fat,heavy,shades,glasses,tattoo,shorts,mustache,beard,wpc,hat"/>
 		<skin id="252" name="Naked Freak" keywords="underwear,topless,shirtless,pantsless,shoeless,barefoot,hearts,boxers,skinny,weird,mutant,deform,mustache,beard,white,guy,male"/>
-		<skin id="264" name="Whoopee the Clown" keywords="scary,whoopie,icecream,cream,afro,nose,suspenders,tatoo,torn,ripped,sloppy,dirty,bowtie,stripe,beard,makeup"/>
+		<skin id="264" name="Whoopee the Clown" keywords="scary,whoopie,icecream,cream,afro,nose,suspenders,tattoo,torn,ripped,sloppy,dirty,bowtie,stripe,beard,makeup"/>
 	</group>
 	<group name="Workers">
 			<group name="Barbers">
@@ -442,8 +442,8 @@
 			<skin id="82" name="Fatty Elvis" keywords="bandana,handkercheif,hanky,sunglasses,glasses,king,impersonator,rock,white,guy,male"/>
 			<skin id="83" name="Whitesuit Elvis" keywords="black,guy,male,chest,king,rock,impersonator"/>
 			<skin id="84" name="Bluesuit Elvis" keywords="black,guy,male,handkercheif,hanky,bandana,glasses,sunglasses,king,rock,impersonator,mustache"/>
-			<skin id="163" name="Casino Bouncer 1" keywords="agent,matrix,security,earpeice,walkie,communicator,headset,headphone,mic,suit,formal,casino,bald,black,guy,male"/>
-			<skin id="164" name="Casino Bouncer 2" keywords="agent,matrix,security,earpeice,walkie,communicator,headset,headphone,mic,suit,formal,casino,beard,mustache,white,guy,male"/>
+			<skin id="163" name="Casino Bouncer 1" keywords="agent,matrix,security,earpiece,walkie,communicator,headset,headphone,mic,suit,formal,casino,bald,black,guy,male"/>
+			<skin id="164" name="Casino Bouncer 2" keywords="agent,matrix,security,earpiece,walkie,communicator,headset,headphone,mic,suit,formal,casino,beard,mustache,white,guy,male"/>
 			<skin id="169" name="Asian Escort " keywords="kimono,chinese,oriental,girl,woman,hooker,whore,prostitute,heels"/>
 			<skin id="171" name="Card Dealer 2" keywords="casino,cards,blackjack,poker,roulette,waiter,server,bowtie,suit,formal,white,guy,male"/>
 			<skin id="172" name="Card Dealer 3" keywords="casino,cards,blackjack,poker,roulette,waiter,server,bowtie,suit,formal,white,girl,woman"/>
@@ -470,7 +470,7 @@
 			<skin id="168" name="Hotdog Vender" keywords="apron,dirty,hat,baseball,beard,mustache,cart,hairy,fat,heavy,black,guy,male"/>
 			<skin id="205" name="Burger Girl" keywords="food,apron,hat,hamburger,shot,fast,server,fat,heavy,girl,woman,white,heels"/>
 			<skin id="209" name="Noodle Vender" keywords="cart,apron,food,fast,hat,old,white,guy,male"/>
-			<skin id="264" name="Whoopee the Clown" keywords="scary,whoopie,icecream,cream,afro,nose,suspenders,tatoo,torn,ripped,sloppy,dirty,bowtie,stripe,beard,makeup"/>
+			<skin id="264" name="Whoopee the Clown" keywords="scary,whoopie,icecream,cream,afro,nose,suspenders,tattoo,torn,ripped,sloppy,dirty,bowtie,stripe,beard,makeup"/>
 		</group>
 		<group name="Other Workers">
 			<skin id="36" name="Mailman" keywords="baseball,hat,shorts,watch,mustache,white,guy,male"/>
@@ -480,14 +480,14 @@
 			<skin id="211" name="Staff Girl" keywords="store,clothing,cashier,clothes,white,girl,woman,bartender"/>
 			<skin id="217" name="Staff Guy" keywords="store,clothing,cashier,clothes,white,guy,male,bartender,beard,mustache,bouncer"/>
 			<skin id="251" name="Lifeguard" keywords="baywatch,pamela,anderson,swimsuit,bikini,swim,beach,white,girl,woman"/>
-			<skin id="253" name="Bus Driver" keywords="train,conductor,pilot,tram,trolly,chauffeur,uniform,hat,mustache,black,guy,male,suit,formal"/>
+			<skin id="253" name="Bus Driver" keywords="train,conductor,pilot,tram,trolley,chauffeur,uniform,hat,mustache,black,guy,male,suit,formal"/>
 			<skin id="255" name="Limo Driver" keywords="chauffeur,hat,suit,formal,mustache,uniform,white,guy,male,pilot"/>
 		</group>
 		<group name="Truckers">
 			<skin id="128" name="Native Rancher" keywords="eagle,ranch,indian,necklace,guy,male"/>
 			<skin id="133" name="Furys Trucker" keywords="baseball,hat,mustache,beard,white,guy,male,logo"/>
 			<skin id="201" name="Trucker Girl" keywords="bra,plaid,hat,baseball,white,girl,woman,redneck"/>
-			<skin id="202" name="Beer Trucker" keywords="fleischberg,alchohol,hat,baseball,andreas,mustache,beard,guy,male,white"/>
+			<skin id="202" name="Beer Trucker" keywords="fleischberg,alcohol,hat,baseball,andreas,mustache,beard,guy,male,white"/>
 			<skin id="206" name="Money Trucker" keywords="white,guy,male,dollar,sign,tattoo,beard,mustache,bald"/>
 		</group>
 	</group>

@@ -41,7 +41,7 @@ function addLinePoint ( posX, posY )
 	local tileX = ( tonumber(posX) - startX ) / 500 * OVERLAY_WIDTH
 	local tileY = ( startY - tonumber(posY) ) / 500 * OVERLAY_HEIGHT
 
-	-- Now calulcate the ID and get the name of the tile
+	-- Now calculate the ID and get the name of the tile
 	local id   = col + row * 12
 	local name = string.format ( "radar%02d", id )
 

@@ -132,14 +132,14 @@
 					friendlyname="Ban durations"
 					group="Durations"
 					examples="3600,43200,0"
-					desc="Duration options for the ban window. Comma seperated list in seconds. 0 means no duration limit."
+					desc="Duration options for the ban window. Comma-separated list in seconds. 0 means no duration limit."
 					/>
 
 		<setting name="*mutedurations" value="60,300,3600,43200,86400,172800,0"
 					friendlyname="Mute durations"
 					group="Durations"
 					examples="60,300,0"
-					desc="Duration options for the mute window. Comma seperated list in seconds. 0 means no duration limit."
+					desc="Duration options for the mute window. Comma-separated list in seconds. 0 means no duration limit."
 					/>
 
 		<setting name="*useip2c" value="true"

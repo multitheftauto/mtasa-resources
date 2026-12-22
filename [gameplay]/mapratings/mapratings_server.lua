@@ -150,7 +150,7 @@ function updateMapNames()
 		end
 	end
 	if not needUpdate then return end
-	outputChatBox( "Please wait while the map ratings are assimulated" )
+	outputChatBox( "Please wait while the map ratings are calculated" )
 	local maps = exports.mapmanager:getMaps()
 	local infoMaps = {}
 	for _,map in ipairs(exports.mapmanager:getMaps()) do

@@ -228,7 +228,7 @@ function getCorrectedHandlingValue ( value )
 end
 
 function getOriginalHandlingValue ( value )
-    return originalValues[value] or "big" -- as 3 cant be converted to 'tall', we use 'big'
+    return originalValues[value] or "big" -- as 3 can't be converted to 'tall', we use 'big'
 end
 
 function isValueCorrected ( value )

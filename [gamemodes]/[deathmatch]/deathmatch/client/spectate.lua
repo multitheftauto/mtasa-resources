@@ -3,7 +3,7 @@ local _currentTarget
 local _validTargets = {}
 
 --
---  startSpectating([target]): starts spectating the targted player, or a random one if target == nil
+--  startSpectating([target]): starts spectating the targeted player, or a random one if target == nil
 --
 function startSpectating(target)
 	-- Abort if playing alone

@@ -1,4 +1,4 @@
--- make sure events dont get called more than once in a row!
+-- make sure events don't get called more than once in a row!
 
 -- action list
 actionList = {}

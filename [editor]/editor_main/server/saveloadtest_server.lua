@@ -189,7 +189,7 @@ function handleOpenResource()
 			outputConsole ( "Loaded map in "..math.floor(getTickCount()-openingStartTick).." ms" )
 		end
 
-		-- Make sure all just loaded objects have collisions so they can be seleted
+		-- Make sure all just loaded objects have collisions so they can be selected
 		for i, obj in pairs(getElementsByType("object")) do
 			setElementCollisionsEnabled(obj, true)
 		end
@@ -268,7 +268,7 @@ function openResource( resourceName, onStart )
 
 		for key,mapPath in ipairs(maps) do
 			local mapNode = xmlLoadFile ( ':' .. getResourceName(map) .. '/' .. mapPath )
-			-- read the definitons that are used in the map
+			-- read the definitions that are used in the map
 			local usedDefinitions = xmlNodeGetAttribute(mapNode, "edf:definitions")
 			if usedDefinitions then
 				local newEDF = allEDF

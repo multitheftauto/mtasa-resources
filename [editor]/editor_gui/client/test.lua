@@ -41,7 +41,7 @@ end
 function quickTest()
 	if tutorialVars.blockQuickTest or g_suspended or testPending then return end
 	testPending = true
-	-- get the last gamemode that was addded to the map
+	-- get the last gamemode that was added to the map
 	local rowCount = guiGridListGetRowCount(mapsettings.addedGamemodes)
 	local currentLastGamemode = false
 	if rowCount > 0 then
@@ -184,7 +184,7 @@ function disableColPatchInTesting()
 end
 
 function enableColPatchAfterTesting()
-	-- Wasnt enabled?
+	-- Wasn't enabled?
 	if not g_colPatchSetting then return end
 
 	-- Enable
@@ -309,6 +309,6 @@ function isTesting()
     if getElementData(getResourceRootElement(editor), "g_in_test") then
         return true
     end
-	-- Baisc test?
+	-- Basic test?
 	return inBasicTest
 end

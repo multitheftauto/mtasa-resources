@@ -279,7 +279,7 @@ function saveClientHandling ( vehicle, name, description )
         local str = valueToString ( p, v )
         handling[p] = str
         if not xmlNodeSetAttribute ( handlingnode, p, str ) then
-            outputDebugString ( "Cant write attribute! property: "..tostring(property).." - str: "..tostring(str) )
+            outputDebugString ( "Can't write attribute! property: "..tostring(property).." - str: "..tostring(str) )
         end
     end
 
@@ -416,7 +416,7 @@ function importHandling ( vehicle, handlingLine, method )
 		handlingProperties["maxVelocity"] = handlingValues[12]
 		handlingProperties["brakeDeceleration"] = handlingValues[13] * 10
 		handlingProperties["brakeBias"] = handlingValues[14]
-		--handlingValue[15] is skipped (unknown paramater)
+		--handlingValue[15] is skipped (unknown parameter)
 		handlingProperties["steeringLock"] = handlingValues[16]
 		handlingProperties["tractionMultiplier"] = handlingValues[17]
 		handlingProperties["tractionLoss"] = handlingValues[18]

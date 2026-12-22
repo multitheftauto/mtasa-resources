@@ -314,13 +314,13 @@ processTooltips = function()
 			alpha = 255
 
 		elseif state == "faddingin" then
-			-- If it's still fadding in we must calculate the tooltip transparency
+			-- If it's still fading in we must calculate the tooltip transparency
 			local framesToFade = getElementData(tooltip, "framesToFade")
 			local framesFaded = getElementData(tooltip, "framesFaded")
 
 			framesFaded = framesFaded + 1
 			if framesFaded >= framesToFade then
-				-- When it has finished fadding in, set it as visible so we don't have to
+				-- When it has finished fading in, set it as visible so we don't have to
 				-- calculate the intermediate alpha values
 				setElementData(tooltip, "state", "visible")
 				alpha = 255
@@ -330,13 +330,13 @@ processTooltips = function()
 			end
 
 		elseif state == "faddingout" then
-			-- If it's fadding out we must calculate the tooltip transparency
+			-- If it's fading out we must calculate the tooltip transparency
 			local framesToFade = getElementData(tooltip, "framesToFade")
 			local framesFaded = getElementData(tooltip, "framesFaded")
 
 			framesFaded = framesFaded + 1
 			if framesFaded >= framesToFade then
-				-- When it has finished fadding out, set it as hidden so it won't be checked again
+				-- When it has finished fading out, set it as hidden so it won't be checked again
 				setElementData(tooltip, "state", "hidden")
 				alpha = false
 			else

@@ -2,7 +2,7 @@
 -- OBJECTIVE OBJECT --
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- bugs
---  objective isnt removed after delivery
+--  objective isn't removed after delivery
 
 Objective = {x = 0, y = 0, z = 0, team = false, ohitter = false}
 

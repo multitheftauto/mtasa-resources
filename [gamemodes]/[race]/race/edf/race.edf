@@ -31,7 +31,7 @@
 	<element name="racepickup" friendlyname="Race pickup" icon="edf/pickup.png">
 		<data name="position" type="coord3d" default="0,0,0" />
 		<data name="type" type="selection:nitro,repair,vehiclechange" description="The type of pickup.  Can repair the vehicle, add a Nitro, or change the player's vehicle" default="nitro" />
-		<data name="respawn" type="integer" default="0" description="The respawn time in miliseconds" />
+		<data name="respawn" type="integer" default="0" description="The respawn time in milliseconds" />
 		<data name="vehicle" type="vehicleID" default="522" description="The vehicle model, if a vehiclechange pickup" required="false" />
 		<object model="2221" position="0,0,0" />
 		<object model="1234" position="0,0,0" editorOnly="true" alpha="0"/>

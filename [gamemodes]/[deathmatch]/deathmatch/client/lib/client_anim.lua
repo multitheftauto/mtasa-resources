@@ -28,7 +28,7 @@
 	  with animation specific functions available.
 
 	- Phase: a part of an animation sequence. A phase consists of a
-	  paramater that linearly goes from a given starting value to a
+	  parameter that linearly goes from a given starting value to a
 	  given ending value, over the specified amount of time, and is
 	  applied to one certain element. While a phase is running, its
 	  callback function will be called onClientRender with the following

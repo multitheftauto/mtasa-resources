@@ -48,7 +48,7 @@ local function handlePreRender()
             playerVolume = (1.0 - (realDistanceToPlayer / maxDistance)^2)
         end
 
-        -- Voice voume is usually unfortunately very low, resulting in players
+        -- Voice volume is usually unfortunately very low, resulting in players
         -- barely hearing others if we set the player voice volume to 1.0
         -- So we need to increase it to like 6.0 to make it audible
         playerVolume = playerVolume * settings.voiceSoundBoost.value

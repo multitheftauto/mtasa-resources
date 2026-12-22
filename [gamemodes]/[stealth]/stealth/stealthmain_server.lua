@@ -496,7 +496,7 @@ addCommandHandler ( "Use Gadget/Spectate Next",
 	end
 )
 
-function spectateNext (source) -- THIS IS THE FUNCTION USED TO SWICH WHO IS BEING SPECTATED BY PRESSING R
+function spectateNext (source) -- THIS IS THE FUNCTION USED TO SWITCH WHO IS BEING SPECTATED BY PRESSING R
 	if playingaround == 1 then  -- IF A ROUND IS IN PROGRESS
 		if ( isPedDead ( source ) ) then --IF THE PLAYER IS DEAD
 			local specPlayer = getPlayerSpectatee[source] -- gets the spectatee player

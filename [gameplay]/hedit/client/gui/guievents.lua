@@ -9,7 +9,7 @@ function onMove ( _, _, cX, cY )
         if abs(scrollbar.clickX - cX) <= SCROLLBAR_THRESHOLD then
 			return
 		end
-        -- execute belowif outside threshold...
+        -- execute below if outside threshold...
         scrollbar.thresholdReached = true
         showScrollbar = true
 

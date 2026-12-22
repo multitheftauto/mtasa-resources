@@ -20,7 +20,7 @@ All buttons hide the message box by default
 
 
 RETURNS:
-Returns 3 gui elements of the each button the gui window.  If these dont exist nil is returned instead.  You can attach these to a
+Returns 3 gui elements for each button in the GUI window.  If these don't exist nil is returned instead.  You can attach these to a
 onClientGUIClick event to do whatever you want.
 --------------------------------------------------------]]
 

@@ -23,7 +23,7 @@ function onBriefcaseStart(resource)
 		briefcaseResource = resource
 		-- pop queue
 		for i=1,#callQueue do
---outputDebugString("callingg " .. callQueue[i].fn)
+--outputDebugString("calling " .. callQueue[i].fn)
 			call(resource, callQueue[i].fn, unpack(callQueue[i].args))
 		end
 	end

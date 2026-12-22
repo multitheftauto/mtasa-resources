@@ -163,7 +163,7 @@ function RaceMode:getPlayerRank(queryPlayer)
 	local queryCheckpoint = getPlayerCurrentCheckpoint(queryPlayer)
 	local checkpoint
 
-	-- Figure out rank amoung the active players
+	-- Figure out rank among the active players
 	for i,player in ipairs(getActivePlayers()) do
 		if player ~= queryPlayer then
 			checkpoint = getPlayerCurrentCheckpoint(player)
@@ -507,7 +507,7 @@ function restorePlayerUnfreeze(id, player, bDontFix)
 end
 
 --------------------------------------
--- For use when starting or respawing
+-- For use when starting or respawning
 --------------------------------------
 function RaceMode.playerFreeze(player, bRespawn, bDontFix)
     toggleAllControls(player,true)

@@ -244,7 +244,7 @@ addEventHandler ( "onResourceStart", root, function ( resource )
 end )
 
 addEventHandler ( "onResourceStop", root, function ( resource )
-	-- Incase the resource being stopped has been deleted
+	-- In case the resource being stopped has been deleted
 	local stillExists = false
 	for i, res in ipairs(getResources()) do
 		if res == resource then
@@ -1493,7 +1493,7 @@ function ( action, data )
 		return
 	end
 	if ( action == "new" ) then
-		--dont allow creating reports when reports are disabled
+		--don't allow creating reports when reports are disabled
 		if ( get("reportsEnabled") ~= "true" ) then return end
 		local time = getRealTime()
 		local id = #aReports + 1
@@ -1682,7 +1682,7 @@ function checkClient(checkAccess,player,...)
 		if not hasObjectPermissionTo ( player, "general.adminpanel", false ) then
 			local desc = table.concat({...}," ")
 			local ipAddress = getPlayerIP(client or player)
-			outputDebugString( "Admin security - Client without admin panel rights trigged an admin panel event. " .. tostring(ipAddress) .. " (" .. tostring(desc) .. ")", 2 )
+			outputDebugString( "Admin security - Client without admin panel rights triggered an admin panel event. " .. tostring(ipAddress) .. " (" .. tostring(desc) .. ")", 2 )
 			return true			-- High risk fail - No access to admin panel
 		end
 	end

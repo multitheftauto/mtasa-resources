@@ -92,7 +92,7 @@ function unbindControl ( control, keyState, handlerFunction )
 	--Handle the optional arguments just like bindKey
 	if keyState then
 		if handlerFunction then
-			--The control may not be necessarilly be binded
+			--The control may not necessarily be bound
 			if ( keybinds[control] ) then
 				if ( keybinds[control][keyState] ) then
 					keybinds[control][keyState][handlerFunction] = nil

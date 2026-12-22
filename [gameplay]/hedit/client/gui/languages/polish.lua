@@ -14,7 +14,7 @@ guiLanguage.polish = {
 
     sameValue = "The %s is already that!",
     exceedLimits = "Value used at %s exceeds the limit. [%s]!",
-    cantSameValue = "%s may not the same as %s!",
+    cantSameValue = "%s may not be the same as %s!",
     needNumber = "You must use a number!",
     unsupportedProperty = "%s is not a supported property.",
     successRegular = "%s set to %s.",
@@ -465,7 +465,7 @@ guiLanguage.polish = {
                     ["1"] = {"1G_BOOST","Daje wiecej mocy dla silnika stojacego na starty (dla lepszych podjazdow pod gorke)."},
                     ["2"] = {"2G_BOOST","Daje wiecej mocy silnika na nieco wyzszych predkosciach."},
                     ["4"] = {"NPC_ANTI_ROLL","Wylacza przechyly nadwozia podczas napedzany znakami AI."},
-                    ["8"] = {"NPC_NEUTRAL_HANDL","Reduces the likelness of the vehicle to spin out when driven by AI characters."}
+                    ["8"] = {"NPC_NEUTRAL_HANDL","Reduces the likelihood that the vehicle will spin out when driven by AI characters."}
                 },
                 {
                     ["1"] = {"NO_HANDBRAKE","Wylacza dzialanie hamulca ręcznego."},

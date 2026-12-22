@@ -118,14 +118,14 @@ end
 ```
 
 **Arguments**
-> - messageTitle: A string specifing the title of the message (note that it will be always uppercase)
-> - messageContent: A string specifing the content of the message
+> - messageTitle: A string specifying the title of the message (note that it will be always uppercase)
+> - messageContent: A string specifying the content of the message
 > - messageCallback: A string specifying the name of the function that will be exported when a button is pressed. (Note that you must specify the function name as a string and specify the function as exportable in the meta.xml of the source.)
-> - messageIcon: A string specifing the icon of the message, which is in the **messageIcons** table.
-> - messageButton: A string specifing the button(s) of the message, which is in the **messageButtons** table.
-> - messageButtonDefault: An integer specifing the default button (note that it will receive a bolder font)
-> - messageSound: A string specifing the sound of the message, which is in the **messageSounds** table.
-> - messageSoundVolume: An integer between 1 and 0 specifing the volume of the sound.
+> - messageIcon: A string specifying the icon of the message, which is in the **messageIcons** table.
+> - messageButton: A string specifying the button(s) of the message, which is in the **messageButtons** table.
+> - messageButtonDefault: An integer specifying the default button (note that it will receive a bolder font)
+> - messageSound: A string specifying the sound of the message, which is in the **messageSounds** table.
+> - messageSoundVolume: An integer between 1 and 0 specifying the volume of the sound.
 <br>
 
 **Returns**<br>
@@ -217,13 +217,13 @@ addEventHandler("onClientGUIClick", buttonOK,
 ```
 
 **Arguments**
-> - messageTitle: A string specifing the title of the message (note that it will be always uppercase)
-> - messageContent: A string specifing the content of the message
-> - messageIcon: A string specifing the icon of the message, which is in the **messageIcons** table.
-> - messageButton: A string specifing the button(s) of the message, which is in the **messageButtons** table.
-> - messageButtonDefault: An integer specifing the default button (note that it will receive a bolder font)
-> - messageSound: A string specifing the sound of the message, which is in the **messageSounds** table.
-> - messageSoundVolume: An integer between 1 and 0 specifing the volume of the sound.
+> - messageTitle: A string specifying the title of the message (note that it will be always uppercase)
+> - messageContent: A string specifying the content of the message
+> - messageIcon: A string specifying the icon of the message, which is in the **messageIcons** table.
+> - messageButton: A string specifying the button(s) of the message, which is in the **messageButtons** table.
+> - messageButtonDefault: An integer specifying the default button (note that it will receive a bolder font)
+> - messageSound: A string specifying the sound of the message, which is in the **messageSounds** table.
+> - messageSoundVolume: An integer between 1 and 0 specifying the volume of the sound.
 <br>
 
 **Returns**<br>

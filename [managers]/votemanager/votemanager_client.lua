@@ -100,7 +100,7 @@ addEventHandler("doShowPoll", root,
             width = dxGetTextWidth("1. "..name) + 20
             --check if the name width is higher than the current width
             if layout.window.width < width then
-                --set the curent width to the width of the name
+                --set the current width to the width of the name
                 layout.window.width = width
             end
 		end
@@ -316,7 +316,7 @@ function sendVote(voteID)
 		end
 	end
 
-	--if the player hasnt voted already (or if vote change is allowed anyway), update the vote text
+	--if the player hasn't voted already (or if vote change is allowed anyway), update the vote text
 	if not hasAlreadyVoted or isChangeAllowed then
 		if hasAlreadyVoted and hasAlreadyVoted ~= -1 then
 			guiSetFont(optionLabels[hasAlreadyVoted], layout.option.font)

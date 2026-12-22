@@ -9,7 +9,7 @@ RADIO_VOLUME_DELAY = 200
 RADIO_TOGGLE_SPEAKER_DELAY = 1500
 RADIO_DESTROY_SPEAKER_DELAY = 1500
 RADIO_ALLOW_CUSTOM_URLS = true
-RADIO_STREAM_URL_MAX_LENGTH = 1024 -- Accomodate long .mp3 CDN URLs from certain YT converter sites
+RADIO_STREAM_URL_MAX_LENGTH = 1024 -- Accommodate long .mp3 CDN URLs from certain YT converter sites
 RADIO_MAX_SOUND_DISTANCE = 65
 RADIO_BOX_MODEL = 2229
 -- Model 1337 is an invisible, collisionless object used for speaker dummy elements

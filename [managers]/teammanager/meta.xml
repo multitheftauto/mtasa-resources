@@ -14,7 +14,7 @@
 
 	<settings>
 		<!-- "balance_teams" means that when trying to join a team,
-		you wont be able to join a team with too many players in already -->
+		you won't be able to join a team with too many players in already -->
 		<setting name="balance_teams" value="[ true ]" />
 
 		<!-- "balance_threshold" means the amount of difference there

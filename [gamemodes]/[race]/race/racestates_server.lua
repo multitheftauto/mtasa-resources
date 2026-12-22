@@ -6,7 +6,7 @@
 -- undefined        *
 -- NoMap            * No map loaded
 -- LoadingMap       * Loading a map
--- PreGridCountdown * Pre race 'Gentlemen, start you engiens'
+-- PreGridCountdown * Pre race 'Gentlemen, start your engines'
 -- GridCountdown    * Countdown
 -- Running          * Racing
 -- 	  MidMapVote    * Mid-race random map vote
@@ -172,7 +172,7 @@ end
 ----------------------------------------------------------------------------
 -- stateAllowsManualSpectate
 --
--- Check if the current state allows a player to manualy select to spectate
+-- Check if the current state allows a player to manually select to spectate
 ----------------------------------------------------------------------------
 function stateAllowsManualSpectate()
 	if currentRaceStateName == 'Running'			then	return true	 end

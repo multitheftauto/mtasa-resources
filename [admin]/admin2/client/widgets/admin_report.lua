@@ -71,7 +71,7 @@ function aClientReportClick(button, state)
                 aReport.Close(false)
 
                 -- Show messageBox and pause
-                messageBox("Your message has been submited and will be processed as soon as possible.", MB_INFO)
+                messageBox("Your message has been submitted and will be processed as soon as possible.", MB_INFO)
 
                 -- hide the cursor now that the messageBox window has been done
                 aReport.CloseCursor()

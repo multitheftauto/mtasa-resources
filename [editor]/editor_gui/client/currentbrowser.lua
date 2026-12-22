@@ -7,7 +7,7 @@ local dimensionElement
 local callbackFunction
 local ignoredTable = {}
 
---Stoled from jbeta
+--Stolen from jbeta
 local setElementDimension = setElementDimension
 do
 	local mta_setElementDimension = setElementDimension
@@ -141,7 +141,7 @@ function isInArray(array,elementName,resourceName )
 					if v.resourceName == resourceName then
 						return true
 					end
-				else --if a resource name wasnt specified, then just return it anyway.
+				else --if a resource name wasn't specified, then just return it anyway.
 					return true
 				end
 			end

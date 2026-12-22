@@ -31,7 +31,7 @@ end
 
 
 function triggerPieceFall(fallingPiece)
-	if gameOver then return end --Stop timer setting when winner is declared, avoid board recretaion problems
+	if gameOver then return end --Stop timer setting when winner is declared, avoid board recreation problems
 	if not isElement(fallingPiece) then return end
 	triggerClientEvent(getLoadedPlayers(), "onClientShakePieces", fallingPiece )
 	local x, y = getElementPosition(fallingPiece)

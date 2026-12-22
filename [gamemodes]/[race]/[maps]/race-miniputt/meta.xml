@@ -1,5 +1,5 @@
 <meta>
-  <info type="map" gamemodes="race" name="Miniputt" author="Slothman" description="buddha awaits you if you fight past the sphinx the minefeild the farm and the kindom." version="0" />
+  <info type="map" gamemodes="race" name="Miniputt" author="Slothman" description="Buddha awaits you if you fight past the sphinx, the minefield, the farm and the kingdom." version="0" />
   <map src="Miniputt.map" />
   <settings>
     <setting name="#time" value="6:0" />

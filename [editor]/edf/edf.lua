@@ -362,7 +362,7 @@ function edfLoadDefinition(fromResource, inResource, alreadyLoaded)
 	return true
 end
 
--- Get the required attribute for the item, if it passes the minmum version check
+-- Get the required attribute for the item, if it passes the minimum version check
 function getValidElementNodeAttribute(node,key)
 	--check the element has a defined type key
 	local value = xmlNodeGetAttribute(node,key)
@@ -1367,7 +1367,7 @@ function edfAddElementNodeParents(node, resource)
 		if parentType then
 			table.insert(parentsTable, parentType)
 		end
-		--If there was a name & description specified, add it if it doesnt exist
+		--If there was a name & description specified, add it if it doesn't exist
 		edf[resource]["elements"][name].parentName = edf[resource]["elements"][name].parentName or xmlNodeGetAttribute(subnode, "name")
 		edf[resource]["elements"][name].parentDescription = edf[resource]["elements"][name].parentDescription or xmlNodeGetAttribute(subnode, "description")
 		k = k + 1
@@ -1509,7 +1509,7 @@ function edfCheckElementData(theElement, dataField, dataDefinition)
 		end
 	end
 
-	-- if there is still no data (because it wasnt set and there was no default)...
+	-- if there is still no data (because it wasn't set and there was no default)...
 	if theData == nil then
 		if dataDefinition.required then
 			--...and the data is required, then it is an error and we have to stop here
@@ -1526,7 +1526,7 @@ function edfCheckElementData(theElement, dataField, dataDefinition)
 	return theData
 end
 
--- Returns the appropiate resource for an element type
+-- Returns the appropriate resource for an element type
 function edfGetResourceForElementType(elementType)
 	local res = nil
 

@@ -16,7 +16,7 @@ function isClient()				return triggerServerEvent ~= nil	end
 function getScriptLocation()	return isServer() and "Server" or "Client"	end
 
 ---------------------------------------------------------------------------
--- Math extentions
+-- Math extensions
 ---------------------------------------------------------------------------
 function math.lerp(from,to,alpha)
     return from + (to-from) * alpha

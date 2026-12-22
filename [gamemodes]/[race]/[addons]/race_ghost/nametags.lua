@@ -8,7 +8,7 @@ local NAMETAG_ALPHA_DISTANCE = 50 --Distance to start fading out
 local NAMETAG_ALPHA_DISSAPEAR_DISTANCE = 0 -- Distance to fade out close nametags
 local NAMETAG_DISTANCE = 120 --Distance until we're gone
 local NAMETAG_ALPHA = 120 --The overall alpha level of the nametag
---The following arent actual pixel measurements, they're just proportional constraints
+--The following aren't actual pixel measurements, they're just proportional constraints
 local NAMETAG_TEXT_BAR_SPACE = 2
 local NAMETAG_WIDTH = 50
 local NAMETAG_HEIGHT = 5

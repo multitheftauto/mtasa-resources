@@ -34,7 +34,7 @@ function startPoll(pollData)
 		return false, errorCode.lessThanTwoOptions
 	end
 
-	--save this incase a random item needs to be selected after this poll has finished
+	--save this in case a random item needs to be selected after this poll has finished
 	setCurrentPollSize( #pollData )
 
 	--check there's a title
@@ -408,7 +408,7 @@ addEventHandler("onPlayerQuit", root,
 		if activePoll and activePoll.allowedPlayers[source] then
 			activePoll.maxVoters = activePoll.maxVoters - 1
 			activePoll.allowedPlayers[source] = nil
-			--if he had voted, we'll have to substract his vote
+			--if he had voted, we'll have to subtract his vote
 			local voteID = activePoll.votedOption[getPlayerUserNameSafe(source)]
 			if voteID then
 				activePoll[voteID].votes = activePoll[voteID].votes - 1

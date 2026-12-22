@@ -31,7 +31,7 @@ function readScripts ( server, client, resource )
 		local script = getScript ( path, resource )
 		if script then
 			local md5 = md5(script)
-			table.insert ( scriptInfo, { path = path, md5 = md5 } ) --Send it as an array so order is mantained.
+			table.insert ( scriptInfo, { path = path, md5 = md5 } ) --Send it as an array so order is maintained.
 			CLIENTSCRIPTS[resource] = CLIENTSCRIPTS[resource] or {}
 			CLIENTSCRIPTS[resource][path] =  { script = script, md5 = md5, id = i }
 			clientScripts = true

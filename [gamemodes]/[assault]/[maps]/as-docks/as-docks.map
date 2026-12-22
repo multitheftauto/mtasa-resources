@@ -111,7 +111,7 @@
 		successText="Search and Secure complete!" id="storebuilding" req="landing" posX="2730.9633789063" posY="-2450.158203125" posZ="16.5" />
 	<objective name="Front Anchor" description="Lock the anchor to prevent cheap escape" stay="5" stayText="Jamming..."
 		successText="Anchor jammed!" id="anchor" req="storebuilding" posX="2837.8015136719" posY="-2541.8510742188" posZ="17.3" />
-	<objective name="Bridge" description="Get controll of their Ship" stay="5" stayText="Planting..."
+	<objective name="Bridge" description="Get control of their Ship" stay="5" stayText="Planting..."
 		successText="Bridge Secured!" id="chimney" req="anchor" posX="2837.9565429688" posY="-2363.5166015625" posZ="30" />
 
 	<pickup name="Sniper" posX="2274.5692382813" posY="-2563.45" posZ="18.8" type="weapon" weapon="34" ammo="25" respawn="60000" />

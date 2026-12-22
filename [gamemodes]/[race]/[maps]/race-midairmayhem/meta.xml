@@ -1,5 +1,5 @@
 <meta>
-  <info type="map" gamemodes="race" name="MidAir Mayhem" author="BLASTAxerox" description="My first Midair racetrack.  Wide road with some fun turns and gradiants.  Respect to the BLASTA crew." version="0" />
+  <info type="map" gamemodes="race" name="MidAir Mayhem" author="BLASTAxerox" description="My first Midair racetrack.  Wide road with some fun turns and gradients.  Respect to the BLASTA crew." version="0" />
   <map src="MidAir Mayhem.map" />
   <settings>
     <setting name="#respawn" value="timelimit" />

@@ -329,7 +329,7 @@ function onClientRenderSupermanProcessControls()
 	-- calculate the new current speed
 
 	if currentSpeed ~= 0 and (DirectionModule == 0 or currentSpeed > maxSpeed) then
-		currentSpeed = currentSpeed - acceleration -- deccelerate
+		currentSpeed = currentSpeed - acceleration -- decelerate
 		if currentSpeed < 0 then
 			currentSpeed = 0
 		end

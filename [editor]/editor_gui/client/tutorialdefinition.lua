@@ -120,7 +120,7 @@ tutorial = {
 	initiate = function()
 				removeEventHandler ("onClientElementDrop",root,tutorialAction.dropped1)
 				addEventHandler ("onClientElementSelect",root,tutorialAction.selected1)
-				--Incase they were silly enough to choose a collisionless object
+				--In case they were silly enough to choose a collisionless object
 				tutorialVars.rightClickTimer = setTimer(
 					function()
 						tutorialNext()
@@ -131,7 +131,7 @@ tutorial = {
 					)
 				end },
 	--11
-	{ message = "Place your element again by clicking in an appropriate positon.",
+	{ message = "Place your element again by clicking in an appropriate position.",
 	initiate = function()
 		for k,v in ipairs(getTimers()) do
 			if v == tutorialVars.rightClickTimer then

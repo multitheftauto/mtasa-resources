@@ -19,7 +19,7 @@ function autoSnap ( element )
 	local elemX,elemY,elemZ = getElementPosition ( element )
 	if not elemX or not elemY or not elemZ then return false end
 
-	--check if its a visible element, if its not then leave the camera at its arbritrary position
+	--check if its a visible element, if its not then leave the camera at its arbitrary position
 	if not visibleElements[getElementType(element)] then return false end
 	--
 	local radius = edf.edfGetElementRadius ( element )

@@ -121,7 +121,7 @@ addCommandHandler ( "unmutevoice",
 		end
 
 		setPlayerVoiceMuted ( player, false )
-		outputConsole ( "ubmutevoice: Player '"..playerName.."' has been unmuted" )
+		outputConsole ( "unmutevoice: Player '"..playerName.."' has been unmuted" )
 	end
 )
 
