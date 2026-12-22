@@ -108,7 +108,6 @@
 	<export function="getMaxSelectDistance" type="client" />
 	<export function="showClipboardWindow" type="client" />
 	<export function="showCrosshair" type="client" />
-	<export function="getWorkingDimension" type="client" />
 	<export function="setWorkingDimension" type="client" />
 	<export function="getWorkingInterior" type="client" />
 	<export function="setWorkingInterior" type="client" />

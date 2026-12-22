@@ -48,20 +48,6 @@ function onMapFinish ( name )
 end
 addEventHandler( "onResourceStop", root, onMapFinish)
 
-function onMapFinish ( name )
-	if getThisResource() ~= name then return end
-
-	showKills ( false )
-	showDeaths ( false )
-	showStatus ( false )
-	showHealth ( false )
-	showMoney ( false )
-	showWantedLevel ( false )
-	showKDRatio ( false )
-
-end
-addEventHandler( "onResourceStop", root, onMapFinish)
-
 --Option Functions:
 function showKills ( option )
 	if not ( option ) then
@@ -95,7 +81,7 @@ function showStatus ( option )
 		call(getResourceFromName("scoreboard"), "removeScoreboardColumn", "status")
 	else
 		--Its off, turn it on
-		gameShowDeaths = true
+		gameShowStatus = true
 		call(getResourceFromName("scoreboard"), "addScoreboardColumn", "status")
 	end
 end
@@ -222,9 +208,9 @@ function onPlayerJoin ()
 		showKills ( false )
 		showKills ( true )
 	end
-	if ( gameShowDeath ) then
-		showDeath ( false )
-		showDeath ( true )
+	if ( gameShowDeaths ) then
+		showDeaths ( false )
+		showDeaths ( true )
 	end
 	if ( gameShowStatus ) then
 		showStatus ( false )

@@ -64,9 +64,7 @@ function onMapLoad ( name )
 	for k,v in ipairs(gameTeams) do
 		if ( gameFF == "on" ) then
 			setTeamFriendlyFire ( v.team, true )
-			setTeamFriendlyFire ( v.team, true )
 		else
-			setTeamFriendlyFire ( v.team, false )
 			setTeamFriendlyFire ( v.team, false )
 		end
 	end
@@ -358,7 +356,6 @@ function tmrRestartRound ( timerID, player )
 		if ( tonumber(gameMaxKills) > 0 ) then
 			for k,v in ipairs(gameTeams) do
 				v.kills = 0
-				textItemSetText ( v.teamText, v.name .. ": 0/" .. gameMaxKills .. " kills" )
 				textItemSetText ( v.teamText, v.name .. ": 0/" .. gameMaxKills .. " kills" )
 			end
 		end

@@ -52,7 +52,6 @@
 	<export function="guiGetMouseOverElement" type="client" />
 	<export function="closeSaveDialog" type="client" />
 	<export function="closeLoadDialog" type="client" />
-	<export function="guiGetMouseOverElement" type="client" />
 	<export function="openPropertiesBox" type="client" />
 	<export function="restoreSaveDialog" type="client" />
 	<export function="stopTest" type="client" />

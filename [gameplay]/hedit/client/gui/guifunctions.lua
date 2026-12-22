@@ -16,7 +16,7 @@ function guiCreateElement ( guiType, x, y, w, h, text, alpha, hovercolor )
     }
 
     if not func[guiType] then
-        outputDebugString ( "Invalid gui type found for some element in template '"..tostring(getUserConfig(localplayer,"template")).."'!" )
+        outputDebugString ( "Invalid gui type found for some element in template '"..tostring(getUserConfig("template")).."'!" )
         outputDebugString ( "[GUITYPE: "..tostring(guiType).."]" )
 
         return false
