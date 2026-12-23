@@ -82,8 +82,7 @@ end
 
 function onClientResourceStartSuperman()
 	addEventHandler("onClientResourceStop", resourceRoot, onClientResourceStopSuperman)
-	addEventHandler("onClientRender", root, onClientRenderSupermanProcessControls)
-	addEventHandler("onClientRender", root, onClientRenderSupermanProcessFlight)
+	addEventHandler("onClientRender", root, onClientRenderSuperman)
 	addEventHandler("onClientPlayerDamage", localPlayer, onClientPlayerDamageSuperman)
 	addEventHandler("onClientPlayerWasted", localPlayer, onClientPlayerWastedSuperman)
 	addEventHandler("onClientPlayerVehicleEnter", localPlayer, onClientPlayerVehicleEnterSuperman)
@@ -134,13 +133,23 @@ local function onClientRenderVehicleWarning()
 	dxDrawText("You can not warp into a vehicle when superman is activated.", screenX, screenY, screenX, screenY, WARNING_TEXT_COLOR, 1.1, "default-bold", "center")
 end
 
-function hideWarning()
-	removeEventHandler("onClientRender", root, onClientRenderVehicleWarning)
+local warningTimer
+
+function onClientRenderSuperman()
+	onClientRenderSupermanProcessControls()
+	onClientRenderSupermanProcessFlight()
+
+	if warningTimer then
+		onClientRenderVehicleWarning()
+	end
+end
+
+local function hideWarning()
+	warningTimer = nil
 end
 
 function onClientPlayerVehicleEnterSuperman()
-	if (isPlayerFlying(localPlayer) or getSupermanData(localPlayer, SUPERMAN_TAKE_OFF_DATA_KEY)) and not isTimer(warningTimer) then
-		addEventHandler("onClientRender", root, onClientRenderVehicleWarning)
+	if (isPlayerFlying(localPlayer) or getSupermanData(localPlayer, SUPERMAN_TAKE_OFF_DATA_KEY)) and not warningTimer then
 		warningTimer = setTimer(hideWarning, 5000, 1)
 	end
 end
