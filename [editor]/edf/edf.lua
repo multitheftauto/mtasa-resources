@@ -470,7 +470,14 @@ function edfRepresentElement(theElement, resource, parentData, editorMode, restr
 				parentData.rotation[2],
 				parentData.rotation[3]
 			)
-			-- setObjectScale(dummyElement,0)
+			-- Match the rotation order used when saving elements with a vehicle representation.
+			for _, child in ipairs(elementDefinition.children) do
+				if child.type == "vehicle" then
+					setElementData(dummyElement, "edf:rotationOrder", "ZYX")
+					setElementRotation(dummyElement, parentData.rotation[1], parentData.rotation[2], parentData.rotation[3], "ZYX")
+					break
+				end
+			end
 			setElementDimension(dummyElement, parentData.dimension)
 			setElementAlpha(dummyElement, parentData.alpha)
 			setElementInterior(dummyElement, parentData.interior)
@@ -910,7 +917,7 @@ function edfGetElementRotation(element)
 	else
 		local handle = edfGetHandle(element)
 		if handle then
-			rx, ry, rz = getElementRotation(handle)
+			rx, ry, rz = getElementRotation(handle, getHandleRotationOrder(handle))
 		else
 			rx = tonumber(getElementData(element,"rotX"))
 			ry = tonumber(getElementData(element,"rotY"))
@@ -1004,6 +1011,9 @@ function edfSetElementRotation(element, rx, ry, rz, rotOrder)
 	else
 		local handle = edfGetHandle(element)
 		if handle then
+			if not rotOrder or rotOrder == "default" then
+				rotOrder = getHandleRotationOrder(handle)
+			end
 			if setElementRotation(handle, rx, ry, rz, rotOrder) then
 				triggerEvent ( "onElementPropertyChanged", ancestor, "rotation" )
 				return true

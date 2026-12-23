@@ -1,3 +1,7 @@
+function getHandleRotationOrder(handle)
+	return getElementData(handle, "edf:rotationOrder", false) or "default"
+end
+
 function isRotatableMarker(element)
 	if isElement(element) and getElementType(element) == "marker" then
 		local markerType = getMarkerType(element)

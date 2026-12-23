@@ -111,7 +111,7 @@ function edfGetElementRotation(element)
 	else
 		local handle = edfGetHandle(element)
 		if handle then
-			return getElementRotation(handle)
+			return getElementRotation(handle, getHandleRotationOrder(handle))
 		else
 			rx = tonumber(getElementData(element,"rotX"))
 			ry = tonumber(getElementData(element,"rotY"))
@@ -180,7 +180,7 @@ function edfSetElementRotation(element, rx, ry, rz)
 		else
 			local handle = edfGetHandle(element)
 			if handle then
-				return setElementRotation(handle, rx, ry, rz)
+				return setElementRotation(handle, rx, ry, rz, getHandleRotationOrder(handle))
 			else
 				setElementData(element, "rotX", rx or 0)
 				setElementData(element, "rotY", ry or 0)
