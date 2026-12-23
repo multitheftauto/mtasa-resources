@@ -92,15 +92,14 @@ function stopAssault()
 end
 
 function removeTextItems()
--- Destroy map specific textitems
+	-- Destroy map specific textitems
 	if (objectiveTextItem == nil) then return end
-	for k,v in ipairs(objectiveTextItem) do
-		--textDisplayRemoveText(statusDisplay,v)
-		--textDisplayRemoveText(objectiveTextItemShadow[k],statusDisplay)
+	for k, v in ipairs(objectiveTextItem) do
 		textDestroyTextItem(objectiveTextItemShadow[k])
 		textDestroyTextItem(v)
-		--outputChatBox("removing textitem")
 	end
+	objectiveTextItem = nil
+	objectiveTextItemShadow = nil
 end
 
 function setNoMapLoaded( player, bool )
