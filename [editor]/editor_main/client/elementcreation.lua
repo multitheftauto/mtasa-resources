@@ -12,8 +12,6 @@ addEventHandler("doUnloadEDF", root,
 	end
 )
 
-triggerServerEvent("onClientRequestEDF", localPlayer)
-
 function getRandomRotation()
 	if exports["editor_gui"]:sx_getOptionData("randomizeRotation") ~= true then
 		return {0, 0, 0}

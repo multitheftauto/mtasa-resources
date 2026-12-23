@@ -28,7 +28,6 @@
     <script src="server/br.server.debug.lua" type="server" />
 
     <script src="client/br.client.main.lua" type="client" />
-    <script src="client/br.client.eventQueue.lua" type="client" />
     <script src="client/br.client.briefcaseCallQueue.lua" type="client" />
     <script src="client/br.client.colhit.lua" type="client" />
     <script src="client/br.client.briefcaseguy.lua" type="client" />

@@ -190,12 +190,11 @@ addEventHandler('onPlayerQuit', root,
 	end
 )
 
--- onLoadedAtClient
---      Client says he is good to go. Move player element to g_RootPlayers and call deferred onPlayerJoin event handlers.
-addEvent('onLoadedAtClient', true)
-addEventHandler('onLoadedAtClient', resourceRoot,
-	function( player )
-		if checkClient( false, player, 'onLoadedAtClient' ) then return end
+-- Complete the join once the player has started race.
+addEventHandler('onPlayerResourceStart', root,
+	function(startedResource)
+		if startedResource ~= resource then return end
+		local player = source
         -- Tell other clients; join completed for this player
         triggerClientEvent( g_RootPlayers, 'onOtherJoinCompleteAtServer', resourceRoot, player )
 

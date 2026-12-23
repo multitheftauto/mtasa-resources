@@ -1,5 +1,3 @@
-addEvent("onClientResourceLoad", true)
-
 local clientStatuses = {}
 local eventQueues = {}
 
@@ -17,9 +15,9 @@ function (quitType, reason, responsibleElement)
 end
 )
 
-addEventHandler("onClientResourceLoad", root,
-function ()
-	if source ~= client then return end
+addEventHandler("onPlayerResourceStart", root,
+function (startedResource)
+	if startedResource ~= resource then return end
 	clientStatuses[source] = true
 	if (eventQueues[source]) then
 		for i=1,#eventQueues[source] do

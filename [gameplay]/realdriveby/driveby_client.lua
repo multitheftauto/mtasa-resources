@@ -25,7 +25,6 @@ local function setupDriveby( player, seat )
 end
 addEventHandler( "onClientPlayerVehicleEnter", localPlayer, setupDriveby )
 
---Tell the server the clientside script was downloaded and started
 addEventHandler("onClientResourceStart",resourceRoot,
 	function()
 		bindKey ( "mouse2", "down", "Toggle Driveby", "" )
@@ -35,7 +34,6 @@ addEventHandler("onClientResourceStart",resourceRoot,
 		bindKey ( "mouse_wheel_down", "down", "Previous driveby weapon", "-1" )
 		toggleControl ( "vehicle_next_weapon",false )
 		toggleControl ( "vehicle_previous_weapon",false )
-		triggerServerEvent ( "driveby_clientScriptLoaded", localPlayer )
 		helpText = dxText:create("",0.5,0.85)
 		helpText:scale(1)
 		helpText:type("stroke",1)

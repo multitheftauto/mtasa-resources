@@ -7,9 +7,9 @@ addEventHandler('onResourceStart', resourceRoot, function()
     end
 end)
 
-addEvent('requestKillMessagesSettings', true)
-addEventHandler('requestKillMessagesSettings', root, function()
-    triggerClientEvent(client, 'receiveKillMessagesSettings', client, settings)
+addEventHandler('onPlayerResourceStart', root, function(startedResource)
+    if startedResource ~= resource then return end
+    triggerClientEvent(source, 'receiveKillMessagesSettings', source, settings)
 end)
 
 addEventHandler('onSettingChange', root, function(name, _, value)

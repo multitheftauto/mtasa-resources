@@ -60,11 +60,15 @@ addEventHandler ( "onEDFUnload", root,
 )
 
 local function sendEDF()
-	clientGUILoaded[client] = true
+	clientGUILoaded[source] = true
 	for resource, resourceDefinition in pairs(loadedEDF) do
 		local isMapLoading = isEditorOpeningResource()
-		triggerClientEvent ( client, "doLoadEDF", root, resourceDefinition, getResourceName ( resource ), isMapLoading )
+		triggerClientEvent ( source, "doLoadEDF", root, resourceDefinition, getResourceName ( resource ), isMapLoading )
 	end
 end
 addEventHandler ( "onClientGUILoaded", root, sendEDF)
-addEventHandler ( "onClientRequestEDF", root, sendEDF)
+addEventHandler ( "onPlayerResourceStart", root, function ( startedResource )
+	if startedResource == resource then
+		sendEDF()
+	end
+end )

@@ -10,7 +10,3 @@ addEventHandler('receiveKillMessagesSettings', localPlayer, function(received)
         settings[k] = tonumber(v)
     end
 end)
-
-addEventHandler('onClientResourceStart', resourceRoot, function()
-    triggerServerEvent('requestKillMessagesSettings', localPlayer)
-end)

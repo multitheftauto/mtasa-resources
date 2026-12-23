@@ -181,22 +181,21 @@ local function sendSettings(player,settingPlayer,settings)
 
 end
 
-addEvent('onLoadedAtClient', true)
-addEventHandler('onLoadedAtClient', resourceRoot,
-	function()
-		if getOption('spawnmaponstart') and isPedDead(client) then
-			clientCall(client, 'showWelcomeMap')
+addEventHandler('onPlayerResourceStart', root,
+	function(startedResource)
+		if startedResource ~= resource then return end
+		if getOption('spawnmaponstart') and isPedDead(source) then
+			clientCall(source, 'showWelcomeMap')
 		end
 		local settings = updateSettings()
-		clientCall(client, 'freeroamSettings', settings)
+		clientCall(source, 'freeroamSettings', settings)
 		for player,data in pairs(g_PlayerData) do
-			if player ~= client then
+			if player ~= source then
 				local settings2 = data.settings
-				setTimer(sendSettings,1500,1,client,player,settings2)
+				setTimer(sendSettings,1500,1,source,player,settings2)
 			end
 		end
-	end,
-	false
+	end
 )
 
 function onSettingChange(key,_,new)

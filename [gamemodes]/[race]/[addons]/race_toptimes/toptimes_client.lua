@@ -15,12 +15,6 @@ g_Settings = {}
 --
 ---------------------------------------------------------------------------
 
-addEventHandler('onClientResourceStart', resourceRoot,
-	function()
-		triggerServerEvent('onLoadedAtClient_tt', localPlayer)
-	end
-)
-
 addEvent('onClientMapStarting', true)
 addEventHandler('onClientMapStarting', root,
 	function(mapinfo)

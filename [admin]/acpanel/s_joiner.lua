@@ -43,11 +43,10 @@ addEventHandler('onPlayerQuit', root,
 )
 
 -- New player loaded
-addEvent('onResourceLoadedAtClient_internal', true)
-addEventHandler('onResourceLoadedAtClient_internal', resourceRoot,
-	function()
-		player = client
-		--if checkClient( false, player, 'onResourceLoadedAtClient_internal' ) then return end
+addEventHandler('onPlayerResourceStart', root,
+	function(startedResource)
+		if startedResource ~= resource then return end
+		local player = source
 		if playerData[player] then
 			playerData[player].loaded = true
 			-- Do queued events

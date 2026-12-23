@@ -126,19 +126,10 @@ addEventHandler('_onClientPlayerJoin', root,
 )
 
 -- Real onClientResourceStart event was fired
---      Call the deferred onClientResourceStart event handlers, then tell the server we are loaded.
+--      Call the deferred onClientResourceStart event handlers.
 addEventHandler('_onClientResourceStart', resourceRoot,
 	function()
         callSavedEventHandlers( 'onClientResourceStart', source )
-        if _DEBUG_TIMING then
-			setTimer(
-                function()
-                    triggerServerEvent('onLoadedAtClient', resourceRoot, localPlayer )
-                end,
-                math.random(1000,15000), 1 )
-        else
-			triggerServerEvent('onLoadedAtClient', resourceRoot, localPlayer )
-	    end
 	end
 )
 

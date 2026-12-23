@@ -1,6 +1,5 @@
 --[[
     |> EVENTS
-        requestRights [ source = player | args ( ) ]
         importHandling [ source = player | args ( element vehicle, table toImport ) ]
         resetHandling [ source = player | args ( element vehicle, int baseVehicleID ) ]
 
@@ -8,22 +7,16 @@
         setHandlingFromTable ( element vehicle, table tab )
 ]]
 
-addEvent ( "requestRights", true )
-addEventHandler ( "requestRights", root, function ( )
-    if not isValidPlayer ( client ) then
-        if DEBUGMODE then
-            error ( "Invalid client at event 'requestRights'!", 2 )
-        end
-        return false
-    end
+addEventHandler ( "onPlayerResourceStart", root, function ( startedResource )
+    if startedResource ~= resource then return end
 
-    local pAccount = getPlayerAccount ( client )
-    local canAccess = hasObjectPermissionTo(client, "resource.hedit.access", true)
+    local pAccount = getPlayerAccount ( source )
+    local canAccess = hasObjectPermissionTo(source, "resource.hedit.access", true)
     if isGuestAccount ( pAccount ) then
-        triggerClientEvent ( client, "updateClientRights", client, false, false, canAccess )
+        triggerClientEvent ( source, "updateClientRights", source, false, false, canAccess )
     else
         local admin = isObjectInACLGroup ( "user."..getAccountName ( pAccount ), aclGetGroup ( "Admin" ) )
-        triggerClientEvent ( client, "updateClientRights", client, true, admin, canAccess )
+        triggerClientEvent ( source, "updateClientRights", source, true, admin, canAccess )
     end
 end )
 

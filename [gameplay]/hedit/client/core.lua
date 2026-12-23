@@ -27,9 +27,6 @@ local function resourceStart()
 	--Cache the client-side handling saves.
 	cacheClientSaves()
 
-	--Query the server for admin rights.
-	triggerServerEvent("requestRights", root)
-
 	--Build the GUI.
 	startBuilding()
 end

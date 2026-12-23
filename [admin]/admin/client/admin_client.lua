@@ -57,7 +57,6 @@ function aAdminResourceStart ()
 		xmlUnloadFile ( node )
 	end
 	aLoadSettings ()
-	triggerServerEvent ( "aPermissions", localPlayer )
 	guiSetInputMode ( "no_binds_when_editing" )
 end
 

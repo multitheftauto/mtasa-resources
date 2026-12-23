@@ -31,20 +31,26 @@ addEventHandler(
     end
 )
 
-addEvent(EVENT_SESSION, true)
+addEventHandler("onPlayerResourceStart", root, function(startedResource)
+    if startedResource == resource then
+        triggerEvent(EVENT_SESSION, source, SESSION_START)
+    end
+end)
+
+addEvent(EVENT_SESSION)
 addEventHandler(
     EVENT_SESSION,
     root,
     function(type)
         if (type == SESSION_START) then
-            if (aPlayers[client]) then
-                aPlayers[client]["aLoaded"] = true
+            if (aPlayers[source]) then
+                aPlayers[source]["aLoaded"] = true
             end
         end
         if (type == SESSION_UPDATE or type == SESSION_START) then
-            if (hasObjectPermissionTo(client or source, "general.adminpanel", false)) then
+            if (hasObjectPermissionTo(source, "general.adminpanel", false)) then
                 local tableOut = {}
-                local account = "user." .. getAccountName(getPlayerAccount(client or source))
+                local account = "user." .. getAccountName(getPlayerAccount(source))
                 for gi, group in ipairs(aclGroupList()) do
                     for oi, object in ipairs(aclGroupListObjects(group)) do
                         if ((object == account) or (object == "user.*")) then
@@ -61,7 +67,7 @@ addEventHandler(
                         end
                     end
                 end
-                triggerClientEvent(client or source, EVENT_SESSION, client or source, tableOut)
+                triggerClientEvent(source, EVENT_SESSION, source, tableOut)
             end
         end
     end

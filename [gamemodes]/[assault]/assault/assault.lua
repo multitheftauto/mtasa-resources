@@ -695,16 +695,16 @@ function triggerClientEvent2( player, eventName, parameter )
 		assaultClientScriptQueue[player][index].parameter = parameter
 	end
 end
-addEvent("assaultClientScriptLoaded",true)
-addEventHandler('assaultClientScriptLoaded', root,
-	function()
-		setElementDataLocal( client, "assaultClientScriptLoaded", true )
-		if (assaultClientScriptQueue[client] == nil) then return end
-		for k,v in ipairs(assaultClientScriptQueue[client]) do
-			--outputConsole("Triggering queued event '"..v.eventName.."'",client)
-			triggerClientEvent( client, v.eventName, client, v.parameter )
+addEventHandler('onPlayerResourceStart', root,
+	function(startedResource)
+		if startedResource ~= resource then return end
+		setElementDataLocal( source, "assaultClientScriptLoaded", true )
+		if (assaultClientScriptQueue[source] == nil) then return end
+		for k,v in ipairs(assaultClientScriptQueue[source]) do
+			--outputConsole("Triggering queued event '"..v.eventName.."'",source)
+			triggerClientEvent( source, v.eventName, source, v.parameter )
 		end
-		assaultClientScriptQueue[client] = {}
+		assaultClientScriptQueue[source] = {}
 	end
 )
 addEventHandler("onPlayerQuit", root,

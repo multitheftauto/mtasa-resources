@@ -38,13 +38,6 @@ function msToTimeStr(ms)
 	return minutes .. ':' .. seconds .. ':' .. centiseconds
 end
 
--- Trying to avoid client/server event errors
-addEventHandler( "onClientResourceStart", resourceRoot,
-	function()
-		triggerServerEvent ( "onRaceGhostResourceStarted", root )
-	end
-)
-
 ---------------------------------------------------------------------------
 -- Math extensions
 ---------------------------------------------------------------------------

@@ -9,7 +9,6 @@
 	<script src="s_img_mod.lua"/>
 
 	<script src="_common.lua" type="client" cache="false" />
-	<script src="c_joiner.lua" type="client" cache="false" />
 	<script src="c_settings.lua" type="client" cache="false"/>
 	<script src="c_gui.lua" type="client" cache="false" />
 	<script src="c_gui_ac.lua" type="client" cache="false" />

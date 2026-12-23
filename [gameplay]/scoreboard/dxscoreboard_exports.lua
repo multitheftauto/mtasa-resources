@@ -207,6 +207,7 @@ function onPlayerResourceStartScoreboard(startedResource)
 	end
 
 	triggerClientEvent(source, "onClientScoreboardCreateColumns", source, scoreboardColumns)
+	requestServerInfo()
 end
 addEventHandler("onPlayerResourceStart", root, onPlayerResourceStartScoreboard)
 
@@ -231,7 +232,8 @@ function requestServerInfo()
 			output.map = getResourceInfo( map, "name" ) or getResourceName( map )
 		end
 	end
-	triggerClientEvent( client, "sendServerInfo", client, output )
+	local player = client or source
+	triggerClientEvent( player, "sendServerInfo", player, output )
 end
 addEvent( "requestServerInfo", true )
 addEventHandler( "requestServerInfo", root, requestServerInfo )

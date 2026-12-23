@@ -16,10 +16,10 @@ addEventHandler('onResourceStart', resourceRoot,
 
 addEventHandler('onPlayerJoin', root, joinHandler)
 
-addEvent('onLoadedAtClient', true)
-addEventHandler('onLoadedAtClient', root,
-	function()
-		if source ~= client or not playerData[client] or playerData[client].loaded then return end
+addEventHandler('onPlayerResourceStart', root,
+	function(startedResource)
+		if startedResource ~= resource then return end
+		if not playerData[source] or playerData[source].loaded then return end
 		playerData[source].loaded = true
 		for i,event in ipairs(playerData[source].pending) do
 			_triggerClientEvent(source, event.name, event.source, unpack(event.args))

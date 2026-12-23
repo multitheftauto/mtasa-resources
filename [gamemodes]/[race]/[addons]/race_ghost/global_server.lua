@@ -50,10 +50,10 @@ end
 -- Trying to avoid client/server event errors
 CLIENT_SCRIPT_LOADED = {}
 
-addEvent( "onRaceGhostResourceStarted", true )
-addEventHandler( "onRaceGhostResourceStarted", resourceRoot,
-	function()
-		CLIENT_SCRIPT_LOADED[client] = true
+addEventHandler( "onPlayerResourceStart", root,
+	function(startedResource)
+		if startedResource ~= resource then return end
+		CLIENT_SCRIPT_LOADED[source] = true
 	end
 )
 

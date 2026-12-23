@@ -278,9 +278,14 @@ addEventHandler ( "onPlayerFreeze", root, function ( state )
 	end
 end )
 
-addEvent ( "aPermissions", true )
+addEventHandler ( "onPlayerResourceStart", root, function ( startedResource )
+	if startedResource == resource then
+		triggerEvent ( "aPermissions", source )
+	end
+end )
+
+addEvent ( "aPermissions" )
 addEventHandler ( "aPermissions", root, function()
-	if checkClient( false, source, 'aPermissions' ) then return end
 	if ( hasObjectPermissionTo ( source, "general.adminpanel", false ) ) then
 		local tableOut = {}
 		for gi, group in ipairs ( aclGroupList() ) do

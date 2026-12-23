@@ -45,14 +45,6 @@ addEventHandler(
 )
 
 addEventHandler(
-    "onClientResourceStart",
-    resourceRoot,
-    function()
-        triggerServerEvent(EVENT_SESSION, localPlayer, SESSION_START)
-    end
-)
-
-addEventHandler(
     "onClientResourceStop",
     resourceRoot,
     function()

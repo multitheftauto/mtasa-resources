@@ -14,7 +14,6 @@ healthbar.color = { 255, 255, 255, 0 }
 addEventHandler('onClientResourceStart', resourceRoot,
 	function()
 		setPlayerHudComponentVisible('area_name', false)
-		triggerServerEvent('onLoadedAtClient', localPlayer)
 		setTimer(checkVehicleDrowned, 2000, 0)
 	end
 )

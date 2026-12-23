@@ -74,7 +74,6 @@ addEventHandler( "onClientResourceStart", resourceRoot,
 		bindKey( settingsKey, "down", "Open scoreboard settings", "1" )
 
 		readScoreboardSettings()
-		triggerServerEvent( "requestServerInfo", localPlayer )
 
 		colorPicker.constructor()
 	end

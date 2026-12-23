@@ -2,12 +2,6 @@ missionTimers = {}
 bool = { [false]=true, [true]=true }
 addEvent ( "onClientMissionTimerElapsed", true )
 
-addEventHandler("onClientResourceStart",resourceRoot,
-	function()
-		triggerServerEvent ( "onClientMissionTimerDownloaded", resourceRoot )
-	end
-)
-
 addEventHandler ("onClientResourceStop",resourceRoot,
 	function()
 		for i,timer in ipairs(getElementsByType("missiontimer",source)) do

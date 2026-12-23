@@ -26,7 +26,7 @@ addEventHandler(
     root,
     function(type)
         if (type == SESSION_START) then
-            setPlayerBlurLevel(client, blurLevel)
+            setPlayerBlurLevel(source, blurLevel)
         end
     end
 )

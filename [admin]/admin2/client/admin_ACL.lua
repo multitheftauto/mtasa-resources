@@ -33,12 +33,3 @@ addEventHandler(
         end
     end
 )
-
-addEventHandler(
-    "onClientResourceStart",
-    resourceRoot,
-    function()
-        triggerServerEvent("aPermissions", localPlayer)
-        triggerServerEvent("aClientInitialized", localPlayer)
-    end
-)

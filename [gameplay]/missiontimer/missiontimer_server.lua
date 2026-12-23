@@ -123,12 +123,12 @@ function timeElapsed ( timer )
 	triggerEvent ( "onMissionTimerElapsed", timer )
 end
 
-addEvent("onClientMissionTimerDownloaded",true)
-addEventHandler ( "onClientMissionTimerDownloaded", resourceRoot,
-	function()
-		table.insert( readyPlayerList, client )
+addEventHandler ( "onPlayerResourceStart", root,
+	function(startedResource)
+		if startedResource ~= resource then return end
+		table.insert( readyPlayerList, source )
 		for timer,data in pairs(missionTimers) do
-			triggerClientEvent ( client, "setupNewMissionTimer", timer, getMissionTimerTime(timer), data.countdown, data.timerFormat, data.x, data.y, data.bg, data.font, data.scale, data.r, data.g, data.b )
+			triggerClientEvent ( source, "setupNewMissionTimer", timer, getMissionTimerTime(timer), data.countdown, data.timerFormat, data.x, data.y, data.bg, data.font, data.scale, data.r, data.g, data.b )
 		end
 	end
 )

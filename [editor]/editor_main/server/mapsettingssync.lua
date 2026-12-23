@@ -147,7 +147,7 @@ addEventHandler ( "onResourceStart", resourceRoot, setupMapSettings )
 
 addEventHandler ( "onClientGUILoaded", root,
 	function()
-		triggerClientEvent ( client, "syncMapSettings", client, currentMapSettings )
+		triggerClientEvent ( source, "syncMapSettings", source, currentMapSettings )
 	end
 )
 

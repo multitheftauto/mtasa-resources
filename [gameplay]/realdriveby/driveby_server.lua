@@ -27,10 +27,10 @@ end
 
 
 --Verifies the clientscript is downloaded before initiating
-addEvent ( "driveby_clientScriptLoaded", true )
-addEventHandler ( "driveby_clientScriptLoaded", root,
-	function()
-		triggerClientEvent ( client, "doSendDriveBySettings", client, settings )
+addEventHandler ( "onPlayerResourceStart", root,
+	function(startedResource)
+		if startedResource ~= resource then return end
+		triggerClientEvent ( source, "doSendDriveBySettings", source, settings )
 	end
 )
 

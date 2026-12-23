@@ -409,16 +409,16 @@ addEventHandler('onSettingChange', resourceRoot,
 )
 
 -- New player joined
-addEvent('onLoadedAtClient_tt', true)
-addEventHandler('onLoadedAtClient_tt', root,
-	function()
+addEventHandler('onPlayerResourceStart', root,
+	function(startedResource)
+		if startedResource ~= resource then return end
 		-- Tell newly joined client current settings
-		clientCall(client,'updateSettings', g_Settings)
+		clientCall(source,'updateSettings', g_Settings)
 
 		-- This could also be the toptimes resource being restarted, so send some mapinfo
 		local raceInfo = getRaceInfo()
 		if raceInfo then
-		    triggerClientEvent(client, 'onClientSetMapName', client, raceInfo.mapInfo.name )
+		    triggerClientEvent(source, 'onClientSetMapName', source, raceInfo.mapInfo.name )
 		end
 	end
 )

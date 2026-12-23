@@ -2,7 +2,7 @@ allEDF = {}
 
 addEventHandler ( "onClientGUILoaded", root,
 	function()
-		triggerClientEvent ( client, "syncEDFDefinitions", client, allEDF )
+		triggerClientEvent ( source, "syncEDFDefinitions", source, allEDF )
 	end
 )
 

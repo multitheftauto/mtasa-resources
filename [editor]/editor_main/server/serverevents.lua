@@ -27,5 +27,9 @@ addEvent "onElementPropertiesChange_undoredo"
 -- map settings sync
 addEvent ( "doSaveMapSettings", true )
 -- client-start events
-addEvent ( "onClientRequestEDF", true )
-addEvent ( "onClientGUILoaded", true )
+addEvent ( "onClientGUILoaded" )
+addEventHandler ( "onPlayerResourceStart", root, function ( startedResource )
+	if startedResource == getResourceFromName ( "editor_gui" ) then
+		triggerEvent ( "onClientGUILoaded", source )
+	end
+end )

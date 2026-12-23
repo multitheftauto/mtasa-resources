@@ -251,12 +251,6 @@ function toggleLogo(bool)
 	--outputDebugString("Set logo visible: "..tostring(bool))
 end
 
-addEventHandler("onClientResourceStart", resourceRoot,
-	function()
-		triggerServerEvent("assaultClientScriptLoaded", localPlayer)
-	end
-)
-
 addEvent("assaultNextRound", true)
 addEventHandler("assaultNextRound", root,
 	function( newAttacker )

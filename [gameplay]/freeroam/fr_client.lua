@@ -2287,7 +2287,6 @@ addEventHandler('onClientResourceStart', resourceRoot,
 		getPlayers()
 		setJetpackMaxHeight(9001)
 		setAircraftMaxHeight(1600)
-		triggerServerEvent('onLoadedAtClient', resourceRoot)
 		createWindow(wndMain)
 		hideAllWindows()
 		bindKey('f1', 'down', toggleFRWindow)
