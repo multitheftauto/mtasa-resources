@@ -13,41 +13,38 @@ local ICON_LINE = 20
 local ICON_TEXT_SHADOW = tocolor ( 0, 0, 0, 255 )
 
 --Draw the voice image
-addEventHandler ( "onClientRender", root,
-	function()
-		local index = 0
-		if not bShowChatIcons then return end
-		for player in pairs(voicePlayers) do
-			local color = tocolor(getPlayerNametagColor ( player ))
-			dxDrawVoiceLabel ( player, index, color )
-			index = index + 1
-			while true do
-				--is he streamed in?
-				if not isElementStreamedIn(player) then
-					break
-				end
-				--is he on screen?
-				if not isElementOnScreen(player) then
-					break
-				end
-				local headX,headY,headZ = getPedBonePosition(player,BONE_ID)
-				headZ = headZ + WORLD_OFFSET
-				--is the head position on screen?
-				local absX,absY = getScreenFromWorldPosition ( headX,headY,headZ )
-				if not absX or not absY then
-					break
-				end
-				local camX,camY,camZ = getCameraMatrix()
-				--is there anything obstructing the icon?
-				if not isLineOfSightClear ( camX, camY, camZ, headX, headY, headZ, true, false, false, true, false, true, false, player ) then
-					break
-				end
-				dxDrawVoice ( absX, absY, color, getDistanceBetweenPoints3D(camX, camY, camZ, headX, headY, headZ) )
+function drawVoiceIcons()
+	local index = 0
+	for player in pairs(voicePlayers) do
+		local color = tocolor(getPlayerNametagColor ( player ))
+		dxDrawVoiceLabel ( player, index, color )
+		index = index + 1
+		while true do
+			--is he streamed in?
+			if not isElementStreamedIn(player) then
 				break
 			end
+			--is he on screen?
+			if not isElementOnScreen(player) then
+				break
+			end
+			local headX,headY,headZ = getPedBonePosition(player,BONE_ID)
+			headZ = headZ + WORLD_OFFSET
+			--is the head position on screen?
+			local absX,absY = getScreenFromWorldPosition ( headX,headY,headZ )
+			if not absX or not absY then
+				break
+			end
+			local camX,camY,camZ = getCameraMatrix()
+			--is there anything obstructing the icon?
+			if not isLineOfSightClear ( camX, camY, camZ, headX, headY, headZ, true, false, false, true, false, true, false, player ) then
+				break
+			end
+			dxDrawVoice ( absX, absY, color, getDistanceBetweenPoints3D(camX, camY, camZ, headX, headY, headZ) )
+			break
 		end
 	end
-)
+end
 
 function dxDrawVoice ( posX, posY, color, distance )
 	distance = 1/distance

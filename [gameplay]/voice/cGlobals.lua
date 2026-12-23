@@ -4,6 +4,20 @@ bShowChatIcons = true
 voicePlayers = {}
 globalMuted = {}
 
+local renderingIcons = false
+
+local function updateVoiceRendering()
+	local shouldRender = bShowChatIcons and next(voicePlayers) ~= nil
+	if shouldRender == renderingIcons then return end
+
+	if shouldRender then
+		addEventHandler ( "onClientRender", root, drawVoiceIcons )
+	else
+		removeEventHandler ( "onClientRender", root, drawVoiceIcons )
+	end
+	renderingIcons = shouldRender
+end
+
 ---
 addEventHandler ( "onClientPlayerVoiceStart", root,
 	function()
@@ -12,18 +26,21 @@ addEventHandler ( "onClientPlayerVoiceStart", root,
 			return
 		end
 		voicePlayers[source] = true
+		updateVoiceRendering()
 	end
 )
 
 addEventHandler ( "onClientPlayerVoiceStop", root,
 	function()
 		voicePlayers[source] = nil
+		updateVoiceRendering()
 	end
 )
 
 addEventHandler ( "onClientPlayerQuit", root,
 	function()
 		voicePlayers[source] = nil
+		updateVoiceRendering()
 	end
 )
 ---
@@ -41,5 +58,6 @@ end
 setTimer (
 	function()
 		bShowChatIcons = getElementData ( resourceRoot, "show_chat_icon", show_chat_icon )
+		updateVoiceRendering()
 	end,
 SETTINGS_REFRESH, 0 )
