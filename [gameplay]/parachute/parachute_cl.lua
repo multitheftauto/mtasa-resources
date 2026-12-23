@@ -47,7 +47,7 @@ local function onResourceStart ( resource )
 end
 addEventHandler ( "onClientResourceStart", resourceRoot, onResourceStart )
 
-local function onRender ( )
+function renderParachute ( )
 	lastTick = lastTick or getTickCount()
 	local currentTick = getTickCount()
 	local tickDiff =  currentTick - lastTick
@@ -179,7 +179,6 @@ local function onRender ( )
 		end
 	end
 end
-addEventHandler ( "onClientRender", root, onRender )
 
 function onFire ( key, keyState )
 	if ( not getElementData ( localPlayer, "parachuting" ) ) and getElementData(localPlayer,"skydiving") then

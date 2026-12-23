@@ -12,7 +12,7 @@ divingTick = 0
 divingSpeed = nil
 local g_skydivers = {}
 
-local function onRender()
+local function renderSkyDiving()
 	--Process the local player
 	lastTick = lastTick or getTickCount()
 	local currentTick = getTickCount()
@@ -101,8 +101,7 @@ local function onRender()
 					setPedRotation ( localPlayer, -rotZ )
 					setElementRotation ( localPlayer, rotX, 0, rotZ )
 					if not warning and processLineOfSight ( x,y,z, x,y,z-WARNING_HEIGHT, true, false,false,true,false,false,false,false,localPlayer ) then
-						addEventHandler ( "onClientRender", root, warningText )
-						warningText() -- Prevent the event handler being called next frame
+						warning = true
 					end
 				end
 			elseif isPedOnGround ( localPlayer ) and getElementData(localPlayer,"skydiving") then
@@ -140,8 +139,6 @@ local function onRender()
 		end
 	end
 end
-addEventHandler ( "onClientRender", root, onRender )
-
 
 function onSkyDivingWasted()
 	toggleControl ( "next_weapon", true )
@@ -158,7 +155,6 @@ function stopSkyDiving()
 	setElementRotation ( localPlayer, 0, 0, -rotZ )
 	setElementData(localPlayer,"skydiving",false)
 	removeEventHandler ( "onClientPlayerWasted", localPlayer, onSkyDivingWasted )
-	removeEventHandler ( "onClientRender", root, warningText )
 	divingSpeed = nil
 	divingTick = 0
 	g_skydivers[localPlayer] = nil
@@ -167,8 +163,7 @@ end
 local g_screenX,g_screenY = guiGetScreenSize()
 local shadowColor = tocolor(0,0,0)
 local color = tocolor(255,255,255)
-function warningText()
-	warning = true
+local function warningText()
 	dxDrawText ( "Open your parachute!",
 		0 + 3, g_screenY*0.75 + 3,
 		g_screenX, g_screenY,
@@ -178,6 +173,19 @@ function warningText()
 		g_screenX, g_screenY,
 		color, 2, "default", "center", "top", false, true, false )
 end
+
+local function onRender()
+	renderParachute()
+	renderSkyDiving()
+	animateParachuteOpen()
+	if warning then
+		warningText()
+	end
+	if #Animation.collection > 0 then
+		updateAnim()
+	end
+end
+addEventHandler ( "onClientRender", root, onRender )
 
 function isPlayerSkyDiving(player)
 	return getElementData(player, "skydiving", false)

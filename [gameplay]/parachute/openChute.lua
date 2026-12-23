@@ -61,4 +61,3 @@ function animateParachuteOpen()
 		end
 	end
 end
-addEventHandler ( "onClientRender", root, animateParachuteOpen )

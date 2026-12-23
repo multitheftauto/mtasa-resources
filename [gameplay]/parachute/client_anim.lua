@@ -211,24 +211,15 @@ function Animation:play()
 	if not table.find(Animation.collection, self) then
 		table.insert(Animation.collection, self)
 	end
-	if not Animation.playingAnimationsExist() then
-		addEventHandler('onClientRender', root, updateAnim)
-	end
 	self.playing = true
 end
 
 function Animation:pause()
 	self.playing = false
-	if not Animation.playingAnimationsExist() then
-		removeEventHandler('onClientRender', root, updateAnim)
-	end
 end
 
 function Animation:remove()
 	table.removevalue(Animation.collection, self)
-	if not Animation.playingAnimationsExist() then
-		removeEventHandler('onClientRender', root, updateAnim)
-	end
 	self.playing = false
 end
 
