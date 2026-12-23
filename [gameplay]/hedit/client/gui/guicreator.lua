@@ -137,6 +137,15 @@ function buildMenubar()
 
         heditGUI.menuItems[menu.title] = buttons
     end
+
+    local closeButton = guiCreateElement("button", template.window.size[1] - 34, pos[2], 24, size[2], "X", 255, template.menubar.hovercolor)
+    guiElements[closeButton] = { "window", "button", "none", "close", {
+        onClick = function ( _, button )
+            if button == "left" then
+                toggleEditor ( )
+            end
+        end
+    } }
 end
 
 
