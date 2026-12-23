@@ -9,7 +9,7 @@ missionTimers = {}
 
 function misTmrStart ( name )
 	if ( name ~= getThisResource() ) then return end
-	addEvent ( "missionTimerActivated", true )
+	addEvent ( "missionTimerActivated", false )
 	keytimer = setTimer ( missionTimerTick, 1000, 0 )
 end
 addEventHandler ( "onResourceStart", resourceRoot, misTmrStart )

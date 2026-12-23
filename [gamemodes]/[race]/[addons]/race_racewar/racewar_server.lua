@@ -75,7 +75,7 @@ addEventHandler('onPlayerQuit', root,
 	end
 )
 
-addEvent('onPostFinish', true)
+addEvent('onPostFinish', false)
 addEventHandler('onPostFinish', root,
 	function()
 		Racewar.roundEnd()

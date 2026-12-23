@@ -15,7 +15,7 @@ local varTeamIndex = 1
 local clearVarTeamsTimer = nil
 local CLEAR_VARTEAMS_DELAY = 60000---
 
-addEvent("onPlayerReady", true)
+addEvent("onPlayerReady", false)
 addEvent("onPlayerBriefcaseHit", true)
 addEvent("onPlayerObjectiveHit", true)
 
