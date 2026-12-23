@@ -16,6 +16,7 @@ function showGridlines ( element )
 end
 
 local function renderGridlines()
+	if not edf or not edf.edfGetElementPosition then return end
 	if not isElement(attachedToElement) then return end
 	if getElementDimension(attachedToElement) ~= getElementDimension(localPlayer) then return end
 
@@ -349,6 +350,7 @@ local function hsvToRgb(h, s, v)
 end
 
 local function getElementBoundingBoxCorners(element)
+	if not edf or not edf.edfGetElementPosition then return end
     if not isElement(element) then return false end
     if getElementDimension(element) ~= getElementDimension(localPlayer) then return false end
 
