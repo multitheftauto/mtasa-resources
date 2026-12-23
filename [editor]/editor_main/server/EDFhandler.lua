@@ -1,6 +1,12 @@
 local clientGUILoaded = {} --We don't want to trigger client events if they haven't downloaded client scripts yet
 loadedEDF = {}
 
+addEventHandler("onPlayerQuit", root,
+	function()
+		clientGUILoaded[source] = nil
+	end
+)
+
 addEventHandler ( "onResourceStart", resourceRoot,
 	function(resource)
 		if getResourceState( edf.res ) == "running" then

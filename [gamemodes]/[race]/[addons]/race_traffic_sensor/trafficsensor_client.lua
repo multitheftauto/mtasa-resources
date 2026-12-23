@@ -230,7 +230,7 @@ addEventHandler('onClientPlayerJoin', root,
 
 addEventHandler('onClientPlayerQuit', root,
 	function()
-		table.removevalue(Bigdar.finishedPlayers,source)
+		Bigdar.finishedPlayers[source] = nil
 		table.removevalue(Bigdar.allPlayers,source)
 		Bigdar.smoothList[source] = nil
 	end

@@ -230,6 +230,7 @@ function removeTextForPlayer ( player )
 
 	currDisplay[player] = nil
 	currTextItem[player] = nil
+	currTextItemShadow[player] = nil
 	if displayTimer[player] then
 		killTimer(displayTimer[player])
 		displayTimer[player] = nil
@@ -301,6 +302,9 @@ addEventHandler('onPlayerQuit', root,
 	function()
 		if source == vanPlayer then
 			playerExitVehicle(van, 0, false)
+		end
+		if currDisplay[source] then
+			removeTextForPlayer ( source )
 		end
 	end
 )

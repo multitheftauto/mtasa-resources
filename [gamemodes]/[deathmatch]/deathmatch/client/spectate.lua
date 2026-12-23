@@ -49,7 +49,7 @@ function startSpectating(target)
     setTimer(fadeCamera, 50, 1, true, 1)
 
     _spectating = true
-    _currentTarget = nil
+    _currentTarget = target
 end
 
 --
@@ -136,7 +136,7 @@ function cycleSpectateTarget(previous)
 end
 
 --
---  functions to update target list on player spawn, death, and resource start
+--  functions to update target list on player spawn, death, quit, and resource start
 --
 local function addValidTarget(playerTeam)
     if source == localPlayer then
@@ -152,17 +152,29 @@ local function removeValidTarget()
         return
     end
 
-    for i, target in ipairs(_validTargets) do
-        table.remove(_validTargets, i)
+    for i = #_validTargets, 1, -1 do
+        if _validTargets[i] == source then
+            table.remove(_validTargets, i)
+        end
+    end
+
+    if source == _currentTarget then
+        if #_validTargets > 0 then
+            setSpectateTarget(_validTargets[1])
+        else
+            stopSpectating()
+        end
     end
 end
 addEventHandler("onClientPlayerWasted", root, removeValidTarget)
+addEventHandler("onClientPlayerQuit", root, removeValidTarget)
 
 local function refreshValidTargets()
     local players = getElementsByType("player", root)
 
     -- remove local player and dead players from list
-    for i, player in ipairs(players) do
+    for i = #players, 1, -1 do
+        local player = players[i]
         if player == localPlayer or isPedDead(player) then
             table.remove(players, i)
         end

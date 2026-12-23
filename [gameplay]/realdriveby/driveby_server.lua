@@ -37,6 +37,12 @@ addEventHandler ( "driveby_clientScriptLoaded", root,
 -- Save player specific driveby enabled-states
 syncedPlayerStates = {}
 
+addEventHandler("onPlayerQuit", root,
+	function()
+		syncedPlayerStates[source] = nil
+	end
+)
+
 addEvent("driveby_syncDrivebyState", true)
 addEventHandler("driveby_syncDrivebyState", root,
 	function(enabled)

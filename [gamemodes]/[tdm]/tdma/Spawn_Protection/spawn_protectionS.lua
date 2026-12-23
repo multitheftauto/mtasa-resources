@@ -83,9 +83,10 @@ function onPlayerQuit ( )
 	local theMarker = getElementData( source, "tdma.SPMarker" )
 	if ( theMarker ) then
 		destroyElement ( theMarker )
-		--killTimer ( getElementData ( source, "tdma.SPTimer" ) )
-		if ( isTimer(tdmaSPTimer[source]) ) then killTimer ( tdmaSPTimer[source] ) end
 	end
+	if ( isTimer(tdmaSPTimer[source]) ) then killTimer ( tdmaSPTimer[source] ) end
+	tdmaSPTimer[source] = nil
+	SPTick[source] = nil
 end
 addEventHandler( "onPlayerQuit", root, onPlayerQuit )
 
