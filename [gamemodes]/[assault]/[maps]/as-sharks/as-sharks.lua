@@ -1,15 +1,13 @@
 function player_Spawn (  )
 	setPedStat ( source, 225, 999 )
 	--outputChatBox ( "called for "..getPlayerName ( source ) )
-	skin = getElementModel ( source )
-	noshark = getAttachedElements ( source )
-	for k,v in pairs(noshark) do
-		if getElementType ( v ) == "object" then
+	for k, v in pairs(getAttachedElements ( source )) do
+		if v and getElementType ( v ) == "object" then
 			destroyElement ( v )
 		end
 	end
-	if ( skin == 124 ) then
-		local x,y,z = getElementPosition ( source )
+	if ( getElementModel ( source ) == 124 ) then
+		local x, y, z = getElementPosition ( source )
 		shark = createObject ( 1608, x, y, z )
 		attachElements ( shark, source, 0, 0, -0.4, 0.000000, 0.000000, 0.000000 )
 		setElementAlpha( source, 0 )
@@ -23,9 +21,8 @@ end
 addEventHandler ( "onPlayerSpawn", root, player_Spawn )
 
 function player_Quit (  )
-	noshark = getAttachedElements ( source )
-	for k,v in pairs(noshark) do
-		if getElementType ( v ) == "object" then
+	for k, v in pairs(getAttachedElements ( source )) do
+		if v and getElementType ( v ) == "object" then
 			destroyElement ( v )
 		end
 	end
@@ -34,7 +31,7 @@ addEventHandler ( "onPlayerQuit", root, player_Quit )
 
 
 function thisResourceStop ()
-	for k,v in pairs(getElementsByType ( "player" )) do
+	for k, v in pairs(getElementsByType ( "player" )) do
 		setElementAlpha ( v, 255 )
 		setPedStat ( v, 225, 1 )
 	end
