@@ -23,7 +23,7 @@ function startAssaultMap(startedMap)
 	objectiveTextItem = {}
 	objectiveTextItemShadow = {}
 	local pos = 0.3
-	for k,v in ipairs(options.objective) do
+	for k, v in ipairs(options.objective) do
 		--outputChatBox("created textdisplay for "..v.name)
 		-- Objectives on the right
 		--objectiveTextItem[k] = textCreateTextItem(v.name, 0.92, pos, "low", 255,255,255,255,1.4,"right")
@@ -39,12 +39,10 @@ function startAssaultMap(startedMap)
 	end
 
 	-- Remove player from noMapLoadedDisplay, fadeCamera and show team select display
-	local players = getElementsByType("player")
-	for k,v in ipairs(players) do
-		fadeCamera(v,true)
+	for k, v in ipairs(getElementsByType("player")) do
+		fadeCamera(v, true)
 		setNoMapLoaded( v, false )
 		selectTeam( v )
-		--outputConsole(getPlayerName(v))
 		triggerClientEvent2( v, "assaultCreateGui", options )
 	end
 
@@ -60,7 +58,6 @@ function stopAssaultMap()
 	--outputDebugString(tostring(isElement(noMapLoadedDisplay)))
 	outputDebugString("Stopping assault map..")
 
-
 	noMapLoaded = true
 
 	clearAllObjectives()
@@ -75,8 +72,7 @@ function stopAssaultMap()
 	--	killTimer(assaultTimers.updateTimeLeft)
 	--end
 	-- Add all players to noMapLoadedDisplay/toggleAllControls
-	local players = getElementsByType("player")
-	for k,v in ipairs(players) do
+	for k,v in ipairs(getElementsByType("player")) do
 		setNoMapLoaded( v, true )
 		textDisplayRemoveObserver( waitingDisplay, v )
 		textDisplayRemoveObserver( waitingDisplay2, v )
@@ -107,10 +103,8 @@ function setNoMapLoaded( player, bool )
 
 	if (bool == true) then
 		textDisplayAddObserver( noMapLoadedDisplay, player )
-
 	else
-		setTimer(textDisplayRemoveObserver,1000,1,noMapLoadedDisplay, player )
-
+		setTimer(textDisplayRemoveObserver, 1000, 1, noMapLoadedDisplay, player )
 	end
 end
 
@@ -119,7 +113,6 @@ This one prepares Assault when it is started. It creates the required teams, doe
 and shows a text display as long as no map is loaded
 ]]
 function startAssault(resource)
-
 	noMapLoaded = true
 
 	--outputChatBox("Now playing assault..")
@@ -132,7 +125,6 @@ function startAssault(resource)
 	setTeamFriendlyFire( team1, false )
 	setTeamFriendlyFire( team2, false )
 
-
 	statusDisplay = textCreateDisplay()
 	timeLeftTextItem = textCreateTextItem( "", 0.5, 0.02, "low", 255,255,255,255,1.8, "center" )
 	textDisplayAddText( statusDisplay, timeLeftTextItem )
@@ -140,8 +132,7 @@ function startAssault(resource)
 	waitingCreateDisplay()
 	selectTeamCreateDisplay()
 
-	local players = getElementsByType("player")
-	for k,v in ipairs(players) do
+	for k,v in ipairs(getElementsByType("player")) do
 		textDisplayAddObserver( statusDisplay, v )
 		setNoMapLoaded( v, true )
 		setElementDataLocal(v,"assaultToggleLogo",false)
@@ -156,10 +147,8 @@ function startAssault(resource)
 	team1Display = textCreateDisplay()
 	team2Display = textCreateDisplay()
 
-
 	--nextObjectiveText = textCreateTextItem("Next Objective: ", 0.5, 0.94, "low", 255,255,255,255, 1.2, "center")
 	--textDisplayAddText( attackerDisplay, nextObjectiveText )
-
 
 	--defenderText = textCreateTextItem("Prevent the attackers from reaching their objectives",0.5,0.94,"low",255,255,255,255,1.2,"center")
 	--textDisplayAddText( defenderDisplay, defenderText )
@@ -190,8 +179,8 @@ end
 Prepares the round to be started
 ]]
 function startRound()
-	for k,v in ipairs(objectives) do
-		textItemSetColor(objectiveTextItem[k],255,255,255,255)
+	for k, v in ipairs(objectives) do
+		textItemSetColor(objectiveTextItem[k], 255, 255, 255, 255)
 	end
 	clearAllObjectives()
 	respawnAllVehicles()
@@ -210,8 +199,7 @@ function startRound()
 
 	createObjectives()
 
-	local players = getElementsByType("player")
-	for k,v in ipairs(players) do
+	for k, v in ipairs(getElementsByType("player")) do
 		triggerClientEvent2(v,"assaultNextRound",attacker)
 		if (getPlayerTeam(v)) then
 			waitForStart(v)
@@ -232,8 +220,7 @@ function startRoundNow()
 	-- assaultTimers.updateTimeLeft = setTimer(updateTimeLeft,1000,timeLimit)
 	g_missionTimer = exports.missiontimer:createMissionTimer (timeLimit*1000,true,false,0.5,20,true,"default-bold",1)
 	addEventHandler ( "onMissionTimerElapsed", g_missionTimer, function() endRound(false) end )
-	local players = getElementsByType("player")
-	for k,v in ipairs(players) do
+	for k, v in ipairs(getElementsByType("player")) do
 		if (getPlayerTeam(v)) then
 			spawnPlayerTeam( v )
 		end
@@ -244,8 +231,8 @@ end
 
 function waitForStart( player )
 	if (isPedInVehicle( player )) then
-		removePedFromVehicle( player ) end
-
+		removePedFromVehicle( player )
+	end
 	textDisplayAddObserver( waitingDisplay, player )
 	--setCameraMode( player, "fixed" )
 	--setCameraPosition( player, 0, 0, 20 )
@@ -259,8 +246,8 @@ end
 
 function waitEndRound( player )
 	if (isPedInVehicle( player )) then
-		removePedFromVehicle( player ) end
-
+		removePedFromVehicle( player )
+	end
 	textDisplayAddObserver( waitingDisplay2, player )
 	--setCameraMode( player, "fixed" )
 	--setTimer(setCameraPosition,1000,1,player,options.camera["finish"].posX,options.camera["finish"].posY,options.camera["finish"].posZ)
@@ -272,9 +259,7 @@ This one is called when the round ended and checks if already both rounds were p
 It also starts the new round after some delay..
 ]]
 function endRound(conquered)
-
 	waiting = true
-
 	-- killTimer(assaultTimers.updateTimeLeft)
 	setTimer ( destroyElement, 9000, 1, g_missionTimer )
 	local text = ""
@@ -315,15 +300,12 @@ function endRound(conquered)
 	triggerEvent("onAssaultEndRound",root,conquered)
 	textItemSetText(waitingText2,text)
 	textItemSetText(waitingText2_2,text)
-	local players = getElementsByType("player")
-	for k,v in ipairs(players) do
+	for k, v in ipairs(getElementsByType("player")) do
 		if (getPlayerTeam(v)) then
 			waitEndRound( v )
 		end
 	end
 	assaultTimers.startRound = setTimer(startRound, 10000, 1)
-
-
 end
 
 --[[
@@ -336,41 +318,42 @@ Objectives
 
 -- As soon as an objective (marker) is hit, this one is called and acts based on the objective settings
 function onObjectiveHit( player )
-	if (getElementType(player) == "player") then
-		local team = getPlayerTeam(player)
-		if (team ~= attacker) then return end
-		objectiveId = getObjectiveIdFromElement( source )
-		if (objectiveId ~= false) then
-			local thisObjective = options.objective[status[objectiveId].key]
+	if not player or getElementType(player) ~= "player" or getPlayerTeam(player) ~= attacker then
+		return
+	end
+	objectiveId = getObjectiveIdFromElement( source )
+	if not objectiveId then
+		return
+	end
+	local thisObjective = options.objective[status[objectiveId].key]
 
-			if (thisObjective.captureType == "foot") then
-				if (isPedInVehicle(player) == true) then
-					outputChatBox("You need to be on foot to activate this objective!",player,255,0,0)
-					return
-				end
-			elseif (thisObjective.captureType == "vehicle") then
-				if (isPedInVehicle(player) == false) then
-					outputChatBox("You need to be in a vehicle to activate this objective!",player,255,0,0)
-					return
-				end
-			end
-
-			if (thisObjective.stay > 0) then
-				--outputChatBox("meh")
-				if (objectiveTimer[objectiveId] == nil) then
-					objectiveTimer[objectiveId] = setTimer(objectiveCount,1000,0,objectiveId)
-					--outputChatBox("start timer")
-					local stay = options.objective[status[objectiveId].key].stay
-					local progress = status[objectiveId].count
-					showProgress( player, objectiveId, true, progress, stay )
-				end
-			else
-				local playerTable = {player}
-				objectiveReached( objectiveId, playerTable )
-			end
+	if (thisObjective.captureType == "foot") then
+		if isPedInVehicle(player) then
+			outputChatBox("You need to be on foot to activate this objective!",player,255,0,0)
+			return
+		end
+	elseif (thisObjective.captureType == "vehicle") then
+		if not isPedInVehicle(player) then
+			outputChatBox("You need to be in a vehicle to activate this objective!",player,255,0,0)
+			return
 		end
 	end
+
+	if (thisObjective.stay > 0) then
+		--outputChatBox("meh")
+		if (objectiveTimer[objectiveId] == nil) then
+			objectiveTimer[objectiveId] = setTimer(objectiveCount,1000,0,objectiveId)
+			--outputChatBox("start timer")
+			local stay = options.objective[status[objectiveId].key].stay
+			local progress = status[objectiveId].count
+			showProgress( player, objectiveId, true, progress, stay )
+		end
+	else
+		local playerTable = {player}
+		objectiveReached( objectiveId, playerTable )
+	end
 end
+
 -- This one is triggered when a player leaves the objective and stops the objective countdown if necessary
 function onObjectiveLeave( player )
 	if (getElementType(player) == "player") then
@@ -378,6 +361,7 @@ function onObjectiveLeave( player )
 		showProgress(player, objectiveId, false)
 	end
 end
+
 -- Counts the time players are in an objective, if it has a timelimit
 function objectiveCount(objectiveId)
 	if (waiting) then
@@ -432,6 +416,7 @@ function objectiveCount(objectiveId)
 		objectiveReached(objectiveId, playerTable)
 	end
 end
+
 -- Shows a gui with a progressbar based on the percentage this objective is already done
 function showProgress(player, objectiveId, bool, progress, total )
 	local thisObjective = options.objective[status[objectiveId].key]
@@ -439,25 +424,28 @@ function showProgress(player, objectiveId, bool, progress, total )
 	local stayText = options.objective[status[objectiveId].key].stayText
 	triggerClientEvent( player, "assaultShowProgress", player, objectiveId, bool, progress, total, stayText )
 end
+
 -- Hides the progressbar for all players
 function hideProgressForAll(objectiveId)
-	local players = getElementsByType("player")
-	for k,v in ipairs(players) do
+	for k, v in ipairs(getElementsByType("player")) do
 		showProgress(v,objectiveId,false)
 	end
 end
+
 -- Hides the progress for a single player
 function hideProgressForPlayer(player)
 	for k,v in ipairs(status) do
 		showProgress(player,k,false)
 	end
 end
+
 -- Stops the objectives timer
 function stopObjectiveTimer(objectiveId)
 	--outputChatBox("stop timer")
 	if (isTimer(objectiveTimer[objectiveId])) then killTimer(objectiveTimer[objectiveId]) end
 	objectiveTimer[objectiveId] = nil
 end
+
 -- Returns the objective id from a colshape
 function getObjectiveIdFromElement( element )
 	local objectiveId = false
@@ -468,6 +456,7 @@ function getObjectiveIdFromElement( element )
 	end
 	return objectiveId
 end
+
 -- This function can be used by external scripts to trigger an objective. It is still checked if it is even possible to do so though.
 function triggerObjective( objectiveId, playerTable )
 	local req = options.objective[status[objectiveId].key].req
@@ -477,6 +466,7 @@ function triggerObjective( objectiveId, playerTable )
 	end
 	return false
 end
+
 -- When an objective is reached (hit for one without timelimit, or the timelimit passed) this one is called and shows messages
 -- activates the next objectives and so on.
 function objectiveReached( objectiveId, playerTable )
@@ -520,7 +510,6 @@ function objectiveReached( objectiveId, playerTable )
 	local teamName
 	if (attacker == team1) then teamName = team1Name else teamName = team2Name end
 
-
 	local messageForAttacker = "Objective '"..objectiveReached.name.."' reached"
 	local messageForDefender = "Objective '"..objectiveReached.name.."' reached"
 
@@ -545,6 +534,7 @@ function objectiveReached( objectiveId, playerTable )
 		showTextForTeam(defender,2000,255,255,255,1.4,0.6,messageForDefender)
 	end
 end
+
 -- Removes all elements of an objective (e.g. when its reached)
 function clearObjective( objectiveId )
 	hideProgressForAll(objectiveId)
@@ -560,6 +550,7 @@ function clearObjective( objectiveId )
 	status[objectiveId].marker = nil
 	status[objectiveId].blip = nil
 end
+
 -- Removes all objectives (e.g. when the round ends due to timelimit)
 function clearAllObjectives()
 	for k,v in pairs(status) do
@@ -572,6 +563,7 @@ function clearAllObjectives()
 	end
 	objectiveTimer = {}
 end
+
 -- Creates all objectives that have not already be done and that meet the requirements to be created
 function createObjectives()
 	local nextObjectives = getNextObjectives()
@@ -597,6 +589,7 @@ function createObjectives()
 		status[objective.id].created = true
 	end
 end
+
 -- Creates the marker and colshape for a single objective
 function createObjectiveMarker( objective )
 	local x = 	objective.posX
@@ -632,6 +625,7 @@ function getNextObjectives()
 	end
 	return output
 end
+
 -- Checks the requirements and returns true they are all met, false otherwise
 function checkRequired( requiredString )
 	local requiredTable = split(requiredString, 44)
@@ -643,6 +637,7 @@ function checkRequired( requiredString )
 	end
 	return ok
 end
+
 -- Simply checks if all objectives are reached
 function allObjectivesReached()
 	for k,v in pairs(status) do
@@ -694,6 +689,7 @@ function triggerClientEvent2( player, eventName, parameter )
 		assaultClientScriptQueue[player][index].parameter = parameter
 	end
 end
+
 addEventHandler('onPlayerResourceStart', root,
 	function(startedResource)
 		if startedResource ~= resource then return end
@@ -704,11 +700,6 @@ addEventHandler('onPlayerResourceStart', root,
 			triggerClientEvent( source, v.eventName, source, v.parameter )
 		end
 		assaultClientScriptQueue[source] = {}
-	end
-)
-addEventHandler("onPlayerQuit", root,
-	function()
-		assaultClientScriptQueue[source] = nil
 	end
 )
 
@@ -728,6 +719,7 @@ function joinTeam1( source )
 		joinTeam(source, team1)
 	end
 end
+
 -- Makes a player join team2 if there aren't too many already
 function joinTeam2( source )
 	if (countPlayersInTeam(team2) - countPlayersInTeam(team1) > options.teamBalance - 1) then
@@ -736,9 +728,9 @@ function joinTeam2( source )
 		joinTeam(source, team2)
 	end
 end
+
 -- Makes a player join the given team
 function joinTeam( player, team )
-
 	unbindKey ( player, "F1", "down", joinTeam1 )
 	unbindKey ( player, "F2", "down", joinTeam2 )
 	toggleSelectTeamDisplay(player, false)
@@ -752,6 +744,7 @@ function joinTeam( player, team )
 
 	if (waiting ~= true) then spawnPlayerTeam(player) else waitForStart(player) end
 end
+
 -- Spawns a player at the right spot (based on the team he is in)
 function spawnPlayerTeam( player )
 	if (waiting == true) then return end
@@ -841,6 +834,7 @@ function giveWeapons(player, weaponsString)
 		end
 	end
 end
+
 function getRandomSkin( skinString )
 	local skinTable = split(skinString, 44)
 	local skins = {}
@@ -857,6 +851,7 @@ function getRandomSkin( skinString )
 	local rand = math.random(1,#skins)
 	return skins[rand]
 end
+
 -- Spawns all players, even if they are already spawned (as long as they selected a team)
 function forcedRespawn()
 	local players = getElementsByType("player")
@@ -943,8 +938,6 @@ function createHelpText()
 	return helpTable
 end
 
-
-
 function onPlayerJoin ()
 	createNextObjectiveText(source)
 	triggerClientEvent2( source, "assaultCreateGui", options )
@@ -965,17 +958,19 @@ function onPlayerQuit ()
 	--unbindKey ( source, "F3", "down", "spawnScreen" )
 	destroyBlipsAttachedTo ( source )
 	setPlayerTeam ( source, nil )
+	assaultClientScriptQueue[source] = nil
+	if (assaultElementData[source] ~= nil) then
+		assaultElementData[source] = nil
+	end
 end
 
 function destroyBlipsAttachedTo( source )
-	local elements = getAttachedElements(source)
-	for k,v in ipairs(elements) do
+	for k,v in ipairs(getAttachedElements(source)) do
 		if (getElementType(v) == "blip") then
 			destroyElement(v)
 		end
 	end
 end
-
 
 -- Scores
 function addPoints( player, add )
@@ -995,7 +990,6 @@ function pointsOnPlayerWasted( source, ammo, killer )
 	end
 end
 
-
 --[[
 ####
 
@@ -1003,8 +997,8 @@ Vehicle respawn
 
 ####
 ]]
-function respawnAllVehicles()
 
+function respawnAllVehicles()
 	if (respawnVehicleTimers ~= nil) then
 		for k,v in ipairs(respawnVehicleTimers) do
 			stopVehicleRespawnTimer(v)
@@ -1028,7 +1022,6 @@ function respawnVehicle(vehicle)
 	rotZ = tonumber(getElementData(vehicle,"rotZ")) or 0
 	
 	spawnVehicle ( vehicle, posX, posY, posZ, rotX, rotY, rotZ )
-
 end
 
 function onVehicleExit()
@@ -1037,6 +1030,7 @@ function onVehicleExit()
 		respawnVehicleTimers[source] = setTimer(respawnVehicle,30000,1,source)
 	end
 end
+
 function onVehicleEnter()
 	if (respawnVehicleTimers[source] ~= nil) then
 		if (isTimer(respawnVehicleTimers[source])) then
@@ -1045,10 +1039,12 @@ function onVehicleEnter()
 		respawnVehicleTimers[source] = nil
 	end
 end
+
 function onVehicleExplode()
 	stopVehicleRespawnTimer(respawnVehicleTimers[source])
 	respawnVehicleTimers[source] = setTimer(respawnVehicle,30000,1,source)
 end
+
 function stopVehicleRespawnTimer(timer)
 	if (timer == nil) then return end
 	if (isTimer(timer)) then
@@ -1086,12 +1082,14 @@ function setElementDataLocal( element, item, value )
 	end
 	assaultElementData[element][item] = value
 end
+
 function getElementDataLocal( element, item )
 	if (assaultElementData[element] == nil) then
 		return nil
 	end
 	return assaultElementData[element][item]
 end
+
 function countTableElements(table)
 	count = 0
 	for k,v in pairs(table) do
@@ -1099,15 +1097,6 @@ function countTableElements(table)
 	end
 	return count
 end
-
-addEventHandler("onPlayerQuit", root,
-	function()
-		if (assaultElementData[source] ~= nil) then
-			assaultElementData[source] = nil
-		end
-		--outputConsole("removed element data. now: "..countTableElements(assaultElementData))
-	end
-)
 
 -- stolen from mission_timer.lua
 function calcTime ( timeLeft )
@@ -1154,6 +1143,7 @@ function showTextForAll ( time, red, green, blue, scale, text, vertical )
 	setTimer(textDestroyTextItem, time, 1, textItem)
 	setTimer(textDestroyDisplay, time, 1, textDisplay)
 end
+
 function showTextForPlayer ( source, time, red, green, blue, scale, pos, text )
 	pos = tonumber(pos) or 0.5
 	local textDisplay = textCreateDisplay ()
@@ -1164,6 +1154,7 @@ function showTextForPlayer ( source, time, red, green, blue, scale, pos, text )
 	setTimer(textDestroyTextItem, time, 1, textItem)
 	setTimer(textDestroyDisplay, time, 1, textDisplay)
 end
+
 function showTextForTeam( team, time, red, green, blue, scale, pos, text )
 	local textDisplay = textCreateDisplay ()
 	local textItem = textCreateTextItem ( text, 0.5, pos, 2, red, green, blue, 255, scale, "center" )
@@ -1185,7 +1176,6 @@ function isTimer(timer)
 	end
 	return false
 end
-
 
 -- Read map data from started map
 
@@ -1228,8 +1218,6 @@ function readOptions( startedMap )
 		status[options.objective[k].id].count = 0
 	end
 
-	spawngroups = getElementsByType("spawngroup",mapRoot)
-
 	options.spawngroup = {}
 	options.spawngroup.attacker = {}
 	options.spawngroup.defender = {}
@@ -1237,7 +1225,7 @@ function readOptions( startedMap )
 	count.attacker = 0
 	count.defender = 0
 
-	for k,v in ipairs(spawngroups) do
+	for k, v in ipairs(getElementsByType("spawngroup",mapRoot)) do
 		local spawnType = getElementData2(v,"type",true)
 		if (spawnType ~= "attacker" and spawnType ~= "defender") then return false end
 		count[spawnType] = count[spawnType] + 1
@@ -1303,10 +1291,8 @@ function readOptions( startedMap )
 	local assaultSettingsNodeTable = getElementsByType("assaultSettings", mapRoot)
 	local assaultSettingsNode = assaultSettingsNodeTable[1]
 
-	local cameras = getElementsByType("camera", mapRoot)
-
 	options.camera = {}
-	for k,v in ipairs(cameras) do
+	for k,v in ipairs(getElementsByType("camera", mapRoot)) do
 		local cameraType = getElementData(v,"type")
 		options.camera[cameraType] = {}
 		options.camera[cameraType].posX = getElementData2(v,"posX",true)
