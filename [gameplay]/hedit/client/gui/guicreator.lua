@@ -6,7 +6,6 @@ local function toggleEvents ( window, bool )
 
     func("onClientClick", root, onClick)
     func("onClientCursorMove", root, onMove)
-    func("onClientRender", root, onRender)
 
     local actions = {
         onClientGUIDoubleClick = onDoubleClick,
@@ -52,6 +51,7 @@ end
 
 
 function destroyGUI ( )
+    stopScrollbarDrag(true)
     toggleEvents ( heditGUI.window, false )
 
     if heditGUI.window then

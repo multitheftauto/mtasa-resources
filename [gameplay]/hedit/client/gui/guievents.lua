@@ -2,6 +2,32 @@ local abs = math.abs
 local scrollbarColor = tocolor(255, 255, 255, 50)
 local SCROLLBAR_THRESHOLD = 10 -- in pixels
 
+local function drawScrollbar()
+    local x, y = unpack(pressedButtonPosition)
+    local width = scrollbar.position * scrollbar.size[1]
+
+    -- Draw scroll box
+    dxDrawRectangle(x, y, width, scrollbar.size[2], scrollbarColor, true)
+
+    -- Draw pin point
+    dxDrawLine(x+width, y, x+width, y-5, tocolor(255, 0, 0, 255), 3, true)
+
+    -- DEBUG: Draw bounding box
+    Debug.dxDrawRectangle(scrollbar.virtualX, y+20, scrollbar.size[1], scrollbar.size[2], scrollbar.color, true)
+end
+
+function stopScrollbarDrag(cancel)
+    if scrollbar and scrollbar.thresholdReached then
+        removeEventHandler("onClientRender", root, drawScrollbar)
+        if cancel and isElement(pressedButton) then
+            guiSetText(pressedButton, scrollbar.old)
+        end
+    end
+    scrollbar = nil
+    pressedButton = nil
+    pressedButtonPosition = nil
+end
+
 function onMove ( _, _, cX, cY )
     if not (pressedButton and scrollbar and tobool(getUserConfig("dragmeterEnabled"))) then return end
 
@@ -11,7 +37,7 @@ function onMove ( _, _, cX, cY )
 		end
         -- execute below if outside threshold...
         scrollbar.thresholdReached = true
-        showScrollbar = true
+        addEventHandler("onClientRender", root, drawScrollbar)
 
         -- Calculate virtual scrollbar x value (is the originX-(width/2)
         scrollbar.virtualX = cX - (scrollbar.size[1]*scrollbar.position)
@@ -30,24 +56,6 @@ function onMove ( _, _, cX, cY )
     end
 end
 
-function onRender()
-    if showScrollbar and scrollbar then
-        local x, y = unpack(pressedButtonPosition)
-        local width = scrollbar.position * scrollbar.size[1]
-
-        -- Draw scroll box
-        dxDrawRectangle(x, y, width, scrollbar.size[2], scrollbarColor, true)
-
-        -- Draw pin point
-        dxDrawLine(x+width, y, x+width, y-5, tocolor(255, 0, 0, 255), 3, true)
-
-        -- DEBUG: Draw bounding box
-        Debug.dxDrawRectangle(scrollbar.virtualX, y+20, scrollbar.size[1], scrollbar.size[2], scrollbar.color, true)
-    else
-        showScrollbar = false
-    end
-end
-
 function onClick ( button, state )
     if pressedButton then
         local buttonText, abort = guiGetText(pressedButton)
@@ -55,9 +63,7 @@ function onClick ( button, state )
             prepareHandlingValue(pVehicle, guiGetElementProperty(pressedButton), buttonText)
             abort = true
         end
-        scrollbar = nil
-        pressedButton = nil
-        pressedButtonPosition = nil
+        stopScrollbarDrag()
         if abort then return end
     end
 

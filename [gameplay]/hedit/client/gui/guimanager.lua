@@ -204,6 +204,8 @@ function setVisible ( bool )
     if bool then
         bind = bindKey
         guiSetInputMode ( "no_binds_when_editing" )
+    else
+        stopScrollbarDrag(true)
     end
 
     for _, key in ipairs{"lctrl", "rctrl", "lshift", "rshift"} do
