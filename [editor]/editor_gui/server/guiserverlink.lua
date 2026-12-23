@@ -7,7 +7,7 @@ end
 addEventHandler ( "callServerside", root, serversideCall )
 
 function loadsave_getResources ( dialog, player )
-	if not source then source = player end
+	player = client or player or source
 	local mapResources = getResources()
 	local maps = {}
 	local mapInfo
@@ -34,7 +34,7 @@ function loadsave_getResources ( dialog, player )
 	end
 	table.sort(maps, function(a, b) return a.name < b.name end)
 	local currentDirectory = get('*editor_main.mapResourceOrganizationalDirectory')
-	triggerClientEvent ( source, dialog.."ShowDialog", source, maps, currentDirectory )
+	triggerClientEvent ( player, dialog.."ShowDialog", player, maps, currentDirectory )
 end
 addEventHandler ( "loadsave_getResources", root, loadsave_getResources )
 

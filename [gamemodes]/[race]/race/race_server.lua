@@ -1463,7 +1463,7 @@ end
 
 addEventHandler('onElementDataChange', root,
 	function(dataName, oldValue )
-		if getElementType(source)=='player' and checkClient( false, source, 'onElementDataChange', dataName ) then
+		if client and g_GameOptions and g_GameOptions.securitylevel >= 2 and getElementType(source)=='player' and checkClient( false, source, 'onElementDataChange', dataName ) then
 			setElementData( source, dataName, oldValue )
 			return
 		end
@@ -1472,7 +1472,8 @@ addEventHandler('onElementDataChange', root,
 
 -- returns true if there is trouble
 function checkClient(checkAccess,player,...)
-	if client and client ~= player and g_GameOptions.securitylevel >= 2 then
+	if client and client ~= player then
+		if not g_GameOptions or g_GameOptions.securitylevel < 2 then return true end
 		local desc = table.concat({...}," ")
 		local ipAddress = getPlayerIP(client)
 		outputDebugString( "Race security - Client/player mismatch from " .. tostring(ipAddress) .. " (" .. tostring(desc) .. ")", 1 )

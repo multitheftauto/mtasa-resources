@@ -204,8 +204,7 @@ function setPlayerInsideInterior ( player, int,dim,rot,x,y,z, interior )
 	toggleAllControls ( true, true, false )
 	setTimer ( fadeCamera, 500, 1, true, 1.0 )
 	triggerEvent ( "onClientInteriorWarped", interior )
-	triggerServerEvent ( "onInteriorWarped", interior, player )
-	triggerServerEvent ( "onPlayerInteriorWarped", player, interior )
+	triggerServerEvent ( "notifyInteriorWarped", interior )
 end
 
 function getInteriorName ( interior )

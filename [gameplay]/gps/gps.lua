@@ -143,7 +143,7 @@ addEvent('onServerCallback', true)
 addEventHandler('onServerCallback', root,
 	function(crID, fnName, ...)
 		if allowedRPC[fnName] and _G[fnName] then
-			triggerClientEvent(source, 'onServerCallbackReply', resourceRoot, crID, _G[fnName](...))
+			triggerClientEvent(client, 'onServerCallbackReply', resourceRoot, crID, _G[fnName](...))
 		end
 	end
 )

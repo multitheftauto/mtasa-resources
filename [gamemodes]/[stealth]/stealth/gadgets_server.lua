@@ -3,6 +3,7 @@
 addEvent ("cloaktheplayer", true )
 
 function cloakstart(thisplayer)
+	thisplayer = client or thisplayer
 	setElementData ( thisplayer, "stealthmode", "on" )
 	playSoundFrontEnd ( thisplayer, 34 )
 	setElementAlpha ( thisplayer, 10 )
@@ -14,6 +15,7 @@ addEventHandler("cloaktheplayer",root,cloakstart)
 addEvent ("uncloaktheplayer", true )
 
 function cloakstop(thisplayer)
+	thisplayer = client or thisplayer
 	if (cloakoff) then
 		killTimer (cloakoff)
 		cloakoff= nil
@@ -30,6 +32,7 @@ addEventHandler("uncloaktheplayer",root,cloakstop)
 addEvent ("goggleswap", true )
 
 function changegoggles(player)
+	player = client or player
 	local currentgoggles = getPedWeapon ( player, 11 )
 	if currentgoggles == 44 then
 		giveWeapon ( player, 45, 1 )
@@ -50,6 +53,7 @@ addEventHandler("goggleswap",root,changegoggles)
 addEvent ("poopoutthemine", true )
 
 function laymine(player)
+	player = client or player
 	local posx, posy, posz = getElementPosition ( player )
 	local landmine = createObject ( 1510, posx, posy, posz - .999, 0, 0, 3.18 )
 	local landminecol = createColSphere ( posx, posy, posz, 3 )
@@ -100,6 +104,7 @@ addEventHandler("destroylandmine",root,destroymine)
 addEvent ("placethecam", true )
 
 function dropcamera(player)
+	player = client or player
 	local playerrot = getPedRotation ( player )
 	local rot = playerrot-180
 	triggerClientEvent(player,"findcamerapos",root,rot )
@@ -111,6 +116,7 @@ addEventHandler("placethecam",root,dropcamera)
 addEvent ("cameraobject", true )
 
 function placecamball(x, y, z, player)
+	player = client or player
 	local camball = createObject ( 3106, x, y, z )
 	local camcol = createColSphere ( x, y, z, 1 )
 	setElementData ( camcol, "camowner", player )
@@ -123,6 +129,7 @@ addEventHandler("cameraobject",root,placecamball)
 addEvent ("killcameraobject", true )
 
 function removecamball(player)
+	player = client or player
 	coltable = getElementsByType ( "colshape" )
 	for theKey,thecol in ipairs(coltable) do
 		if getElementData ( thecol, "camowner" ) == player then
@@ -140,6 +147,7 @@ addEventHandler("killcameraobject",root,removecamball)
 addEvent ("shieldup", true )
 
 function maketheshield (player)
+	player = client or player
 	local x, y, z = getElementPosition( player )
 	shield = createObject ( 1631, x, y, z, 0, 0, 0 )
 	setElementData ( shield, "type", "ashield" )
@@ -157,6 +165,7 @@ addEventHandler("shieldup", root , maketheshield)
 addEvent ("shielddown", true )
 
 function killtheshield (player, currentweapon )
+	player = client or player
 	stuckstuff = getAttachedElements ( player )
 	for ElementKey, ElementValue in ipairs(stuckstuff) do
 		if ( getElementData ( ElementValue, "type" ) == "ashield" ) then

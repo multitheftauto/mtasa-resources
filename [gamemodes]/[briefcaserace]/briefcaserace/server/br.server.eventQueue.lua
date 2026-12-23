@@ -19,6 +19,7 @@ end
 
 addEventHandler("onClientResourceLoad", root,
 function ()
+	if source ~= client then return end
 	clientStatuses[source] = true
 	if (eventQueues[source]) then
 		for i=1,#eventQueues[source] do

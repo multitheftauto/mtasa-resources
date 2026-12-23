@@ -341,7 +341,7 @@ end
 addEvent('onClientRequestToptimesUpdates', true)
 addEventHandler('onClientRequestToptimesUpdates', root,
 	function( bOn, clientRevision )
-		g_SToptimesManager:doOnClientRequestToptimesUpdates( source, bOn, clientRevision )
+		g_SToptimesManager:doOnClientRequestToptimesUpdates( client, bOn, clientRevision )
 	end
 )
 
@@ -413,12 +413,12 @@ addEvent('onLoadedAtClient_tt', true)
 addEventHandler('onLoadedAtClient_tt', root,
 	function()
 		-- Tell newly joined client current settings
-		clientCall(source,'updateSettings', g_Settings)
+		clientCall(client,'updateSettings', g_Settings)
 
 		-- This could also be the toptimes resource being restarted, so send some mapinfo
 		local raceInfo = getRaceInfo()
 		if raceInfo then
-		    triggerClientEvent('onClientSetMapName', source, raceInfo.mapInfo.name )
+		    triggerClientEvent(client, 'onClientSetMapName', client, raceInfo.mapInfo.name )
 		end
 	end
 )

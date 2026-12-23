@@ -227,7 +227,7 @@ addEventHandler ( "onPickupUse", root,
 addEvent ( "doSetColtStat", true )
 function setColtStat ( fullSkill, player )
 	local stat = fullSkill and 999 or 900
-	player = player or source
+	player = client or player or source
 	setPedStat ( player, 69, stat )
 end
 addEventHandler ( "doSetColtStat", root, setColtStat )

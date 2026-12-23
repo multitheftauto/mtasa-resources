@@ -431,7 +431,7 @@ function findthespot (rot)
 		if ( isPedDucked ( player) ) then
 			z = z-0.7
 		end
-		triggerServerEvent ("cameraobject", x, y, z, player )
+		triggerServerEvent ("cameraobject", localPlayer, x, y, z )
 		placeSpyCam ( x, y, z, rot )
 		playSoundFrontEnd(37)
 		camerax = x

@@ -1,4 +1,5 @@
 local mapMode = ""
+local requestedKill = {}
 
 function playAudio(player, filename)
 	-- outputDebugString("play sound "..filename.." for "..getPlayerName(player))
@@ -9,11 +10,13 @@ addEvent("onMapStarting")
 addEventHandler('onMapStarting', root,
 	function(mapInfo)
 		mapMode = mapInfo.modename
+		requestedKill = {}
 	end
 )
 
 addEventHandler('onPlayerQuit', root,
     function()
+		requestedKill[source] = nil
         if mapMode == "Destruction derby" and getElementData(source,"state") == "alive" then
 			local alivePlayers = getAlivePlayers()
             for i,player in ipairs(alivePlayers) do
@@ -38,21 +41,18 @@ addEventHandler('onPlayerWasted', root,
 					playAudio(alivePlayers[1], "jobcomplete.mp3")
 				end
 			end
-		else
-			if p_Killed then
-				p_Killed = false
-			else
-				playAudio(source, "wasted.mp3")
-			end
+		elseif not requestedKill[source] then
+			playAudio(source, "wasted.mp3")
 		end
+		requestedKill[source] = nil
 	end
 )
 
 addEvent('onRequestKillPlayer', true)
 addEventHandler('onRequestKillPlayer', root,
     function()
-		p_Killed = true
-    end
+		if client and source == client then requestedKill[client] = true end
+    end, true, "high"
 )
 
 addEvent("onPlayerToptimeImprovement")

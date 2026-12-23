@@ -147,7 +147,7 @@ addEventHandler("newResource", root,
 		end
 		restoreAllWorldModels ( )
 		passDefaultMapSettings()
-		triggerClientEvent ( source, "saveloadtest_return", source, "new", true )
+		triggerClientEvent ( client, "saveloadtest_return", client, "new", true )
 		triggerEvent("onNewMap", resourceRoot)
 		dumpSave()
 		editor_gui.outputMessage(stripHexCode(getPlayerName(client)).." started a new map.", root, 255, 0, 0)
@@ -257,7 +257,7 @@ function openResource( resourceName, onStart )
 		restoreAllWorldModels ( )
 		openingOnStart      = onStart
 		openingResourceName = resourceName
-		openingSource       = source
+		openingSource       = client or source
 		openingResource     = map
 		openingStartTick    = getTickCount()
 

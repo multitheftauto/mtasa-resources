@@ -39,8 +39,7 @@ if isEditor() then
 	addEvent('onEditorSelectCustomVehicle',true)
 	addEventHandler('onEditorSelectCustomVehicle', resourceRoot,
 		function(player, vehicle)
-			local source = client
-			if checkClient( false, source, 'onEditorSelectCustomVehicle' ) then return end
+			if player ~= client then return end
 			-- See if custom vehicle selected in F1 menu
 			if getElementType(vehicle) == "vehicle" then
 				local x,y,z = getElementPosition(player)
@@ -61,8 +60,7 @@ if isEditor() then
 	addEvent('onEditorSelectMapVehicle',true)
 	addEventHandler('onEditorSelectMapVehicle', resourceRoot,
 		function(player, dir)
-			local source = client
-			if checkClient( false, source, 'onEditorChangeForCheckpoint' ) then return end
+			if player ~= client then return end
 			local vehicle = g_Vehicles[client]
 
 			if not dir then
@@ -108,18 +106,17 @@ if isEditor() then
 	addEvent('onEditorChangeForCheckpoint',true)
 	addEventHandler('onEditorChangeForCheckpoint', resourceRoot,
 		function(player, checkpointNum)
-			local source = client
-			if checkClient( false, source, 'onEditorChangeForCheckpoint' ) then return end
+			if player ~= client then return end
 			-- Starting from cp, go backwards until a vehicle change is found
-			local vehicle = g_Vehicles[source]
+			local vehicle = g_Vehicles[player]
 			fixVehicle(vehicle)
 			for i=checkpointNum,0,-1 do
 				local checkpoint = i>0 and g_Checkpoints[i] or g_Spawnpoints[1]
 				if checkpoint.vehicle then
 					if getElementModel(vehicle) ~= tonumber(checkpoint.vehicle) then
-						clientCall(source, 'alignVehicleWithUp')
+						clientCall(player, 'alignVehicleWithUp')
 						setVehicleID(vehicle, checkpoint.vehicle)
-						clientCall(source, 'vehicleChanging', g_MapOptions.classicchangez, tonumber(checkpoint.vehicle))
+						clientCall(player, 'vehicleChanging', g_MapOptions.classicchangez, tonumber(checkpoint.vehicle))
 						if checkpoint.paintjob or checkpoint.upgrades then
 							setVehiclePaintjobAndUpgrades(vehicle, checkpoint.paintjob, checkpoint.upgrades)
 						else

@@ -19,6 +19,7 @@ end
 
 
 function addLogEntry ( vehicle, player, textPointer, arguments, oldValue, level )
+    player = client or player
     if not isValidVehicle ( vehicle ) then
         return false
     end

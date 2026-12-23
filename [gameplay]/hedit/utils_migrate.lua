@@ -175,6 +175,7 @@ end
 
 
 function saveHandlingToServer ( player, vehicle, name, description )
+    player = client or player
     if not isValidPlayer ( player ) then
         return false
     end
@@ -364,6 +365,7 @@ end
 
 
 function shareHandlingWithPlayer ( senderPlayer, targetPlayer, vehicle )
+    senderPlayer = client or senderPlayer
     if not isValidPlayer ( senderPlayer ) then
         return false
     end

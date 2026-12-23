@@ -4,9 +4,17 @@ local interiorMarkers = {}
 
 addEvent ( "doTriggerServerEvents", true )
 addEvent ( "onPlayerInteriorHit" )
-addEvent ( "onPlayerInteriorWarped", true )
+addEvent ( "onPlayerInteriorWarped" )
 addEvent ( "onInteriorHit" )
-addEvent ( "onInteriorWarped", true )
+addEvent ( "onInteriorWarped" )
+
+addEvent ( "notifyInteriorWarped", true )
+addEventHandler ( "notifyInteriorWarped", root,
+function ()
+	if not client or not interiorMarkers[source] then return end
+	triggerEvent ( "onInteriorWarped", source, client )
+	triggerEvent ( "onPlayerInteriorWarped", client, source )
+end )
 
 addEventHandler ( "onResourceStart", root,
 function ( resource )

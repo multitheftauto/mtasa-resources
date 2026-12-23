@@ -60,23 +60,25 @@ function joinTeam( player, team )
 end
 
 addEvent("dojoinTeam1",true )
-function joinTeam1( source )
+function joinTeam1( player )
+	player = client or player
 	if (countPlayersInTeam(team1) - countPlayersInTeam(team2) > balanceamount) then
-		outputChatBox("Can't join RED too many players", source, 255, 69, 0)
-		triggerClientEvent(source,"doshowTeamWindow",source)
+		outputChatBox("Can't join RED too many players", player, 255, 69, 0)
+		triggerClientEvent(player,"doshowTeamWindow",player)
 	else
-		joinTeam(source, team1)
+		joinTeam(player, team1)
 	end
 end
 addEventHandler ( "dojoinTeam1", root, joinTeam1 )
 
 addEvent("dojoinTeam2",true )
-function joinTeam2( source )
+function joinTeam2( player )
+	player = client or player
 	if (countPlayersInTeam(team2) - countPlayersInTeam(team1) > balanceamount) then
-		outputChatBox("Can't join BLUE too many players", source, 255, 69, 0)
-		triggerClientEvent(source,"doshowTeamWindow",source)
+		outputChatBox("Can't join BLUE too many players", player, 255, 69, 0)
+		triggerClientEvent(player,"doshowTeamWindow",player)
 	else
-		joinTeam(source, team2)
+		joinTeam(player, team2)
 	end
 end
 addEventHandler ( "dojoinTeam2", root, joinTeam2 )
@@ -283,6 +285,7 @@ end
 addEvent ("domercspawn", true )
 
 function mercspawn(thisplayer)
+	thisplayer = client or thisplayer
 	currentmap = call(getResourceFromName"mapmanager","getRunningGamemodeMap")
 	local mapinterior = get(getResourceName(currentmap)..".#interior")
 	if mapinterior == false then
@@ -305,8 +308,8 @@ function mercspawn(thisplayer)
 	setCameraTarget ( thisplayer, thisplayer )
 	setElementData ( thisplayer, "waitingtospawn", "nope" )
 	getPlayerSpectatee[thisplayer] = nil
-	triggerClientEvent(source,"showSpectateText",source,"",false)
-	spectators[source] = nil
+	triggerClientEvent(thisplayer,"showSpectateText",thisplayer,"",false)
+	spectators[thisplayer] = nil
 	giveWeapon ( thisplayer, 3, 1 )
 	setPedFightingStyle ( thisplayer, 7 )
 end
@@ -316,6 +319,7 @@ addEventHandler ( "domercspawn", root, mercspawn )
 addEvent ("dospyspawn", true )
 
 function spyspawn(thisplayer)
+	thisplayer = client or thisplayer
 	currentmap = call(getResourceFromName"mapmanager","getRunningGamemodeMap")
 	local mapinterior = get(getResourceName(currentmap)..".#interior")
 	if mapinterior == false then
@@ -337,9 +341,9 @@ function spyspawn(thisplayer)
 	setCameraTarget( thisplayer, thisplayer )
 	--setCameraMode ( thisplayer, "player" )
 	setElementData ( thisplayer, "waitingtospawn", "nope" )
-	getPlayerSpectatee[source] = nil
-	triggerClientEvent(source,"showSpectateText",source,"",false)
-	spectators[source] = nil
+	getPlayerSpectatee[thisplayer] = nil
+	triggerClientEvent(thisplayer,"showSpectateText",thisplayer,"",false)
+	spectators[thisplayer] = nil
 	giveWeapon ( thisplayer, 4, 1 )
 	setPedFightingStyle ( thisplayer, 6 )
 end
@@ -349,6 +353,7 @@ addEventHandler ( "dospyspawn", root, spyspawn )
 addEvent ( "givetheguns",true )
 
 function gearup (thisplayer, primarySelection, secondarySelection, throwableSelection, spygadgetSelection)
+	thisplayer = client or thisplayer
 	setPedStat ( thisplayer, 69, 999 )
 	setPedStat ( thisplayer, 70, 999 )
 	setPedStat ( thisplayer, 71, 999 )
@@ -636,7 +641,7 @@ function stealthroundended( timerID, player )
 	end
 end
 
-addEvent ( "onPlayerKillMessage", true)
+addEvent ( "onPlayerKillMessage" )
 
 function checkforemokids (killer, weapon, bodypart)
 	if weapon == 99 then
