@@ -73,7 +73,6 @@ addEventHandler( "onClientResourceStart", resourceRoot,
 		bindKey( triggerKey, "up", "Toggle scoreboard", "0" )
 		bindKey( settingsKey, "down", "Open scoreboard settings", "1" )
 
-		addEventHandler( "onClientRender", root, drawScoreboard )
 		readScoreboardSettings()
 		triggerServerEvent( "requestServerInfo", localPlayer )
 
@@ -93,6 +92,39 @@ end
 addEvent( "sendServerInfo", true )
 addEventHandler( "sendServerInfo", root, sendServerInfo )
 
+local function releaseScoreboardControls()
+	if scoreboardDrawn then
+		unbindKey( "mouse2", "both", showTheCursor )
+		unbindKey( "mouse_wheel_up", "down", scrollScoreboard, -1 )
+		unbindKey( "mouse_wheel_down", "down", scrollScoreboard, 1 )
+		removeEventHandler( "onClientClick", root, scoreboardClickHandler )
+		if not (windowSettings and isElement( windowSettings )) then
+			showCursor( false )
+		end
+	end
+	scoreboardDrawn = false
+end
+
+local renderingScoreboard = false
+
+local function updateScoreboardRendering()
+	local shouldDrawScoreboard = #scoreboardColumns > 0 and
+		(scoreboardToggled or scoreboardForced or scoreboardDimensions.width > 0 or scoreboardDimensions.height > 0)
+
+	if shouldDrawScoreboard == renderingScoreboard then return end
+
+	if shouldDrawScoreboard then
+		addEventHandler( "onClientRender", root, drawScoreboard )
+	else
+		removeEventHandler( "onClientRender", root, drawScoreboard )
+		releaseScoreboardControls()
+		scoreboardDimensions.width = 0
+		scoreboardDimensions.height = 0
+		scoreboardDimensions.phase = 1
+	end
+	renderingScoreboard = shouldDrawScoreboard
+end
+
 function toggleScoreboard( _, state )
 	state = iif( state == "1", true, false )
 	if scoreboardIsToggleable and state then
@@ -100,6 +132,7 @@ function toggleScoreboard( _, state )
 	elseif not scoreboardIsToggleable then
 		scoreboardToggled = state
 	end
+	updateScoreboardRendering()
 end
 addCommandHandler( "Toggle scoreboard", toggleScoreboard )
 
@@ -119,6 +152,7 @@ addCommandHandler( "Open scoreboard settings", openSettingsWindow )
 addCommandHandler( "scoreboard",
 	function ()
 		scoreboardToggled = not scoreboardToggled
+		updateScoreboardRendering()
 	end
 )
 
@@ -131,9 +165,7 @@ end
 
 function doDrawScoreboard( rtPass, onlyAnim, sX, sY )
 	local columnsCount = #scoreboardColumns
-	local shouldDrawScoreboard = columnsCount > 0
-
-	if not shouldDrawScoreboard then
+	if columnsCount == 0 then
 		return false
 	end
 
@@ -270,16 +302,7 @@ function doDrawScoreboard( rtPass, onlyAnim, sX, sY )
 			}
 		}
 
-		if scoreboardDrawn then
-			unbindKey( "mouse2", "both", showTheCursor )
-			unbindKey( "mouse_wheel_up", "down", scrollScoreboard, -1 )
-			unbindKey( "mouse_wheel_down", "down", scrollScoreboard, 1 )
-			removeEventHandler( "onClientClick", root, scoreboardClickHandler )
-			if not (windowSettings and isElement( windowSettings )) then
-				showCursor( false )
-			end
-		end
-		scoreboardDrawn = false
+		releaseScoreboardControls()
 
 		if not useAnimation then
 			scoreboardDimensions.width = 0
@@ -322,6 +345,7 @@ function doDrawScoreboard( rtPass, onlyAnim, sX, sY )
 			scoreboardDimensions.phase = scoreboardDimensions.phase - 1
 			if scoreboardDimensions.phase < 1 then scoreboardDimensions.phase = 1 end
 		end
+		updateScoreboardRendering()
 	end
 
 	--
@@ -892,6 +916,7 @@ function scoreboardAddColumn(name, width, friendlyName, priority, textFunction, 
 
 		table.insert( scoreboardColumns, { ["name"] = name, ["width"] = width, ["friendlyName"] = friendlyName, ["priority"] = priority, ["textFunction"] = textFunction, ["isImage"] = isImage, ["imageW"] = imageW, ["imageH"] = imageH } )
 		table.sort( scoreboardColumns, function ( a, b ) return a.priority < b.priority end )
+		updateScoreboardRendering()
 
 		if fromResource then
 			if not resourceColumns[fromResource] then resourceColumns[fromResource] = {} end
@@ -932,6 +957,7 @@ function scoreboardRemoveColumn(name)
 
 		if name == value.name then
 			table.remove(scoreboardColumns, key)
+			updateScoreboardRendering()
 
 			for resource, content in pairs(resourceColumns) do
 				table.removevalue(content, name)
@@ -957,6 +983,7 @@ function scoreboardClearColumns()
 		table.remove( scoreboardColumns, 1 )
 		resourceColumns = {}
 	end
+	updateScoreboardRendering()
 	return true
 end
 
@@ -977,6 +1004,7 @@ function scoreboardResetColumns( fromServer )
 		scoreboardAddColumn( "name", 200, "Name" )
 		scoreboardAddColumn( "ping", 40, "Ping" )
 	end
+	updateScoreboardRendering()
 	return true
 end
 
@@ -990,6 +1018,7 @@ addEventHandler( "doScoreboardResetColumns", resourceRoot,
 -- setForced
 function scoreboardSetForced( forced )
 	scoreboardForced = forced
+	updateScoreboardRendering()
 end
 
 addEvent( "doScoreboardSetForced", true )
