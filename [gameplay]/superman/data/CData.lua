@@ -1,5 +1,6 @@
 local function onClientSupermanSync(supermanServerData)
 	syncSupermansData(supermanServerData)
+	refreshFlyingPlayers()
 end
 if (not SUPERMAN_USE_ELEMENT_DATA) then
 	addEvent("onClientSupermanSync", true)

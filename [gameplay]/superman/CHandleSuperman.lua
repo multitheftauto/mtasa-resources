@@ -1,6 +1,7 @@
 local playerRotation = {}
 local playerVelocity = {}
-local streamedPlayers = {}
+local flyingPlayers = {}
+local rendering = false
 
 -- local player data
 
@@ -20,18 +21,26 @@ local function isPlayerFlying(playerElement)
 	return playerFlying
 end
 
-local function getSupermansFlying()
-	local supermansFlying = {}
+local function updateSupermanRendering()
+	local shouldRender = next(flyingPlayers) ~= nil
+	if shouldRender == rendering then return end
 
-	for playerElement, _ in pairs(streamedPlayers) do
-		local playerFlying = isPlayerFlying(playerElement)
+	if shouldRender then
+		addEventHandler("onClientRender", root, onClientRenderSuperman)
+	else
+		removeEventHandler("onClientRender", root, onClientRenderSuperman)
+	end
+	rendering = shouldRender
+end
 
-		if (playerFlying) then
-			supermansFlying[#supermansFlying + 1] = playerElement
+function refreshFlyingPlayers()
+	flyingPlayers = {}
+	for _, player in ipairs(getElementsByType("player", root, true)) do
+		if isPlayerFlying(player) then
+			flyingPlayers[player] = true
 		end
 	end
-
-	return supermansFlying
+	updateSupermanRendering()
 end
 
 local function restorePlayerFromSuperman(playerElement)
@@ -82,29 +91,18 @@ end
 
 function onClientResourceStartSuperman()
 	addEventHandler("onClientResourceStop", resourceRoot, onClientResourceStopSuperman)
-	addEventHandler("onClientRender", root, onClientRenderSuperman)
 	addEventHandler("onClientPlayerDamage", localPlayer, onClientPlayerDamageSuperman)
 	addEventHandler("onClientPlayerWasted", localPlayer, onClientPlayerWastedSuperman)
 	addEventHandler("onClientPlayerVehicleEnter", localPlayer, onClientPlayerVehicleEnterSuperman)
 	addEventHandler("onClientElementStreamIn", root, onClientElementStreamInSuperman)
 	addEventHandler("onClientElementStreamOut", root, onClientElementStreamOutSuperman)
-	addEventHandler("onClientPlayerQuit", root, onClientPlayerQuitClearSupermanData)
+	addEventHandler("onClientPlayerQuit", root, onClientElementStreamOutSuperman)
 
 	bindKey("jump", "down", handleSupermanJump)
 
 	addCommandHandler("superman", handleSupermanCommand)
 
-	-- get already streamed players (onClientElementStreamIn won't be called for those who are already streamed in)
-
-	local startAt = root
-	local streamedIn = true
-	local playersTable = getElementsByType("player", startAt, streamedIn)
-
-	for playerID = 1, #playersTable do
-		local playerElement = playersTable[playerID]
-
-		streamedPlayers[playerElement] = true
-	end
+	refreshFlyingPlayers()
 end
 addEventHandler("onClientResourceStart", resourceRoot, onClientResourceStartSuperman)
 
@@ -113,11 +111,7 @@ function onClientResourceStopSuperman()
 
 	-- restore all players animations, collisions, etc
 
-	local supermansFlying = getSupermansFlying()
-
-	for playerID = 1, #supermansFlying do
-		local playerElement = supermansFlying[playerID]
-
+	for playerElement in pairs(flyingPlayers) do
 		restorePlayerFromSuperman(playerElement)
 	end
 end
@@ -136,7 +130,9 @@ end
 local warningTimer
 
 function onClientRenderSuperman()
-	onClientRenderSupermanProcessControls()
+	if flyingPlayers[localPlayer] then
+		onClientRenderSupermanProcessControls()
+	end
 	onClientRenderSupermanProcessFlight()
 
 	if warningTimer then
@@ -189,17 +185,17 @@ function onClientElementStreamInSuperman()
 		return false
 	end
 
-	streamedPlayers[source] = true
+	if isPlayerFlying(source) then
+		flyingPlayers[source] = true
+		updateSupermanRendering()
+	end
 end
 
 function onClientElementStreamOutSuperman()
-	streamedPlayers[source] = nil
-	playerRotation[source] = nil
-	playerVelocity[source] = nil
-end
-
-function onClientPlayerQuitClearSupermanData()
-	streamedPlayers[source] = nil
+	if flyingPlayers[source] then
+		flyingPlayers[source] = nil
+		updateSupermanRendering()
+	end
 	playerRotation[source] = nil
 	playerVelocity[source] = nil
 end
@@ -210,6 +206,13 @@ function onClientSupermanDataChange(dataKey, _, newValue)
 	if (not flyDataKey) then
 		return false
 	end
+
+	if newValue and (source == localPlayer or isElementStreamedIn(source)) then
+		flyingPlayers[source] = true
+	else
+		flyingPlayers[source] = nil
+	end
+	updateSupermanRendering()
 
 	if (not newValue) then
 		restorePlayerFromSuperman(source)
@@ -268,21 +271,7 @@ end
 
 -- controls processing
 
-local jump, oldJump = false, false
-
 function onClientRenderSupermanProcessControls()
-	local playerFlying = isPlayerFlying(localPlayer)
-
-	if (not playerFlying) then
-		jump, oldJump = getPedControlState(localPlayer, "jump"), jump
-
-		if (not oldJump and jump) then
-			handleSupermanJump()
-		end
-
-		return false
-	end
-
 	-- calculate the requested movement direction
 
 	local Direction = newVector3D(0, 0, 0)
@@ -597,11 +586,7 @@ local function processLanding(player, Velocity, distanceToGround)
 end
 
 function onClientRenderSupermanProcessFlight()
-	local supermansFlying = getSupermansFlying()
-
-	for playerID = 1, #supermansFlying do
-		local playerElement = supermansFlying[playerID]
-
+	for playerElement in pairs(flyingPlayers) do
 		local Velocity = newVector3D(getElementVelocity(playerElement))
 		local distanceToBase = getElementDistanceFromCentreOfMassToBaseOfModel(playerElement)
 		local playerPos = newVector3D(getElementPosition(playerElement))
