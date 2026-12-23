@@ -37,7 +37,7 @@ end
 addEventHandler ( "onClientPlayerSpawn", localPlayer, setupSpawn )
 
 function getSharkMouthPosition(player)
-	local rot = math.rad ( getPedRotation(player) )
+	local rot = math.rad ( select(3, getElementRotation(player)) )
 	local x,y,z = getElementPosition ( player )
 	sharkOffset = 5
 	local tx = x + -sharkOffset * math.sin(rot)

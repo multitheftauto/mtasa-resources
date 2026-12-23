@@ -265,7 +265,7 @@ end
 
 function playerExitVehicle( vehicle, seat, playerJacked )
 	if ( vehicle == van ) and ( seat == 0 ) then
-		--outputChatBox ( "PLAYER = " .. getClientName(source) )
+		--outputChatBox ( "PLAYER = " .. getPlayerName(source) )
 		local team = getPlayerTeam( source )
 		if team then
 			local r, g, b = getTeamColor( team )

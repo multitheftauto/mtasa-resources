@@ -105,7 +105,7 @@ addEvent ("placethecam", true )
 
 function dropcamera(player)
 	player = client or player
-	local playerrot = getPedRotation ( player )
+	local playerrot = select(3, getElementRotation(player))
 	local rot = playerrot-180
 	triggerClientEvent(player,"findcamerapos",root,rot )
 end

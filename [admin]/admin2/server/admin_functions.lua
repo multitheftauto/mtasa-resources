@@ -148,7 +148,7 @@ aFunctions = {
                         setElementPosition(vehicle, x, y, z + 0.2)
                     else
                         setElementPosition(player, x, y, z + 0.2)
-                        setPedRotation(player, rot)
+                        setElementRotation(player, 0, 0, rot)
                     end
                     return true, interior["id"]
                 end
@@ -213,7 +213,7 @@ aFunctions = {
             if (pvehicle) then
                 local passengers = getVehicleOccupants(pvehicle)
                 local x, y, z = getElementPosition(pvehicle)
-                local rx, ry, rz = getVehicleRotation(pvehicle)
+                local rx, ry, rz = getElementRotation(pvehicle)
                 destroyElement(pvehicle)
                 vehicle = createVehicle(id, x, y, z, rx, ry, rz)
                 local seats = getVehicleMaxPassengers(vehicle)
@@ -227,7 +227,7 @@ aFunctions = {
                 end
             else
                 local x, y, z = getElementPosition(player)
-                local r = getPedRotation(player)
+                local r = select(3, getElementRotation(player))
                 vehicle = createVehicle(id, x, y, z, 0, 0, r)
             end
             setElementDimension(vehicle, getElementDimension(player))
@@ -273,10 +273,10 @@ aFunctions = {
     vehicle = {
         ["repair"] = function(player, vehicle)
             fixVehicle(vehicle)
-            local rx, ry, rz = getVehicleRotation(vehicle)
+            local rx, ry, rz = getElementRotation(vehicle)
             if (rx > 110) and (rx < 250) then
                 local x, y, z = getElementPosition(vehicle)
-                setVehicleRotation(vehicle, rx + 180, ry, rz)
+                setElementRotation(vehicle, rx + 180, ry, rz)
                 setElementPosition(vehicle, x, y, z + 2)
             end
         end,

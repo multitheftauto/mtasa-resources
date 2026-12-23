@@ -313,7 +313,7 @@ function onPlayerSpawn_brgame(spawnpoint)
 		local teamName = getTeamName(getPlayerTeam(source))
 		if (settings.teamskins[teamName] and #settings.teamskins[teamName] > 0) then
 			local randSkin = math.random(1,#settings.teamskins[teamName])
-			setPedSkin(source, settings.teamskins[teamName][randSkin])
+			setElementModel(source, settings.teamskins[teamName][randSkin])
 		end
 	end
 	-- give player weapons

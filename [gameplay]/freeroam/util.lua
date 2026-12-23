@@ -18,7 +18,7 @@ function setCameraPlayerMode()
 		local rx, ry, rz = getElementRotation(vehicle)
 		r = rz
 	else
-		r = getPedRotation(localPlayer)
+		r = select(3, getElementRotation(localPlayer))
 	end
 	local x, y, z = getElementPosition(localPlayer)
 	setCameraMatrix(x - 4*math.cos(math.rad(r + 90)), y - 4*math.sin(math.rad(r + 90)), z + 1, x, y, z + 1)

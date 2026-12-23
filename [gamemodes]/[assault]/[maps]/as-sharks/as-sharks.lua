@@ -1,6 +1,6 @@
 function player_Spawn (  )
 	setPedStat ( source, 225, 999 )
-	--outputChatBox ( "called for "..getClientName ( source ) )
+	--outputChatBox ( "called for "..getPlayerName ( source ) )
 	skin = getElementModel ( source )
 	noshark = getAttachedElements ( source )
 	for k,v in pairs(noshark) do

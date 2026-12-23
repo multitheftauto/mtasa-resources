@@ -72,7 +72,7 @@ function aScreenShotsClick (button)
 				aMessageBox("error","No player selected!")
 			else
 				local name = guiGridListGetItemPlayerName(aTab1.PlayerList,guiGridListGetSelectedItem(aTab1.PlayerList),1)
-				triggerServerEvent("aScreenShot",localPlayer,"new",getPlayerFromNick(name))
+				triggerServerEvent("aScreenShot",localPlayer,"new",getPlayerFromName(name))
 			end
 		elseif source == aScreenShotDelete then
 			local row = guiGridListGetSelectedItem ( aScreenShotList )

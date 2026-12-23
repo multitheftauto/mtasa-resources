@@ -70,7 +70,7 @@ function spawnVan ( delay, x, y, z, rx, ry, rz )
 
 	if not ( x and y and z ) then
 		x, y, z = getElementPosition ( van )
-		_, _, rz = getVehicleRotation ( van )
+		_, _, rz = getElementRotation ( van )
 		z = z - 20
 	end
 	if ( currentObj == "none" ) then
@@ -173,7 +173,7 @@ function scriptEndRound ( conquered )
 				-- resetting the first door's rotation, position remains the same
 			local door = getElementByID ( "door" )
 			local rx2, ry2, rz2 = getElementData ( door, "rotX" ), getElementData ( door, "rotY" ), getElementData ( door, "rotZ" )
-			setObjectRotation ( door, rx2, ry2, rz2 )
+			setElementRotation ( door, rx2, ry2, rz2 )
 
 			if ( currentObj ~= "vault" ) then
 					-- putting the vault door in the right place
@@ -181,14 +181,14 @@ function scriptEndRound ( conquered )
 				local x, y, z = getElementData ( vaultdoor, "posX" ), getElementData ( vaultdoor, "posY" ), getElementData ( vaultdoor, "posZ" )
 				local rx, ry, rz = getElementData ( vaultdoor, "rotX" ), getElementData ( vaultdoor, "rotY" ), getElementData ( vaultdoor, "rotZ" )
 				setElementPosition ( vaultdoor, x, y, z )
-				setObjectRotation ( vaultdoor, rx, ry, rz )
+				setElementRotation ( vaultdoor, rx, ry, rz )
 
 					-- placing the pillar back to its original position
 				local pillar = getElementByID ( "pillar" )
 				x, y, z = getElementData ( pillar, "posX" ), getElementData ( pillar, "posY" ), getElementData ( pillar, "posZ" )
 				rx, ry, rz = getElementData ( pillar, "rotX" ), getElementData ( pillar, "rotY" ), getElementData ( pillar, "rotZ" )
 				setElementPosition ( pillar, x, y, z )
-				setObjectRotation ( pillar, rx, ry, rz )
+				setElementRotation ( pillar, rx, ry, rz )
 
 				if ( currentObj == "money" ) then
 						-- destroy any remaining bags
@@ -202,7 +202,7 @@ function scriptEndRound ( conquered )
 						-- resetting the second door's rotation, position remains the same
 					local doortwo = getElementByID ( "doortwo" )
 					rx, ry, rz = getElementData ( doortwo, "rotX" ), getElementData ( doortwo, "rotY" ), getElementData ( doortwo, "rotZ" )
-					setObjectRotation ( doortwo, rx, ry, rz )
+					setElementRotation ( doortwo, rx, ry, rz )
 
 					if ( currentObj == "backdoor" ) then
 						scriptRemoveBackdoor()
@@ -309,7 +309,7 @@ end
 	-- teleporting the player in the casino, making the teleport marker invisible
 function enterCasino ( player, dimension )
 	setElementInterior ( player, 1, 2233.85, 1698.85, 1008.35 )
-	setPedRotation ( player, 180 )
+	setElementRotation(player, 0, 0, 180)
 end
 
 	-- teleporting the player outside, making the teleport marker visible again

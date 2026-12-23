@@ -25,7 +25,7 @@ local function attachRender()
 		setElementVelocity(localPlayer, 0,0,0)
 	end
 	local x,y,z = getCameraRotation()
-	setPedRotation ( localPlayer, (-z)%360 )
+	setElementRotation(localPlayer, 0, 0, (-z)%360, "default", true)
 	setElementRotation ( localPlayer, (-x),0,(-z)%360 )
 	setElementCollisionsEnabled(localPlayer,true)
 	setElementCollisionsEnabled(localPlayer,false)

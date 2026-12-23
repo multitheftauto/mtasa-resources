@@ -44,7 +44,7 @@ function startAssaultMap(startedMap)
 		fadeCamera(v,true)
 		setNoMapLoaded( v, false )
 		selectTeam( v )
-		--outputConsole(getClientName(v))
+		--outputConsole(getPlayerName(v))
 		triggerClientEvent2( v, "assaultCreateGui", options )
 	end
 

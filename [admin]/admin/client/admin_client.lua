@@ -132,13 +132,6 @@ function iif ( cond, arg1, arg2 )
 	return arg2
 end
 
-function getPlayerFromNick ( nick )
-	for id, player in ipairs(getElementsByType("player")) do
-		if ( getPlayerName ( player ) == nick ) then return player end
-	end
-	return false
-end
-
 addEventHandler ( "onClientResourceStart", resourceRoot, aAdminResourceStart )
 addEventHandler ( "onClientResourceStop", resourceRoot, aAdminResourceStop )
 

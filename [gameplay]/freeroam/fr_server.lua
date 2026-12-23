@@ -296,7 +296,7 @@ function setMySkin(skinid)
 			z = 3
 		end
 
-		local r = getPedRotation(client)
+		local r = select(3, getElementRotation(client))
 		local interior = getElementInterior(client)
 		spawnPlayer(client, x, y, z, r, skinid)
 		setElementInterior(client, interior)
@@ -316,7 +316,7 @@ function spawnMe(x, y, z)
 	if isPedTerminated(client) then
 		repeat until spawnPlayer(client, x, y, z, 0, math.random(9, 288))
 	else
-		spawnPlayer(client, x, y, z, 0, getPedSkin(client))
+		spawnPlayer(client, x, y, z, 0, getElementModel(client))
 	end
 
 	setCameraTarget(client, client)

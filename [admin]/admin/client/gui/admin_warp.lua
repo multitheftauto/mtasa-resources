@@ -136,7 +136,7 @@ function aClientWarpDoubleClick ( button )
 		if ( source == aWarpList ) then
 			if ( guiGridListGetSelectedItem ( aWarpList ) ~= -1 ) then
 				if isElement(aWarpSelectPointer) then
-					triggerServerEvent ( "aPlayer", localPlayer, aWarpSelectPointer, "warpto", getPlayerFromNick ( guiGridListGetItemPlayerName ( aWarpList, guiGridListGetSelectedItem ( aWarpList ), 1 ) ) )
+					triggerServerEvent ( "aPlayer", localPlayer, aWarpSelectPointer, "warpto", getPlayerFromName ( guiGridListGetItemPlayerName ( aWarpList, guiGridListGetSelectedItem ( aWarpList ), 1 ) ) )
 				end
 				aPlayerWarpClose ( false )
 			end
@@ -152,7 +152,7 @@ function aClientWarpClick ( button, state, absX, absY )
 		if ( source == aWarpSelect ) then
 			if ( guiGridListGetSelectedItem ( aWarpList ) ~= -1 ) then
 				if isElement(aWarpSelectPointer) then
-					triggerServerEvent ( "aPlayer", localPlayer, aWarpSelectPointer, "warpto", getPlayerFromNick ( guiGridListGetItemPlayerName ( aWarpList, guiGridListGetSelectedItem ( aWarpList ), 1 ) ) )
+					triggerServerEvent ( "aPlayer", localPlayer, aWarpSelectPointer, "warpto", getPlayerFromName ( guiGridListGetItemPlayerName ( aWarpList, guiGridListGetSelectedItem ( aWarpList ), 1 ) ) )
 				end
 				aPlayerWarpClose ( false )
 			end

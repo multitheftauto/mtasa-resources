@@ -174,7 +174,7 @@ function aSpectator.ClientClick ( button )
 		elseif ( source == aSpectator.Prev ) then aSpectator.SwitchPlayer ( -1 )
 		elseif ( source == aSpectator.PlayerList ) then
 			if ( guiGridListGetSelectedItem ( source ) ~= -1 ) then
-				aSpectate ( getPlayerFromNick ( guiGridListGetItemPlayerName ( source, guiGridListGetSelectedItem ( source ), 1 ) ) )
+				aSpectate ( getPlayerFromName ( guiGridListGetItemPlayerName ( source, guiGridListGetSelectedItem ( source ), 1 ) ) )
 			end
 		end
 	elseif ( button == "right" ) then

@@ -374,12 +374,12 @@ function hasTeamWon( idTeam )
 		xonPlayerWasted_Enabled = false
 		--outputChatBox ( "Just about to go into the loop" )
 		for k,v in ipairs(getElementsByType("player")) do
-			--outputChatBox ( "Im inside the loop, scanning player " .. getClientName(v) )
+			--outputChatBox ( "Im inside the loop, scanning player " .. getPlayerName(v) )
 			local pTeam = getPlayerTeam(v)
 			--outputChatBox ( "He is on team " .. tostring(pTeam) .. " - does it match " .. tostring(gameTeams[idTeam].team) .. "?" )
 			if pTeam ~= gameTeams[idTeam].team then
 				local px, py, pz = getElementPosition(v)
-				--outputChatBox ( "Got player " .. getClientName(v) .. " coords " .. px .. " " .. py .. " " .. pz .. " - boom?" )
+				--outputChatBox ( "Got player " .. getPlayerName(v) .. " coords " .. px .. " " .. py .. " " .. pz .. " - boom?" )
 				createExplosion ( px, py, pz, 0, nil, true, 0, false )
 				killPed (v)
 			end
@@ -488,7 +488,7 @@ end
 
 function playerSpawned ( )
 	local player = source
---	outputChatBox ( getClientName( player ) .. " SPAWNED" )
+--	outputChatBox ( getPlayerName( player ) .. " SPAWNED" )
 	--Useful for a later update
 	fadeCamera ( player, true, 1.0, 0, 0, 0 )
 	spawnProtectionStart ( player )
@@ -498,7 +498,7 @@ function playerSpawned ( )
 	local theTeamID = getElementData( player, "tdma.teamid" )
 	local theTeam = gameTeams[theTeamID]
 	for k,v in ipairs(theTeam.weapons) do
-		--outputDebugString ( "Attempting to give weapon " .. tostring(v.id) .. " with ammo " .. tostring(v.id) .. " to player " .. getClientName(source) )
+		--outputDebugString ( "Attempting to give weapon " .. tostring(v.id) .. " with ammo " .. tostring(v.id) .. " to player " .. getPlayerName(source) )
 		giveWeapon ( source, v.id, v.ammo )
 	end
 end
@@ -589,12 +589,12 @@ function respawnThePlayer ( source, team )
 	local rx = tonumber(team.spawns[randSpawn].rx)
 	local ry = tonumber(team.spawns[randSpawn].ry)
 	local rz = tonumber(team.spawns[randSpawn].rz)
-	--outputDebugString ( "Respawning Player " .. getClientName(source) .. " to team " .. team.name )
+	--outputDebugString ( "Respawning Player " .. getPlayerName(source) .. " to team " .. team.name )
 	local spawnComplete = spawnPlayer ( source, x, y, z, tonumber(rot), tonumber(randSkin), tonumber(gameInterior) )
 	setCameraInterior ( source, tonumber(gameInterior) )
 	if not ( spawnComplete ) then
 		--Spawn failed, try spawning as CJ?
-		--outputDebugString ( "Respawning Player FAILED - attempting to spawn player " .. getClientName(source) .. " as model CJ[0]")
+		--outputDebugString ( "Respawning Player FAILED - attempting to spawn player " .. getPlayerName(source) .. " as model CJ[0]")
 		spawnPlayer ( source, x, y, z, tonumber(rot), 0, tonumber(gameInterior) )
 	end
 

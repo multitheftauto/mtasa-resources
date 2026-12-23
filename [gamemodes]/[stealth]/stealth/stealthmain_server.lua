@@ -574,7 +574,7 @@ function stealthroundended( timerID, player )
 			for index, object in ipairs(objectlist) do
 				if ( getElementData ( object, "renew" ) == "1" ) then
 					local x,y,z = getElementPosition( object )
-					local rx,ry,rz = getObjectRotation ( object )
+					local rx,ry,rz = getElementRotation ( object )
 					local obid = getElementModel ( object )
 					destroyElement(object)
 					local newobject = createObject ( obid, x, y, z, rx, ry, rz )

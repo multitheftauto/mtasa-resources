@@ -99,7 +99,7 @@ function setModel.skinID ( model )
 	end
 	setElementAlpha(browser.mainElement, 255)
 
-	setTimer( setPedRotation,50,1, browser.mainElement,rz)
+	setTimer(setElementRotation, 50, 1, browser.mainElement, 0, 0, rz, "default", true)
 	browserElementLookOptions.distance = 3
 	setCameraMatrix ( tx-5,ty,tz + randomOffset, tx,ty,tz + randomOffset )
 end
@@ -116,7 +116,7 @@ function rotateMesh ()
 	elseif ( initiatedType ) == "objectID" then
 		_previewRotate ( browser.mainElement,newRotation)
 	elseif ( initiatedType ) == "skinID" then
-		setPedRotation ( browser.mainElement,newRotation)
+		setElementRotation(browser.mainElement, 0, 0, newRotation, "default", true)
 	end
 end
 

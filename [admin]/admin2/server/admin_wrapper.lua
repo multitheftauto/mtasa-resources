@@ -94,7 +94,7 @@ function warp(p, to)
         r, dim, int = 0, 0, 0
     else
         x, y, z = getElementPosition(to)
-        r = getPedRotation(to)
+        r = select(3, getElementRotation(to))
         dim = getElementDimension(to)
         int = getElementInterior(to)
     end

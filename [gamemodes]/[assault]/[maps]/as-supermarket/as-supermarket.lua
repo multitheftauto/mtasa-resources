@@ -1,5 +1,5 @@
 function player_Spawn (  )
-	--outputChatBox ( "called for "..getClientName ( source ) )
+	--outputChatBox ( "called for "..getPlayerName ( source ) )
 	skin = getElementModel ( source )
 	notrolley = getAttachedElements ( source )
 	for k,v in pairs(notrolley) do

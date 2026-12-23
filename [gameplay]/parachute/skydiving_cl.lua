@@ -98,7 +98,7 @@ local function renderSkyDiving()
 						velY = math.cos ( math.rad ( rotZ ) ) * s(0.1)
 						setElementVelocity ( localPlayer, velX, velY, velZ )
 					end
-					setPedRotation ( localPlayer, -rotZ )
+					setElementRotation(localPlayer, 0, 0, -rotZ, "default", true)
 					setElementRotation ( localPlayer, rotX, 0, rotZ )
 					if not warning and processLineOfSight ( x,y,z, x,y,z-WARNING_HEIGHT, true, false,false,true,false,false,false,false,localPlayer ) then
 						warning = true

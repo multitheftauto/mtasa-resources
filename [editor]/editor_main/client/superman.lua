@@ -91,7 +91,7 @@ function Superman:restorePlayer(player)
   setPedAnimation(player, false)
   setElementVelocity(player, 0, 0, 0)
   setElementRotation(player, 0, 0, 0)
-  --setPedRotation(player, getPedRotation(player))
+  --setElementRotation(player, 0, 0, select(3, getElementRotation(player)), "default", true)
   setElementCollisionsEnabled(player, true)
   self.rotations[player] = nil
   self.previousVelocity[player] = nil
@@ -241,7 +241,7 @@ function Superman:processMovingFlight(player, Velocity)
   -- Calculate the player rotation depending on their velocity
   local Rotation = Vector3D:new(0, 0, 0)
   if Velocity.x == 0 and Velocity.y == 0 then
-    Rotation.z = getPedRotation(player)
+    Rotation.z = select(3, getElementRotation(player))
   else
     Rotation.z = math.deg(math.atan(Velocity.x / Velocity.y))
     if Velocity.y > 0 then
@@ -290,7 +290,7 @@ function Superman:processMovingFlight(player, Velocity)
   Rotation.y = self.rotations[player]
 
   -- Apply the calculated rotation
-  setPedRotation(player, Rotation.z)
+  setElementRotation(player, 0, 0, Rotation.z, "default", true)
   setElementRotation(player, Rotation.x, Rotation.y, Rotation.z)
 
   -- Save the current velocity

@@ -1350,7 +1350,7 @@ function setPosCommand(cmd, x, y, z, r)
 	end
 
 	local px, py, pz = getElementPosition(localPlayer)
-	local pr = getPedRotation(localPlayer)
+	local pr = select(3, getElementRotation(localPlayer))
 
 	-- If somebody doesn't provide all XYZ explain that we will use their current X Y or Z.
 	local message = ""
@@ -1372,7 +1372,7 @@ function setPosCommand(cmd, x, y, z, r)
 			setElementRotation(vehicle2, 0, 0, tonumber(r) or pr)
 		end
 	else
-		setPedRotation(localPlayer, tonumber(r) or pr)
+		setElementRotation(localPlayer, 0, 0, tonumber(r) or pr, "default", true)
 	end
 end
 addCommandHandler('setpos', setPosCommand)

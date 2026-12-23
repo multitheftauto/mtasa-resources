@@ -1130,14 +1130,14 @@ end
 g_SavedPos = {}
 function savePosition()
 	g_SavedPos.x, g_SavedPos.y, g_SavedPos.z = getElementPosition(localPlayer)
-	g_SavedPos.rz = getPedRotation(localPlayer)
+	g_SavedPos.rz = select(3, getElementRotation(localPlayer))
 	g_SavedPos.vx, g_SavedPos.vy, g_SavedPos.vz = getElementPosition(g_Vehicle)
 	g_SavedPos.vrx, g_SavedPos.vry, g_SavedPos.vrz = getElementRotation(g_Vehicle)
 end
 
 function restorePosition()
 	setElementPosition( localPlayer, g_SavedPos.x, g_SavedPos.y, g_SavedPos.z )
-	setPedRotation( localPlayer, g_SavedPos.rz )
+	setElementRotation(localPlayer, 0, 0, g_SavedPos.rz, "default", true)
 	setElementPosition( g_Vehicle, g_SavedPos.vx, g_SavedPos.vy, g_SavedPos.vz )
 	setElementRotation( g_Vehicle, g_SavedPos.vrx, g_SavedPos.vry, g_SavedPos.vrz )
 end
@@ -1220,7 +1220,7 @@ function MovePlayerAway.update(nozcheck)
 					outputDebug( 'SPECTATE', 'camera target type:' .. getElementType(camTarget) )
 				end
 				if getElementType(camTarget) == 'ped' then
-					MovePlayerAway.rotZ = getPedRotation(camTarget)
+					MovePlayerAway.rotZ = select(3, getElementRotation(camTarget))
 				else
 					_,_, MovePlayerAway.rotZ = getElementRotation(camTarget)
 				end

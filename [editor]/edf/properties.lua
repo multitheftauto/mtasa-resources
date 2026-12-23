@@ -81,7 +81,7 @@ propertyGetters = {
 	},
 	ped = {
 		model = getElementModel,
-		rotZ = getPedRotation,
+		rotZ = function(ped) return select(3, getElementRotation(ped)) end,
 		health = getElementHealth,
 		armor = getPedArmor,
 		collisions = function(element)
@@ -236,7 +236,7 @@ propertySetters = {
 	},
 	ped = {
 		model = setElementModel,
-		rotZ = setPedRotation,
+		rotZ = function(ped, rotation) return setElementRotation(ped, 0, 0, rotation) end,
 		frozen = function(element, state)
 			return setElementFrozen(element, state == "true")
 		end,

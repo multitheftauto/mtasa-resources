@@ -37,8 +37,8 @@ function doAssaultStartRound()
 	local rz1, rz2 = getElementData ( gate1, "rotZ" ), getElementData ( gate2, "rotZ" )
 	setElementPosition ( gate1, x1, y1, z1 )
 	setElementPosition ( gate2, x2, y2, z2 )
-	setObjectRotation ( gate1, 0, 0, rz1 )
-	setObjectRotation ( gate2, 0, 0, rz2 )
+	setElementRotation ( gate1, 0, 0, rz1 )
+	setElementRotation ( gate2, 0, 0, rz2 )
 end
 
 function doAssaultEndRound()

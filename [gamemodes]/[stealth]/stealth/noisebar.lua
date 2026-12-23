@@ -113,7 +113,7 @@ function damagenoise ( attacker, weapon, bodypart, loss )
 				--Blood stuff
 				local function blood()
 					local boneX,boneY,boneZ = getPedBonePosition(localPlayer, bodyPartAnim[bodypart][2])
-					local rot = math.rad(getPedRotation ( localPlayer ))
+					local rot = math.rad(select(3, getElementRotation(localPlayer)))
 					fxAddBlood ( boneX,boneY,boneZ, -math.sin(rot), math.cos(rot), -0.1, 500, 1.0 )
 				end
 				blood()

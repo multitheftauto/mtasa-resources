@@ -128,7 +128,7 @@ function renderParachute ( )
 								rotY = rotY - a(rotation_accelerate,tickDiff)
 							end
 						end
-						setPedRotation ( localPlayer, -rotZ )
+						setElementRotation(localPlayer, 0, 0, -rotZ, "default", true)
 						setElementRotation ( localPlayer,0,rotY, rotZ )
 					end
 					setElementVelocity ( localPlayer, velX, velY, velZ )

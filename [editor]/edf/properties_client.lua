@@ -61,7 +61,7 @@ propertyGetters = {
 	},
 	ped = {
 		model = getElementModel,
-		rotZ = getPedRotation,
+		rotZ = function(ped) return select(3, getElementRotation(ped)) end,
 		health = getElementHealth,
 		armor = getPedArmor,
 		collisions = function(element)
