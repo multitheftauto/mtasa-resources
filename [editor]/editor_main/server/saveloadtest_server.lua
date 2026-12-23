@@ -1068,13 +1068,32 @@ function writeCustomScriptingExtension(resource, usedModels)
     local header = [[
 -- FILE: mapEditorScriptingExtension_s.lua
 -- PURPOSE: Prevent the map editor feature set being limited by what MTA can load from a map file by adding a script file to maps
--- VERSION: RemoveWorldObjects (v1) AutoLOD (v4) MarkerTarget (v1)
+-- VERSION: RemoveWorldObjects (v1) AutoLOD (v4) MarkerTarget (v1) DeleteElementData (v1)
 
 local usedLODModels = {}
 local LOD_MAP = {}
+local removedModels
+
+local function clearMapElementData(parent)
+	for _, element in ipairs(getElementChildren(parent)) do
+		for key in pairs(getAllElementData(element)) do
+			removeElementData(element, key)
+		end
+		clearMapElementData(element)
+	end
+end
 
 function onResourceStartOrStop(startedResource)
 	local startEvent = eventName == "onResourceStart"
+	if startEvent and get(getResourceName(startedResource)..".removeMapElementData") == true then
+		removedModels = {}
+	elseif not startEvent and removedModels then
+		for _, model in ipairs(removedModels) do
+			restoreWorldModel(unpack(model))
+		end
+		return
+	end
+
 	local removeObjects = getElementsByType("removeWorldObject", source)
 
 	for removeID = 1, #removeObjects do
@@ -1088,6 +1107,11 @@ function onResourceStartOrStop(startedResource)
 		local objectRadius = getElementData(objectElement, "radius")
 
 		if startEvent then
+			-- Keep the restore arguments after clearing the map data.
+			if removedModels then
+				table.insert(removedModels, {objectModel, objectRadius, posX, posY, posZ, objectInterior})
+				table.insert(removedModels, {objectLODModel, objectRadius, posX, posY, posZ, objectInterior})
+			end
 			removeWorldModel(objectModel, objectRadius, posX, posY, posZ, objectInterior)
 			removeWorldModel(objectLODModel, objectRadius, posX, posY, posZ, objectInterior)
 		else
@@ -1176,6 +1200,15 @@ function onResourceStartOrStop(startedResource)
 					setTimer(onObjectReachedInitialPosition, delay, 1, objectElement, properties)
 				else
 					onObjectReachedInitialPosition(objectElement, properties)
+				end
+			end
+		end
+
+		if removedModels then
+			local dynamicRoot = getResourceDynamicElementRoot(startedResource)
+			for _, map in ipairs(getElementChildren(resourceRoot, "map")) do
+				if map ~= dynamicRoot then
+					clearMapElementData(map)
 				end
 			end
 		end

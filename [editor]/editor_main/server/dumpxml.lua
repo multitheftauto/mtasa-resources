@@ -158,6 +158,7 @@ function dumpMeta ( xml, extraNodes, resource, filename, test )
 	settings["#waveheight"] = toJSON(currentMapSettings.waveheight or mapSettingDefaults.waveheight)
 	settings["#locked_time"] = toJSON(currentMapSettings.locked_time or mapSettingDefaults.locked_time)
 	settings["#useLODs"] = toJSON(currentMapSettings.useLODs or mapSettingDefaults.useLODs)
+	settings["#removeMapElementData"] = toJSON(currentMapSettings.removeMapElementData == true)
 	settings["#minplayers"] = toJSON(currentMapSettings.minplayers or mapSettingDefaults.minplayers)
 	settings["#maxplayers"] = toJSON(currentMapSettings.maxplayers or mapSettingDefaults.maxplayers)
 
@@ -170,7 +171,11 @@ function dumpMeta ( xml, extraNodes, resource, filename, test )
 		end
 	else -- Try currentMapSettings.newSettings
 		for row, value in pairs(currentMapSettings.newSettings or {}) do
-			settings['#'..row] = toJSON(value)
+			-- Loaded settings also contain the old values of the editor controls.
+			local name = '#'..row
+			if settings[name] == nil then
+				settings[name] = toJSON(value)
+			end
 		end
 	end
 

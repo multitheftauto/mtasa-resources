@@ -8,6 +8,7 @@ local mapSettingFunctionsSet = {}
 local mapSettingTypes = {
 "locked_time",
 "useLODs",
+"removeMapElementData",
 "timeHour",
 "timeMinute",
 "gamespeed",

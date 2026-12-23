@@ -34,9 +34,35 @@ function createMapSettings()
 	mapsettings.gamemodeSettingsTab = guiCreateTab("Gamemode settings",tabpanel)
 	mapsettings.metaTab = guiCreateTab("Meta",tabpanel)
 	mapsettings.gamemodesTab = guiCreateTab("Gamemodes",tabpanel)
+	mapsettings.otherTab = guiCreateTab("Other",tabpanel)
 
 	mapsettings.ok = guiCreateButton ( 0.5, 0.919444, 0.22857142, 0.05555555, "OK", true, mapsettings.window )
 	mapsettings.cancel = guiCreateButton ( 0.780357142, 0.919444, 0.22857142, 0.05555555, "Cancel", true, mapsettings.window )
+
+	mapsettings.removeMapElementData = editingControl.boolean:create{["x"]=0.02,["y"]=0.04,["width"]=0.33,["height"]=0.1,["relative"]=true,["parent"]=mapsettings.otherTab,["label"]="Remove element data"}
+	local checkbox = mapsettings.removeMapElementData.GUI.checkbox
+	local description = tooltip.Create(0, 0, "Clears element data after the map starts to reduce CPU and bandwidth use.\nLeave this off if scripts need to read data from map elements.")
+	local hoverTimer, descriptionVisible
+	function mapsettings.hideDescription()
+		if isTimer(hoverTimer) then
+			killTimer(hoverTimer)
+		end
+		if descriptionVisible then
+			tooltip.FadeOut(description)
+			descriptionVisible = false
+		end
+	end
+	addEventHandler("onClientMouseEnter", checkbox, function()
+		hoverTimer = setTimer(function()
+			local x, y = getCursorPosition()
+			if x then
+				tooltip.SetPosition(description, x * screenX + 10, y * screenY + 10)
+				tooltip.FadeIn(description, 5)
+				descriptionVisible = true
+			end
+		end, 750, 1)
+	end, false)
+	addEventHandler("onClientMouseLeave", checkbox, mapsettings.hideDescription, false)
 
 	--create environment settings
 	mapsettings.locked_time = editingControl.boolean:create{["x"]=0.26,["y"]=0.04,["width"]=0.2,["height"]=0.1,["relative"]=true,["parent"]=mapsettings.environmentTab,["label"]="Locked time"}
@@ -120,6 +146,7 @@ function createMapSettings()
 	---Hook the catalogs browser if it is launched
 	addEventHandler("onClientControlBrowserLaunch", mapsettings.gamemodeSettingsTab,
 		function ()
+			mapsettings.hideDescription()
 			guiSetVisible(mapsettings.window, false)
 		end
 	)
@@ -155,6 +182,7 @@ function cancelMapSettings ()
 	undoEnvironment()
 	guiGridListSetSelectedItem ( mapsettings.settingsList, -1, -1 )
 	removeEventHandler ( "onClientGUIMouseDown", mapsettings.settingsList, settingsListMouseDown )
+	mapsettings.hideDescription()
 	guiSetVisible ( mapsettings.window, false )
 	setGUIShowing(true)
 	guiSetInputEnabled ( false )
@@ -219,6 +247,7 @@ function confirmMapSettings ()
 	setGUIShowing(true)
 	guiSetInputEnabled ( false )
 	setWorldClickEnabled ( true )
+	mapsettings.hideDescription()
 	guiSetVisible ( mapsettings.window, false )
 	previousRow = -1
 	removeEventHandler ( "onClientGUIMouseDown", mapsettings.settingsList, settingsListMouseDown )
