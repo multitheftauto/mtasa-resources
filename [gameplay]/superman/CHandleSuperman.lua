@@ -299,6 +299,13 @@ function onClientRenderSupermanProcessControls()
 		Direction.x = -1
 	end
 
+	if getPedControlState(localPlayer, "jump") then
+		Direction.z = 1
+	end
+	if getPedControlState(localPlayer, "crouch") then
+		Direction.z = Direction.z - 1
+	end
+
 	Direction = normalizeVector3D(Direction)
 
 	-- calculate the sight direction
@@ -352,7 +359,8 @@ function onClientRenderSupermanProcessControls()
 	-- calculate the movement requested direction
 
 	if DirectionModule ~= 0 then
-		Direction = newVector3D(SightDirection.x * Direction.y - SightDirection.y * Direction.x, SightDirection.x * Direction.x + SightDirection.y * Direction.y, SightDirection.z * Direction.y)
+		local verticalDirection = Direction.z ~= 0 and Direction.z or SightDirection.z * Direction.y
+		Direction = newVector3D(SightDirection.x * Direction.y - SightDirection.y * Direction.x, SightDirection.x * Direction.x + SightDirection.y * Direction.y, verticalDirection)
 
 		lastDirection = Direction -- save the last movement direction for when player releases all direction keys
 	else
