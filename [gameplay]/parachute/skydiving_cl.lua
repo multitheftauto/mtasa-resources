@@ -1,6 +1,6 @@
 local WARNING_HEIGHT = 300 -- height at which the 'open your parachute' message is shown
 local slow_speed = 0.75 -- overall (x,y,z) speed limit after which z_accelerate is used
-local accelerate_speed = 0.03 -- forward acceleration speed while holding forward (skydiving)
+local forward_speed = 0.427 -- estimated full dive speed (21.3 m/s at normal gravity)
 local z_accelerate = 0.007 -- forward acceleration while not holding any controls (freefalling)
 local x_rotation = 45 -- limits how far forwards the player will dip while skydiving forwards
 local rotation_accelerate = 0.75 -- speed at which the player dips forward while skydiving
@@ -50,7 +50,6 @@ local function renderSkyDiving()
 					local rotX,_,rotZ = getElementRotation ( localPlayer )
 					rotZ = -rotZ
 					local accel
-					local velocityChanged
 					if divingSpeed then
 						-- stop people being able to gain height while parachuting into a slope by adding a minimum speed, doesn't address the root cause though I can't see a better way of fixing this
 						if velZ > -freefall_speed then
@@ -60,10 +59,6 @@ local function renderSkyDiving()
 
 					if ( getMoveState "forwards" ) then
 						accel = true
-						local dirX = math.sin ( math.rad ( rotZ ) )
-						local dirY = math.cos ( math.rad ( rotZ ) )
-						velX = velX + dirX * s(accelerate_speed)
-						velY = velY + dirY * s(accelerate_speed)
 						if rotX < x_rotation then
 							rotX = rotX + a(rotation_accelerate,tickDiff)
 						end
@@ -85,19 +80,19 @@ local function renderSkyDiving()
 						end
 						setPedNewAnimation ( localPlayer, "animation_state", "PARACHUTE", "FALL_skyDive", -1, true, true, false )
 					end
-					if not accel then
-						local speed = getDistanceBetweenPoints3D(0,0,0,velX,velY,velZ)
-						if speed > slow_speed then
-							velZ = velZ - s(z_accelerate)
-							setElementVelocity ( localPlayer, velX, velY, velZ )
-							velocityChanged = true
-						end
-					end
-					if not velocityChanged then
+					if accel then
+						-- SCM closes 10% of the gap to the target velocity per frame at 25 FPS.
+						local blend = 1 - 0.9 ^ (tickDiff * getGameSpeed() / 40)
+						local speed = s(forward_speed)
+						velX = velX + (math.sin(math.rad(rotZ)) * speed - velX) * blend
+						velY = velY + (math.cos(math.rad(rotZ)) * speed - velY) * blend
+					elseif getDistanceBetweenPoints3D(0,0,0,velX,velY,velZ) > slow_speed then
+						velZ = velZ - s(z_accelerate)
+					else
 						velX = math.sin ( math.rad ( rotZ ) ) * s(0.1)
 						velY = math.cos ( math.rad ( rotZ ) ) * s(0.1)
-						setElementVelocity ( localPlayer, velX, velY, velZ )
 					end
+					setElementVelocity ( localPlayer, velX, velY, velZ )
 					setElementRotation(localPlayer, 0, 0, -rotZ, "default", true)
 					setElementRotation ( localPlayer, rotX, 0, rotZ )
 					if not warning and processLineOfSight ( x,y,z, x,y,z-WARNING_HEIGHT, true, false,false,true,false,false,false,false,localPlayer ) then
