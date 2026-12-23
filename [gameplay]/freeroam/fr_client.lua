@@ -1741,6 +1741,7 @@ addCommandHandler('color', setColorCommand)
 addCommandHandler('cl', setColorCommand)
 
 function openColorPicker()
+	if colorPicker.isSelectOpen then return end
 	editingVehicle = getPedOccupiedVehicle(localPlayer)
 
 	if (editingVehicle) then
@@ -1764,10 +1765,12 @@ function openColorPicker()
 
 		colorPicker.setValue({r, g, b})
 		colorPicker.openSelect(colors)
+		addEventHandler("onClientRender", root, updateColor)
 	end
 end
 
 function closedColorPicker()
+	removeEventHandler("onClientRender", root, updateColor)
 	if not editingVehicle then return end
 	local r1, g1, b1, r2, g2, b2, r3, g3, b3, r4, g4, b4 = getVehicleColor(editingVehicle, true)
 	server.setVehicleColor(editingVehicle, r1, g1, b1, r2, g2, b2, r3, g3, b3, r4, g4, b4)
@@ -1777,7 +1780,6 @@ function closedColorPicker()
 end
 
 function updateColor()
-	if (not colorPicker.isSelectOpen) then return end
 	local r, g, b = colorPicker.updateTempColors()
 	if (editingVehicle and isElement(editingVehicle)) then
 		local r1, g1, b1, r2, g2, b2, r3, g3, b3, r4, g4, b4  = getVehicleColor(editingVehicle, true)
@@ -1799,7 +1801,6 @@ function updateColor()
 		setVehicleColor(editingVehicle, r1, g1, b1, r2, g2, b2, r3, g3, b3, r4, g4, b4)
 	end
 end
-addEventHandler("onClientRender", root, updateColor)
 
 ---------------------------
 -- Paintjob
@@ -2344,7 +2345,42 @@ end
 
 addCommandHandler('fr', toggleFRWindow)
 
+local knifingTags = {}
+
+local function renderKnifingTag()
+	for p in pairs(knifingTags) do
+		local px,py,pz = getPedBonePosition(p, 6)
+		local x,y,d = getScreenFromWorldPosition (px, py, pz+0.5)
+
+		if x and y and d < 20 then
+			dxDrawText ("Disabled Knifing", x+1, y+1, x, y, tocolor (0, 0, 0), 0.5, "bankgothic", "center")
+			dxDrawText ("Disabled Knifing", x, y, x, y, tocolor (220, 220, 0), 0.5, "bankgothic", "center")
+		end
+	end
+end
+
+local function setKnifingTag(player, visible)
+	if visible then
+		if not next(knifingTags) then
+			addEventHandler("onClientRender", root, renderKnifingTag)
+		end
+		knifingTags[player] = true
+	elseif knifingTags[player] then
+		knifingTags[player] = nil
+		if not next(knifingTags) then
+			removeEventHandler("onClientRender", root, renderKnifingTag)
+		end
+	end
+end
+
+addEventHandler("onClientElementStreamOut", root, function()
+	setKnifingTag(source, false)
+end)
+
 function getPlayers()
+	for player in pairs(knifingTags) do
+		setKnifingTag(player, false)
+	end
 	g_PlayerData = {}
 	table.each(getElementsByType('player'), joinHandler)
 end
@@ -2356,6 +2392,7 @@ end
 addEventHandler('onClientPlayerJoin', root, joinHandler)
 
 function quitHandler()
+	setKnifingTag(source, false)
 	if (not g_PlayerData) then return end
 
 	local veh = getPedOccupiedVehicle(source)
@@ -2444,6 +2481,10 @@ function setVehicleGhost(sourceVehicle,value)
 end
 
 local function onStreamIn()
+	if g_PlayerData[source] and g_PlayerData[source].knifing then
+		setKnifingTag(source, true)
+		return
+	end
 	if source.type ~= "vehicle" then return end
 	setVehicleGhost(source,hasDriverGhost(source))
 end
@@ -2453,7 +2494,9 @@ local function onLocalSettingChange(key,value)
 
 	g_PlayerData[source][key] = value
 
-	if key == "ghostmode" then
+	if key == "knifing" then
+		setKnifingTag(source, value and (source == localPlayer or isElementStreamedIn(source)))
+	elseif key == "ghostmode" then
 		local sourceVehicle = getPedOccupiedVehicle(source)
 
 		if sourceVehicle then
@@ -2463,20 +2506,3 @@ local function onLocalSettingChange(key,value)
 end
 addEvent("onClientFreeroamLocalSettingChange",true)
 addEventHandler("onClientFreeroamLocalSettingChange",root,onLocalSettingChange)
-
-local function renderKnifingTag()
-	if not g_PlayerData then return end
-
-	for _,p in ipairs (getElementsByType ("player", root, true)) do
-		if g_PlayerData[p] and g_PlayerData[p].knifing then
-			local px,py,pz = getPedBonePosition(p, 6)
-			local x,y,d = getScreenFromWorldPosition (px, py, pz+0.5)
-
-			if x and y and d < 20 then
-				dxDrawText ("Disabled Knifing", x+1, y+1, x, y, tocolor (0, 0, 0), 0.5, "bankgothic", "center")
-				dxDrawText ("Disabled Knifing", x, y, x, y, tocolor (220, 220, 0), 0.5, "bankgothic", "center")
-			end
-		end
-    end
-end
-addEventHandler ("onClientRender", root, renderKnifingTag)
