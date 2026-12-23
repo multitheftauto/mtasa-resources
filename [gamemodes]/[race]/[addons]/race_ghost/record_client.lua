@@ -165,7 +165,7 @@ function GhostRecord:saveGhostFlush()
 	end
 	self.flushTimer = nil
 	if self.timeToSend then
-		triggerServerEvent( "onGhostDataReceive", localPlayer, self.recording, self.timeToSend, getPlayerName( localPlayer ), self.currentMapName )
+		triggerServerEvent( "onGhostDataReceive", localPlayer, self.recording, self.timeToSend, self.currentMapName )
 		self.timeToSend = nil
 	end
 end

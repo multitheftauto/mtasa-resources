@@ -1,8 +1,8 @@
 addEvent( "onGhostDataReceive", true )
 
 addEventHandler( "onGhostDataReceive", root,
-	function( recording, bestTime, racer, mapName )
-		racer = getPlayerName(client)
+	function( recording, bestTime, mapName )
+		local racer = getPlayerName(client)
 		if not isBesttimeValidForRecording( recording, bestTime ) then
 			outputDebugServer( "Received an invalid ghost recording", mapName, racer, " (Besttime not valid for recording. Error: " .. getRecordingBesttimeError( recording, bestTime ) .. ")" )
 			return
