@@ -199,12 +199,6 @@ function guiCreateContextMenu(element)
 end
 
 function guiSetContextMenu(element, menu)
-            contextSource = source
-                return
-            end
-            if (button == "right") then
-                local sx, sy = guiGetScreenSize()
-                local x, y = getCursorPosition()
     addEventHandler(
         "onClientGUIClick",
         element,

@@ -155,7 +155,7 @@ function getResourceSettings(resName, bCountOnly)
 
     local tableOut = {}
     for name, value in pairs(settings) do
-        if (value.default) then
+        if (value.default ~= nil) then
             tableOut[name] = {}
             tableOut[name].default = value.default
             tableOut[name].current = value.current
