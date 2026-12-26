@@ -1,6 +1,194 @@
 -- NEEDS CHECKING
 -- stuff has that comment, search for it
 
+local function trimSettingValue(str)
+    return (string.gsub(str, "^%s*(.-)%s*$", "%1"))
+end
+
+local function packValues(...)
+    local packed = {n = select("#", ...)}
+    for i = 1, packed.n do
+        packed[i] = select(i, ...)
+    end
+    return packed
+end
+
+local function validateSettingAccept(str, accept)
+    if (accept == "positive number") then
+        local number = tonumber(str)
+        if (not number or number <= 0) then
+            return false, "must be a positive number"
+        end
+        return true
+    end
+
+    local numberRules = {}
+    local options = {}
+    for rawToken in string.gmatch(accept, "[^,]+") do
+        local token = trimSettingValue(rawToken)
+        local min, max = string.match(token, "^(%-?[%d%.]+)%s*%-%s*(%-?[%d%.]+)$")
+        local wordA, wordB = string.match(token, "^(%a+)%-(%a+)$")
+        if (min and tonumber(min) and tonumber(max)) then
+            numberRules[#numberRules + 1] = {tonumber(min), tonumber(max)}
+        elseif (tonumber(token)) then
+            numberRules[#numberRules + 1] = {tonumber(token), tonumber(token)}
+        elseif (wordA and wordB) then
+            options[#options + 1] = wordA
+            options[#options + 1] = wordB
+        elseif (token ~= "") then
+            options[#options + 1] = token
+        end
+    end
+
+    if (#numberRules > 0) then
+        local number = tonumber(str)
+        if (not number) then
+            return false, "must be a number (accepted: " .. accept .. ")"
+        end
+        for _, rule in ipairs(numberRules) do
+            if (number >= rule[1] and number <= rule[2]) then
+                return true
+            end
+        end
+        return false, "must be a number within " .. accept
+    end
+
+    if (#options > 0) then
+        local lowerStr = string.lower(str)
+        for _, option in ipairs(options) do
+            if (string.lower(option) == lowerStr) then
+                return true, option
+            end
+        end
+        return false, "must be one of: " .. table.concat(options, ", ")
+    end
+
+    return true
+end
+
+local function parseSettingValue(settingInfo, value)
+    -- Use the default value as type reference, so a previously corrupted current value can be fixed
+    local referenceValue = settingInfo.default
+    if (referenceValue == nil) then
+        referenceValue = settingInfo.current
+    end
+    local valueType = type(referenceValue)
+    local accept = settingInfo.accept
+    if (type(accept) ~= "string") then
+        accept = ""
+    else
+        accept = trimSettingValue(accept)
+    end
+    if (accept == "*") then
+        accept = ""
+    end
+
+    if (valueType == "boolean") then
+        if (type(value) == "boolean") then
+            return value
+        end
+        local str = string.lower(trimSettingValue(tostring(value)))
+        if (str == "true") then
+            return true
+        elseif (str == "false") then
+            return false
+        end
+        return nil, "must be true or false"
+    end
+
+    if (valueType == "number") then
+        local number = tonumber(value)
+        if (not number) then
+            return nil, "must be a number"
+        end
+        if (accept ~= "") then
+            local valid, err = validateSettingAccept(tostring(number), accept)
+            if (not valid) then
+                return nil, err
+            end
+        end
+        return number
+    end
+
+    if (valueType == "table") then
+        local tbl = value
+        if (type(tbl) ~= "table") then
+            local json = tostring(value)
+            local result = packValues(fromJSON(json))
+            if (result.n == 0) then
+                if (string.match(trimSettingValue(json), "^%[%s*%]$")) then
+                    tbl = {}
+                end
+            elseif (result.n == 1 and type(result[1]) == "table") then
+                tbl = result[1]
+            elseif (result[1] ~= nil) then
+                tbl = {}
+                for i = 1, result.n do
+                    tbl[i] = result[i]
+                end
+            end
+        end
+        if (type(tbl) ~= "table") then
+            return nil, "must be a valid JSON table (for example: [1, 2, 3])"
+        end
+        return tbl
+    end
+
+    local str = tostring(value)
+    if (accept ~= "") then
+        str = trimSettingValue(str)
+        local valid, result = validateSettingAccept(str, accept)
+        if (not valid) then
+            return nil, result
+        end
+        if (type(result) == "string") then
+            return result
+        end
+    end
+    return str
+end
+
+local function applyResourceSetting(resource, setting, value, isReset)
+    if (type(setting) ~= "string") then
+        return false
+    end
+    local resourceName = getResourceName(resource)
+    local settings = getResourceSettings(resourceName)
+    local settingInfo = settings[setting]
+    if (not settingInfo) then
+        outputChatBox("Error: setting '" .. setting .. "' does not exist or cannot be changed.", client, 255, 0, 0)
+        return false
+    end
+
+    local newValue
+    if (isReset) then
+        newValue = settingInfo.default
+        if (newValue == nil) then
+            outputChatBox("Error: setting '" .. setting .. "' has no default value.", client, 255, 0, 0)
+            return false
+        end
+    else
+        if (value == nil) then
+            outputChatBox("Error: no value was provided for setting '" .. setting .. "'.", client, 255, 0, 0)
+            return false
+        end
+        local err
+        newValue, err = parseSettingValue(settingInfo, value)
+        if (err) then
+            outputChatBox("Error: " .. (settingInfo.friendlyname or setting) .. " " .. err .. ".", client, 255, 0, 0)
+            return false
+        end
+    end
+
+    if (not set("*" .. resourceName .. "." .. setting, newValue)) then
+        outputChatBox("Error: failed to change setting '" .. setting .. "'.", client, 255, 0, 0)
+        return false
+    end
+
+    requestSync(client, SYNC_RESOURCE, resourceName)
+    return true
+end
+
 aFunctions = {
     team = {
         ["createteam"] = function(name, r, g, b)
@@ -347,10 +535,10 @@ aFunctions = {
             stopResource(resource)
         end,
         ["setsetting"] = function(resource, setting, value)
-            if (setting and value) then
-                set("*" .. getResourceName(resource) .. "." .. setting, value)
-                requestSync(client, SYNC_RESOURCE, getResourceName(resource))
-            end
+            return applyResourceSetting(resource, setting, value, false)
+        end,
+        ["resetsetting"] = function(resource, setting)
+            return applyResourceSetting(resource, setting, nil, true)
         end
     },
     server = {
