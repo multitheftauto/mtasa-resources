@@ -113,7 +113,7 @@ local function addCommandHandler(cmd,func)
 end
 
 local function cancelKnifeEvent(target)
-	if knifingDisabled then
+	if knifeRestrictionsOn then
 		cancelEvent()
 		errMsg("Knife restrictions are in place")
 	end
