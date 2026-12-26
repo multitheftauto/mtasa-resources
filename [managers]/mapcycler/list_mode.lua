@@ -31,7 +31,7 @@ function startCycler_list()
 	addEventHandler("onRoundFinished", root, roundCounter)
 end
 
-function cycleMap_list()
+local function tryNextGame()
 	local gameIndex
 	if listMode == "shuffle" then
 		if #notPlayedGames > 1 then
@@ -73,7 +73,7 @@ function cycleMap_list()
 	end
 
 	if not success then
-		return cycleMap_list()
+		return false
 	end
 
 	if gameInfo.rounds then
@@ -81,6 +81,17 @@ function cycleMap_list()
 	end
 
 	return true
+end
+
+function cycleMap_list()
+	for attempt = 1, #gameList do
+		if tryNextGame() then
+			return true
+		end
+	end
+
+	outputCyclerDebugString("Failed to start a game after "..#gameList.." attempts.", 1)
+	return false
 end
 
 function readCycleXml(xmlFile)
