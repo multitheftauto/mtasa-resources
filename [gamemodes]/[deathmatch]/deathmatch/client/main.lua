@@ -114,7 +114,7 @@ local function stopGamemodeRound(winner, draw, aborted)
         destroyElement(_respawnTimer)
     end
     -- spectate the winner
-    if winner and player ~= winner then
+    if winner and localPlayer ~= winner then
         startSpectating(winner)
     end
     -- exit spectate mode and go to black if round was aborted

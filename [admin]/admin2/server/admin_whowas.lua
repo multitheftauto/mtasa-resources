@@ -1,4 +1,4 @@
-local info = getElementData(root, "WhoWas", info) or {}
+local info = getElementData(root, "WhoWas") or {}
 removeElementData(root, "WhoWas")
 
 addEventHandler("onPlayerJoin", root, function()
@@ -9,7 +9,13 @@ addEventHandler("onPlayerJoin", root, function()
 			return true
 		end
 	end
-	info[#info + 1] = {name, serial, accName, getPlayerIP(source)}
+	local acc = getPlayerAccount(source)
+	if isGuestAccount(acc) then
+		acc = nil
+	else
+		acc = getAccountName(acc)
+	end
+	info[#info + 1] = {name, serial, acc, getPlayerIP(source)}
 end)
 
 addEventHandler("onPlayerLogin", root, function(old, new)
@@ -45,10 +51,15 @@ function cmdWhoWas(plr, cmd, name)
 		outputChatBox("You don't have access to 'command.whowas' or 'command.listbans'", plr, 255, 0, 0)
 		return false
 	end
+	if not name or name == "" then
+		outputChatBox("Usage: /whowas <name/serial/account/IP>", plr, 255, 0, 0)
+		return false
+	end
 	local found = 0
 	outputChatBox("Players who had "..name.." in their name/serial/account/IP:", plr, 0, 255, 0)
 	for i, data in pairs(info) do
-		if string.find(data[1], name, 1, true) or string.find(data[2], name, 1, true) or string.find(data[3], name, 1, true) or string.find(data[4], name, 1, true) then
+		local accMatch = data[3] and string.find(data[3], name, 1, true)
+		if string.find(data[1], name, 1, true) or string.find(data[2], name, 1, true) or accMatch or string.find(data[4], name, 1, true) then
 			outputChatBox(data[1].." #F7FF00"..data[2].." #FDC11C"..(data[3] or "guest").." #FD581C"..data[4], plr, 0, 255, 0, true)
 			found = found + 1
 			if (found > 100) then

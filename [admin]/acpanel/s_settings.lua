@@ -14,7 +14,11 @@ local aSettings = {
 serverCachedSettings = {}
 
 function sendAllSettingsToClient()
-	triggerClientEvent(player, 'onAcpClientSettingsChanged', resourceRoot, aSettings.Cache )
+	for _, playerElement in ipairs(getElementsByType("player")) do
+		if isPlayerAllowedHere(playerElement) then
+			triggerClientEvent(playerElement, "onAcpClientSettingsChanged", resourceRoot, aSettings.Cache)
+		end
+	end
 end
 
 
