@@ -12,20 +12,22 @@ divingTick = 0
 divingSpeed = nil
 local g_skydivers = {}
 
-local function renderSkyDiving()
-	--Process the local player
-	lastTick = lastTick or getTickCount()
-	local currentTick = getTickCount()
-	local tickDiff =  currentTick - lastTick
-	lastTick = currentTick
+local function renderLocalSkyDiving(currentTick, tickDiff, parachuting)
 	if tickDiff > 0 then
-		if ( getPedWeapon ( localPlayer, 11 ) == 46 ) and not getElementData(localPlayer, "parachuting") and not isPedWearingJetpack(localPlayer) and not isElementAttached(localPlayer) and not isPedDead(localPlayer) then
+		if ( getPedWeapon ( localPlayer, 11 ) == 46 ) and not parachuting and not isPedWearingJetpack(localPlayer) and not isElementAttached(localPlayer) and not isPedDead(localPlayer) then
+			local onGround = isPedOnGround(localPlayer)
+			local skydiving = getElementData(localPlayer, "skydiving")
+			if onGround and not skydiving then
+				divingTick = 0
+				return
+			end
+
 			local velX, velY, velZ = getElementVelocity ( localPlayer )
 			local x,y,z = getElementPosition(localPlayer)
-			if ( not isPedOnGround ( localPlayer ) and not getPedContactElement ( localPlayer ) and velZ ~= 0 )
+			if ( not onGround and not getPedContactElement ( localPlayer ) and velZ ~= 0 )
 			and not isElementInWater(localPlayer) and not testLineAgainstWater ( x,y,z,x,y,z + 12) then
 
-				if not getElementData(localPlayer,"skydiving") then
+				if not skydiving then
 					if not processLineOfSight ( x,y,z, x,y,z-MIN_GROUND_HEIGHT, true, true,false,true,true,false,false,false,localPlayer ) and not testLineAgainstWater ( x,y,z - MIN_GROUND_HEIGHT,x,y,z) then
 						if divingTick == 0 then
 							divingTick = currentTick
@@ -99,12 +101,12 @@ local function renderSkyDiving()
 						warning = true
 					end
 				end
-			elseif isPedOnGround ( localPlayer ) and getElementData(localPlayer,"skydiving") then
+			elseif onGround then
 				setPedNewAnimation(localPlayer,"animation_state","PARACHUTE","FALL_skyDive_DIE", t(3000), false, true, true)
 				toggleControl ( "next_weapon", true )
 				toggleControl ( "previous_weapon", true )
 				stopSkyDiving()
-			elseif (testLineAgainstWater ( x,y,z,x,y,z + 12) or isElementInWater(localPlayer)) and getElementData(localPlayer,"skydiving") then
+			elseif skydiving and (isElementInWater(localPlayer) or testLineAgainstWater ( x,y,z,x,y,z + 12)) then
 				toggleControl ( "next_weapon", true )
 				toggleControl ( "previous_weapon", true )
 				stopSkyDiving()
@@ -114,9 +116,11 @@ local function renderSkyDiving()
 			end
 		end
 	end
-	--Process remote players
+end
+
+local function renderRemoteSkyDiving()
 	for player,bool in pairs(g_skydivers) do
-		if player ~= localPlayer and getElementData ( player, "skydiving" ) and isElementStreamedIn(player) then
+		if isElementStreamedIn(player) then
 			local velX,velY,velZ = getElementVelocity ( player )
 			local rotz = 6.2831853071796 - math.atan2 ( ( velX ), ( velY ) ) % 6.2831853071796
 			local animation = getElementData ( player, "animation_state" )
@@ -170,9 +174,18 @@ local function warningText()
 end
 
 local function onRender()
-	renderParachute()
-	renderSkyDiving()
-	animateParachuteOpen()
+	local currentTick = getTickCount()
+	local tickDiff = currentTick - (lastTick or currentTick)
+	lastTick = currentTick
+	local parachuting = getElementData(localPlayer, "parachuting")
+	renderParachute(tickDiff, parachuting)
+	renderLocalSkyDiving(currentTick, tickDiff, parachuting)
+	if next(g_skydivers) then
+		renderRemoteSkyDiving()
+	end
+	if next(openingChutes) then
+		animateParachuteOpen()
+	end
 	if warning then
 		warningText()
 	end

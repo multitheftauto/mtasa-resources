@@ -36,7 +36,6 @@ function getAnimIDFromName(animName)
 end
 
 local lastAnim = {}
-local lastTick
 local removing = false
 local g_parachuters = {}
 local parachutes = {}
@@ -47,25 +46,18 @@ local function onResourceStart ( resource )
 end
 addEventHandler ( "onClientResourceStart", resourceRoot, onResourceStart )
 
-function renderParachute ( )
-	lastTick = lastTick or getTickCount()
-	local currentTick = getTickCount()
-	local tickDiff =  currentTick - lastTick
-	lastTick = currentTick
+function renderParachute(tickDiff, parachuting)
 	if tickDiff > 0 then
-		if ( getElementData ( localPlayer, "parachuting" ) ) then
+		if parachuting then
 			if ( changeVelocity ) then
 				velX, velY, velZ = getElementVelocity ( localPlayer )
 				if ( not isPedOnGround ( localPlayer ) and not getPedContactElement ( localPlayer ) and velZ ~= 0) then
 
 					_,rotY,rotZ = getElementRotation ( localPlayer )
 					rotZ = -rotZ
-					local currentfallspeed = s(fallspeed)
+					local braking = getMoveState("backwards")
+					local currentfallspeed = s(braking and slowfallspeed or fallspeed)
 					local currentmovespeed = s(movespeed)
-
-					if ( getMoveState ( "backwards" ) ) then
-						currentfallspeed = s(slowfallspeed)
-					end
 
 					-- going too fast, slow down to appropriate speed
 					if ( velZ < currentfallspeed ) then
@@ -91,7 +83,7 @@ function renderParachute ( )
 					velX = dirX * currentmovespeed
 					velY = dirY * currentmovespeed
 					if ( velZ == currentfallspeed ) then
-						if ( getMoveState ( "backwards" ) ) then
+						if braking then
 							setPedNewAnimation ( localPlayer, "animation_state", "PARACHUTE", "PARA_decel", -1, false, true, false )
 							if  getMoveState ( "left" ) then
 								rotZ = rotZ - a(turnspeed,tickDiff)
@@ -152,7 +144,7 @@ function renderParachute ( )
 	end
 	--Render remote players
 	for player,t in pairs(g_parachuters) do
-		if player ~= localPlayer and getElementData ( player, "parachuting" ) and isElementStreamedIn(player) then
+		if isElementStreamedIn(player) then
 			local velX,velY,velZ = getElementVelocity ( player )
 			local rotz = 6.2831853071796 - math.atan2 ( ( velX ), ( velY ) ) % 6.2831853071796
 			local animation = getElementData ( player, "animation_state" )
@@ -332,10 +324,10 @@ end
 addEventHandler ( "onClientElementDataChange", root, updateParachuting )
 
 function playerQuitWhenParachuting()
+	g_parachuters[source] = nil
 	if (isPlayerParachuting(source)) then
 		destroyElement(getPlayerParachute(source))
 		parachutes[source] = nil
-		g_parachuters[source] = nil
 	end
 end
 addEventHandler("onClientPlayerQuit", root, playerQuitWhenParachuting)
