@@ -68,10 +68,14 @@ local function startGamemodeMap(mapResource)
 	-- update game state
 	setElementData(resourceRoot, "gameState", GAME_STARTING)
 	-- inform all ready players that the game is about to start
+	local recipients = {}
 	for player, state in pairs(_playerStates) do
 		if state == PLAYER_READY then
-			triggerClientEvent(player, "onClientGamemodeMapStart", resourceRoot, _mapTitle, _mapAuthor, _fragLimit, _respawnTime)
+			recipients[#recipients + 1] = player
 		end
+	end
+	if #recipients > 0 then
+		triggerClientEvent(recipients, "onClientGamemodeMapStart", resourceRoot, _mapTitle, _mapAuthor, _fragLimit, _respawnTime)
 	end
 	-- schedule round to begin
 	_startTimer =  exports.missiontimer:createMissionTimer(ROUND_START_DELAY, true, "Next round begins in %s seconds", 0.5, 20, true, "default-bold", 1)
@@ -92,10 +96,14 @@ local function stopGamemodeMap(mapResource)
 	-- update game state
 	setElementData(resourceRoot, "gameState", GAME_WAITING)
 	-- inform all clients that the map was stopped
+	local recipients = {}
 	for player, state in pairs(_playerStates) do
 		if state ~= PLAYER_JOINED then
-			triggerClientEvent(player, "onClientGamemodeMapStop", resourceRoot)
+			recipients[#recipients + 1] = player
 		end
+	end
+	if #recipients > 0 then
+		triggerClientEvent(recipients, "onClientGamemodeMapStop", resourceRoot)
 	end
 end
 addEventHandler("onGamemodeMapStop", root, stopGamemodeMap)

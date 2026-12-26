@@ -244,15 +244,23 @@ addEventHandler(
     end
 )
 
+local function syncPlayerChange(key, value)
+    local players = {}
+    for player, data in pairs(aPlayers) do
+        if (data.sync == source) then
+            players[#players + 1] = player
+        end
+    end
+    if #players > 0 then
+        triggerClientEvent(players, EVENT_SYNC, source, SYNC_PLAYER, { [key] = value })
+    end
+end
+
 addEventHandler(
     "onPlayerMoneyChange",
     root,
     function(prev, new)
-        for player, data in pairs(aPlayers) do
-            if (data.sync == source) then
-                triggerClientEvent(player, EVENT_SYNC, source, SYNC_PLAYER, {["money"] = new})
-            end
-        end
+        syncPlayerChange("money", new)
     end
 )
 
@@ -260,11 +268,7 @@ addEventHandler(
     "onPlayerFrozen",
     root,
     function(state)
-        for player, data in pairs(aPlayers) do
-            if (data.sync == source) then
-                triggerClientEvent(player, EVENT_SYNC, source, SYNC_PLAYER, {["freeze"] = state})
-            end
-        end
+        syncPlayerChange("freeze", state)
     end
 )
 
@@ -272,11 +276,7 @@ addEventHandler(
     "onPlayerMute",
     root,
     function()
-        for player, data in pairs(aPlayers) do
-            if (data.sync == source) then
-                triggerClientEvent(player, EVENT_SYNC, source, SYNC_PLAYER, {["mute"] = true})
-            end
-        end
+        syncPlayerChange("mute", true)
     end
 )
 
@@ -284,10 +284,6 @@ addEventHandler(
     "onPlayerUnmute",
     root,
     function()
-        for player, data in pairs(aPlayers) do
-            if (data.sync == source) then
-                triggerClientEvent(player, EVENT_SYNC, source, SYNC_PLAYER, {["mute"] = false})
-            end
-        end
+        syncPlayerChange("mute", false)
     end
 )

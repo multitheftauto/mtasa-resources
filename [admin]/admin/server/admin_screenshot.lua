@@ -107,11 +107,7 @@ addEventHandler("onPlayerScreenShot",root,
 					end
 				end
 			else
-				for i,admin in ipairs (screenshot.admins) do
-					if isElement(admin) then
-						triggerClientEvent(admin,"aClientScreenShot",resourceRoot,status,source)
-					end
-				end
+				triggerClientEvent(screenshot.admins, "aClientScreenShot", resourceRoot, status, source)
 			end
 			screenshots[source] = nil
 		end
@@ -121,9 +117,7 @@ addEventHandler("onPlayerScreenShot",root,
 addEventHandler("onPlayerQuit",root,
 	function ()
 		if screenshots[source] then
-			for i,admin in ipairs (screenshots[source].admins) do
-				triggerClientEvent(admin,"aClientScreenShot",resourceRoot,"quit",source)
-			end
+			triggerClientEvent(screenshots[source].admins, "aClientScreenShot", resourceRoot, "quit", source)
 			screenshots[source] = nil
 		end
 	end

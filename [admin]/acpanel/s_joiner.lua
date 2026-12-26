@@ -85,13 +85,16 @@ function triggerClientEvent( triggerFor, name, theElement, ... )
 
 	triggerFor = triggerFor or root
 	if triggerFor == root then
-		-- trigger for everyone
+		local readyPlayers = {}
 		for player,data in pairs(playerData) do
 			if data.loaded then
-				_triggerClientEvent(player, name, theElement, unpack(args))
+				readyPlayers[#readyPlayers + 1] = player
 			else
 				addToQueue(player, name, theElement, args)
 			end
+		end
+		if #readyPlayers > 0 then
+			_triggerClientEvent(readyPlayers, name, theElement, unpack(args))
 		end
 	elseif playerData[triggerFor] then
 		-- trigger for single player

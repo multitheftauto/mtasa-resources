@@ -95,10 +95,14 @@ function doSaveNewMapSettings( newMapSettings, hidden )
 	end
 	if not hidden then
 		editor_gui.outputMessage ( getPlayerName(client).." updated the map settings.", root, 255, 255, 0 )
+		local recipients = {}
 		for k,v in ipairs(getElementsByType("player")) do
 			if v ~= client then
-				triggerClientEvent ( v, "syncMapSettings", root, currentMapSettings )
+				recipients[#recipients + 1] = v
 			end
+		end
+		if #recipients > 0 then
+			triggerClientEvent ( recipients, "syncMapSettings", root, currentMapSettings )
 		end
 		--start definitions from added gamemodes if necessary
 		local edfLoaded

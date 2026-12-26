@@ -246,36 +246,32 @@ addEventHandler ( "onResourceStart", resourceRoot, function()
 	end, 1500, 0 )
 end )
 
-addEventHandler ( "onPlayerMoneyChange", root, function ( prev, new )
+local function syncPlayerChange(key, value)
+	local players = {}
 	for player, sync in pairs ( aPlayers ) do
 		if ( isElement(player) and sync["sync"] == source ) then
-			triggerClientEvent ( player, "aClientSync", source, "player", { ["money"] = new } )
+			players[#players + 1] = player
 		end
 	end
+	if #players > 0 then
+		triggerClientEvent ( players, "aClientSync", source, "player", { [key] = value })
+	end
+end
+
+addEventHandler ( "onPlayerMoneyChange", root, function ( prev, new )
+	syncPlayerChange("money", new)
 end )
 
 addEventHandler ( "onPlayerMute", root, function()
-	for player, sync in pairs ( aPlayers ) do
-		if ( isElement(player) and sync["sync"] == source ) then
-			triggerClientEvent ( player, "aClientSync", source, "player", { ["mute"] = true } )
-		end
-	end
+	syncPlayerChange("mute", true)
 end )
 
 addEventHandler ( "onPlayerUnmute", root, function()
-	for player, sync in pairs ( aPlayers ) do
-		if ( isElement(player) and sync["sync"] == source ) then
-			triggerClientEvent ( player, "aClientSync", source, "player", { ["mute"] = false } )
-		end
-	end
+	syncPlayerChange("mute", false)
 end )
 
 addEventHandler ( "onPlayerFreeze", root, function ( state )
-	for player, sync in pairs ( aPlayers ) do
-		if ( isElement(player) and sync["sync"] == source ) then
-			triggerClientEvent ( player, "aClientSync", source, "player", { ["freeze"] = state } )
-		end
-	end
+	syncPlayerChange("freeze", state)
 end )
 
 addEventHandler ( "onPlayerResourceStart", root, function ( startedResource )

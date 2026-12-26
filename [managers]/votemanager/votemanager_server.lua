@@ -23,6 +23,14 @@ function getPlayerUserNameSafe(client)
     return getPlayerUserName(client) or getPlayerName(client)
 end
 
+local function getPollPlayers()
+	local players = {}
+	for player in pairs(activePoll.allowedPlayers) do
+		players[#players + 1] = player
+	end
+	return players
+end
+
 function startPoll(pollData)
 	--if there's a poll already
 	if activePoll then
@@ -125,9 +133,7 @@ function startPoll(pollData)
 	end
 
 	--send the poll data (players are its keys, not values)
-	for player in pairs(activePoll.allowedPlayers) do
-		sendPoll(player)
-	end
+	sendPoll(getPollPlayers())
 
 	--prepare to end the poll
 	pollTimer = setTimer(endPoll, activePoll.timeout * 1000, 1)
@@ -147,9 +153,7 @@ function stopPoll()
 	end
 
 	--send the signal to all viewers
-	for player in pairs(activePoll.allowedPlayers) do
-		triggerClientEvent(player, "doStopPoll", root)
-	end
+	triggerClientEvent(getPollPlayers(), "doStopPoll", root)
 
 	--unload the poll
 	activePoll = nil
@@ -206,9 +210,7 @@ function endPoll(chosenOption)
 	end
 
 	--stop client polls
-	for player in pairs(activePoll.allowedPlayers) do
-		triggerClientEvent(player, "doStopPoll", root)
-	end
+	triggerClientEvent(getPollPlayers(), "doStopPoll", root)
 
 	--if any option was elected, finish
 	if chosenOption then

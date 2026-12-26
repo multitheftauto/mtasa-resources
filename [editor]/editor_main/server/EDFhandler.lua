@@ -31,17 +31,25 @@ addEventHandler ( "onResourceStart", resourceRoot,
 	end
 )
 
+local function getPlayersWithGUI()
+	local players = {}
+	for _, player in ipairs(getElementsByType("player")) do
+		if clientGUILoaded[player] then
+			players[#players + 1] = player
+		end
+	end
+	return players
+end
+
 function registerEDF( resource )
 	--ignore edf
 	if resource == edf.res then
 		return
 	end
 	loadedEDF[resource] = edf.edfGetDefinition(resource)
-	for i, player in ipairs(getElementsByType"player") do
-		if clientGUILoaded[player] then
-			local isMapLoading = isEditorOpeningResource()
-			triggerClientEvent ( player, "doLoadEDF", root, loadedEDF[resource], getResourceName ( resource ), isMapLoading )
-		end
+	local players = getPlayersWithGUI()
+	if #players > 0 then
+		triggerClientEvent ( players, "doLoadEDF", root, loadedEDF[resource], getResourceName ( resource ), isEditorOpeningResource() )
 	end
 end
 addEventHandler ( "onEDFLoad", root, registerEDF)
@@ -50,11 +58,9 @@ addEventHandler ( "onEDFUnload", root,
 	function ( resource )
 		if not loadedEDF[resource] then return end -- Only unload if the EDF has been loaded
 		loadedEDF[resource] = nil
-		for i, player in ipairs(getElementsByType"player") do
-			if clientGUILoaded[player] then
-				local isMapLoading = isEditorOpeningResource()
-				triggerClientEvent ( player, "doUnloadEDF", root, getResourceName ( resource ), isMapLoading )
-			end
+		local players = getPlayersWithGUI()
+		if #players > 0 then
+			triggerClientEvent ( players, "doUnloadEDF", root, getResourceName ( resource ), isEditorOpeningResource() )
 		end
 	end
 )

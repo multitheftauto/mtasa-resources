@@ -74,13 +74,17 @@ function triggerClientEvent( triggerFor, name, theElement, ... )
 	end
 
 	if triggerFor == root then
+		local readyPlayers = {}
 		local players = getElementsByType( "player" )
 		for k, player in ipairs( players ) do
 			if CLIENT_SCRIPT_LOADED[player] then
-				_triggerClientEvent( player, name, theElement, unpack( params ) )
+				readyPlayers[#readyPlayers + 1] = player
 			else
 				setTimer( triggerClientEvent, 1000, 1, player, name, theElement, unpack( params ) )
 			end
+		end
+		if #readyPlayers > 0 then
+			_triggerClientEvent(readyPlayers, name, theElement, unpack(params))
 		end
 	else
 		if isElement( triggerFor ) and getPlayerName( triggerFor ) then -- Make sure triggerFor is valid player so it doesn't create an infinite loop

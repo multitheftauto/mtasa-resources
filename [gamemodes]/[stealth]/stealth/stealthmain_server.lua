@@ -210,8 +210,8 @@ addEventHandler( "onGamemodeMapStart", root, teamstealthmapstart )
 function teamstealthmapstop(startedMap)
 	local alltheplayers = getElementsByType("player")
 	playingaround = 0
+	triggerClientEvent(alltheplayers, "onClientGamemodeMapStop", root)
 	for index, thisplayer in ipairs(alltheplayers) do
-		triggerClientEvent(thisplayer,"onClientGamemodeMapStop",root)
 		setElementData ( thisplayer, "waitingtospawn", "nope" )
 		local isplayercloaked =  getElementData ( thisplayer, "stealthmode" )
 		if isplayercloaked == "on" then

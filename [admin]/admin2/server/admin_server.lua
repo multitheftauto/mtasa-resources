@@ -119,40 +119,23 @@ function checkAutomaticScripts()
     end
 end
 
-function aHandleIP2CUpdate()
-    local playersToUpdate = false
-    local playersTable = getElementsByType("player")
-
-    for playerID = 1, #playersTable do
-        local playerElement = playersTable[playerID]
-
-        if not playersToUpdate then
-            playersToUpdate = {}
+local function getPlayersWithPermission(permission)
+    local players = {}
+    for _, player in ipairs(getElementsByType("player")) do
+        if hasObjectPermissionTo(player, permission, false) then
+            players[#players + 1] = player
         end
-
-        updatePlayerCountry(playerElement)
-        playersToUpdate[#playersToUpdate + 1] = playerElement
     end
+    return players
+end
 
-    if not playersToUpdate then
-        return
-    end
-
-    for playerID = 1, #playersTable do
-        local playerElement = playersTable[playerID]
-        local hasAdminPermission = hasObjectPermissionTo(playerElement, "general.adminpanel", false)
-
-        if hasAdminPermission then
-
-            for playerToUpdateID = 1, #playersToUpdate do
-                local playerToUpdate = playersToUpdate[playerToUpdateID]
-
-                triggerClientEvent(playerElement, "aClientPlayerJoin", playerToUpdate,
-                    false, false, false, false,
-                    aPlayers[playerToUpdate].country,
-                    aPlayers[playerToUpdate].countryname
-                )
-            end
+function aHandleIP2CUpdate()
+    local admins = getPlayersWithPermission("general.adminpanel")
+    for _, player in ipairs(getElementsByType("player")) do
+        updatePlayerCountry(player)
+        if #admins > 0 then
+            triggerClientEvent(admins, "aClientPlayerJoin", player,
+                false, false, false, false, aPlayers[player].country, aPlayers[player].countryname)
         end
     end
 end
@@ -179,10 +162,9 @@ addEventHandler(
     function(resource)
         if (resource ~= getThisResource()) then
             local resourceName = getResourceName(resource)
-            for id, player in ipairs(getElementsByType("player")) do
-                if (hasObjectPermissionTo(player, "general.tab_resources", false)) then
-                    triggerClientEvent(player, "aClientResourceStart", root, resourceName)
-                end
+            local players = getPlayersWithPermission("general.tab_resources")
+            if #players > 0 then
+                triggerClientEvent(players, "aClientResourceStart", root, resourceName)
             end
             if resourceName == "ip2c" then
                 aHandleIP2CUpdate()
@@ -207,10 +189,9 @@ addEventHandler(
     function(resource)
         if (resource ~= getThisResource()) then
             local resourceName = getResourceName(resource)
-            for id, player in ipairs(getElementsByType("player")) do
-                if (hasObjectPermissionTo(player, "general.tab_resources", false)) then
-                    triggerClientEvent(player, "aClientResourceStop", root, resourceName)
-                end
+            local players = getPlayersWithPermission("general.tab_resources")
+            if #players > 0 then
+                triggerClientEvent(players, "aClientResourceStop", root, resourceName)
             end
             if resourceName == "ip2c" then
                 aHandleIP2CUpdate()
@@ -227,20 +208,19 @@ addEventHandler(
     root,
     function()
         aPlayerInitialize(source)
-        for id, player in ipairs(getElementsByType("player")) do
-            if (hasObjectPermissionTo(player, "general.adminpanel", false)) then
-                triggerClientEvent(
-                    player,
-                    "aClientPlayerJoin",
-                    source,
-                    getPlayerIP(source),
-                    getPlayerUserName(source),
-                    getPlayerSerial(source),
-                    false,
-                    aPlayers[source]["country"],
-                    aPlayers[source]["countryname"]
-                )
-            end
+        local players = getPlayersWithPermission("general.adminpanel")
+        if #players > 0 then
+            triggerClientEvent(
+                players,
+                "aClientPlayerJoin",
+                source,
+                getPlayerIP(source),
+                getPlayerUserName(source),
+                getPlayerSerial(source),
+                false,
+                aPlayers[source]["country"],
+                aPlayers[source]["countryname"]
+            )
         end
         setPedGravity(source, getGravity())
     end
@@ -563,10 +543,14 @@ addEventHandler(
             return
         end
 
+        local players = {}
         for _, player in ipairs(getElementsByType("player")) do
             if aPlayers[player] and aPlayers[player]["chat"] then
-                triggerClientEvent(player, "aClientAdminChat", sender, chat)
+                players[#players + 1] = player
             end
+        end
+        if #players > 0 then
+            triggerClientEvent(players, "aClientAdminChat", sender, chat)
         end
     end
 )

@@ -349,12 +349,16 @@ function setVehicleSaved ( vehicle, saved )
     local occupants = getVehicleOccupants ( vehicle )
     local seats = getVehicleMaxPassengers ( vehicle )
 
+    local recipients = {}
     for seat=0,seats do
         local player = occupants[seat]
 
         if isValidPlayer ( player ) then
-            triggerClientEvent ( player, "updateVehicleText", vehicle )
+            recipients[#recipients + 1] = player
         end
+    end
+    if #recipients > 0 then
+        triggerClientEvent ( recipients, "updateVehicleText", vehicle )
     end
 
     return true

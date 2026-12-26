@@ -215,9 +215,7 @@ function onSettingChange(key,_,new)
 	end
 
 	local settings = updateSettings()
-	for index,player in ipairs(getElementsByType("player")) do
-		clientCall(player, 'freeroamSettings', settings)
-	end
+	clientCall(getElementsByType("player"), 'freeroamSettings', settings)
 end
 addEventHandler("onSettingChange", root, onSettingChange)
 

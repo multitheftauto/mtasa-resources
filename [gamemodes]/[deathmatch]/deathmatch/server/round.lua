@@ -15,13 +15,17 @@ function beginRound()
 	setElementData(resourceRoot, "gameState", GAME_IN_PROGRESS)
 	-- spawn players
 	local players = getElementsByType("player")
+	local recipients = {}
 	for i = 1, #players do
 		setElementData(players[i], "Score", 0)
 		setElementData(players[i], "Rank", "-")
 		if _playerStates[players[i]] == PLAYER_READY then
             spawnGamemodePlayer(players[i])
-            triggerClientEvent(players[i], "onClientGamemodeRoundStart", resourceRoot)
+            recipients[#recipients + 1] = players[i]
 		end
+	end
+	if #recipients > 0 then
+		triggerClientEvent(recipients, "onClientGamemodeRoundStart", resourceRoot)
 	end
 end
 
@@ -60,14 +64,17 @@ function endRound(winner, draw, aborted)
 	setElementData(resourceRoot, "gameState", GAME_FINISHED)
 	-- make all other players focus on the winner and begin to fade out camera
 	local players = getElementsByType("player")
+    local recipients = {}
     for i = 1, #players do
 		if _playerStates[players[i]] ~= PLAYER_JOINED then
             -- update player state
             _playerStates[players[i]] = PLAYER_READY
-			-- inform client round is over
-			triggerClientEvent(players[i], "onClientGamemodeRoundEnd", resourceRoot, winner, draw, aborted)
+            recipients[#recipients + 1] = players[i]
         end
 	end
+    if #recipients > 0 then
+        triggerClientEvent(recipients, "onClientGamemodeRoundEnd", resourceRoot, winner, draw, aborted)
+    end
 	-- don't cycle the map if the round was aborted (map resource was stopped)
 	if aborted then
 		return

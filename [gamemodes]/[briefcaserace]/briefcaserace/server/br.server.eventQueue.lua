@@ -49,7 +49,15 @@ function scheduleClientEvent(player, eventName, attachToElement, ...)
 end
 
 function scheduleClientEventForPlayers(players, eventName, attachToElement, ...)
-	for i,v in ipairs(players) do
-		scheduleClientEvent(v, eventName, attachToElement, unpack({...}))
+	local readyPlayers = {}
+	for _, player in ipairs(players) do
+		if clientStatuses[player] then
+			readyPlayers[#readyPlayers + 1] = player
+		else
+			scheduleClientEvent(player, eventName, attachToElement, ...)
+		end
+	end
+	if #readyPlayers > 0 then
+		triggerClientEvent(readyPlayers, eventName, attachToElement, ...)
 	end
 end
