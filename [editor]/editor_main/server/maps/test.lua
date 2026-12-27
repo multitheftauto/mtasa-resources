@@ -2,14 +2,14 @@ local definitionState = EditorState.definitions
 local mapState = EditorState.map
 
 local g_restoreEDF
-local g_default_spawnmaponstart,g_default_spawnmapondeath,g_default_welcometextonstart
+local freeroamSettings = {"spawnmaponstart", "spawnmapondeath", "welcometextonstart"}
 
 local stopTestRequested = false
-local testSettingsSaved = false
+local savedSettings
 local testGamemode
 local freeroamRes = getResourceFromName "freeroam"
 
-local beginTest, stopTest, finishTestShutdown, restoreSettings
+local beginTest, stopTest, finishTestShutdown
 
 local function failTest(reason)
 	triggerClientEvent(root, "saveloadtest_return", resourceRoot, "test", false, false, reason)
@@ -20,25 +20,25 @@ local function failTest(reason)
 	return false
 end
 
+local function rejectTest(reason)
+	triggerClientEvent(client, "saveloadtest_return", client, "test", false, false, reason)
+	triggerClientEvent(client, "resumeGUI", resourceRoot)
+	return false
+end
+
 addEventHandler ( "testResource", root,
 function (gamemodeName)
 	if ( client and not isPlayerAllowedToDoEditorAction(client, "test") ) then
-		triggerClientEvent(client, "saveloadtest_return", client, "test", false, false, "You don't have permissions to enable test mode!")
-		triggerClientEvent(client, "resumeGUI", resourceRoot)
-		return false
+		return rejectTest("You don't have permissions to enable test mode!")
 	end
 	if mapState.testPhase then
 		return false
 	end
 	if isEditorSaving() or isEditorOpeningResource() then
-		triggerClientEvent(client, "saveloadtest_return", client, "test", false, false, "Cannot begin test while a save or load is in progress")
-		triggerClientEvent(client, "resumeGUI", resourceRoot)
-		return false
+		return rejectTest("Cannot begin test while a save or load is in progress")
 	end
 	if not freeroamRes then
-		triggerClientEvent(client, "saveloadtest_return", client, "test", false, false, "'freeroam' not found. Test could not be started.")
-		triggerClientEvent(client, "resumeGUI", resourceRoot)
-		return false
+		return rejectTest("'freeroam' not found. Test could not be started.")
 	end
 	g_restoreEDF = nil
 	stopTestRequested = false
@@ -59,10 +59,10 @@ function beginTest(gamemodeName)
 		return failTest("Dummy 'editor_test' resource may be corrupted!")
 	end
 	mapState.testPhase = "starting"
-	g_default_spawnmaponstart = get"freeroam.spawnmaponstart"
-	g_default_spawnmapondeath = get"freeroam.spawnmapondeath"
-	g_default_welcometextonstart = get"freeroam.welcometextonstart"
-	testSettingsSaved = true
+	savedSettings = {}
+	for _, name in ipairs(freeroamSettings) do
+		savedSettings[name] = get("freeroam." .. name)
+	end
 	setupMapSettings()
 	disablePickups(false)
 
@@ -143,9 +143,11 @@ function stopTest()
 	if testRes and getResourceState(testRes) == "running" then
 		stopResource(testRes)
 	end
-	if testSettingsSaved then
-		restoreSettings()
-		testSettingsSaved = false
+	if savedSettings then
+		for _, name in ipairs(freeroamSettings) do
+			set("*freeroam." .. name, savedSettings[name])
+		end
+		savedSettings = nil
 	end
 	disablePickups(true)
 
@@ -172,12 +174,6 @@ function finishTestShutdown()
 	setElementData(resourceRoot, "g_in_test", nil)
 	triggerClientEvent(root, "resumeGUI", root)
 	triggerEvent("editor.fullTestEnded", root)
-end
-
-function restoreSettings()
-	set("*freeroam.spawnmaponstart", g_default_spawnmaponstart)
-	set("*freeroam.spawnmapondeath", g_default_spawnmapondeath)
-	set("*freeroam.welcometextonstart", g_default_welcometextonstart)
 end
 
 addEvent("onPollStart")

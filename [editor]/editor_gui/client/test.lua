@@ -1,205 +1,171 @@
 local mapState = GUIState.map
-local mapsettings = mapState.controls
-local screenX, screenY = GUIState.screenX, GUIState.screenY
+local window, list
+local lastGamemode, lastGridGamemode
+local mode, pending
+local restoreColPatch
 
-local editorRes = getResourceFromName("editor_main")
-local testDialog = {}
-local hideDialog
-local g_suspended
-local inBasicTest = false
-local lastTestGamemode
-local lastGridListGamemode
-local g_colPatchSetting
-local testPending = false
-
-local function setTestControl(handler)
-	unbindControl("toggle_test", "down", quickTest)
-	unbindControl("toggle_test", "down", stopTest)
-	if handler then
-		bindControl("toggle_test", "down", handler)
-	end
+local function setColPatchForTest(active)
+	if active then restoreColPatch = sx_getOptionData("enableColPatch") end
+	if restoreColPatch then editor_main.toggleColPatch(not active) end
+	if not active then restoreColPatch = nil end
 end
 
-function createTestDialog()
-	testDialog.window = guiCreateWindow ( screenX/2 - 110, screenY/2 - 145, 220, 290, "TEST", false )
-	testDialog.gamemodesList = guiCreateGridList ( 0.02, 0.08, 0.98, 0.75, true, testDialog.window )
-	testDialog.basic = guiCreateButton ( 0.02, 0.84, 0.30, 0.12, "Basic Test", true, testDialog.window )
-	testDialog.test = guiCreateButton ( 0.35, 0.84, 0.29, 0.12, "Full Test", true, testDialog.window )
-	testDialog.cancel = guiCreateButton ( 0.65, 0.84, 0.30, 0.12, "Cancel", true, testDialog.window )
-	guiGridListAddColumn ( testDialog.gamemodesList, "Gamemodes", 0.8 )
-	--
-	guiSetVisible ( testDialog.window, false )
-	addEventHandler ( "onClientGUIClick", testDialog.cancel, testHideDialog, false )
-	addEventHandler ( "onClientGUIClick", testDialog.test, testStart, false )
-	addEventHandler ( "onClientGUIClick", testDialog.basic, basicTest, false )
-	--
-	if getElementData ( localPlayer, "waitingToStart" ) then
-		setTestControl(stopTest)
-		addCommandHandler ( "stoptest", stopTest )
+local function preventDamage()
+	cancelEvent()
+end
+
+local function setBasicTest(active)
+	if active then
+		addEventHandler("onClientPlayerDamage", localPlayer, preventDamage)
 	else
-		setTestControl(quickTest)
+		removeEventHandler("onClientPlayerDamage", localPlayer, preventDamage)
 	end
-	bindControl ( "toggle_basictest", "down", basicTest )
-end
-
-function quickTest()
-	if GUIState.tutorial.flags.blockQuickTest or g_suspended or testPending then return end
-	testPending = true
-	-- get the last gamemode that was added to the map
-	local rowCount = guiGridListGetRowCount(mapsettings.addedGamemodes)
-	local currentLastGamemode = false
-	if rowCount > 0 then
-		currentLastGamemode = guiGridListGetItemText(mapsettings.addedGamemodes, rowCount - 1, 1)
-		if currentLastGamemode == "<None>" then
-			currentLastGamemode = false
+	for _, control in ipairs({"fire", "enter_exit", "enter_passenger"}) do
+		toggleControl(control, not active)
+	end
+	for _, object in ipairs(getElementsByType("object")) do
+		if not active or getElementData(object, "collisions") == "false" then
+			setElementCollisionsEnabled(object, not active)
 		end
 	end
-	if lastGridListGamemode ~= currentLastGamemode then
-		lastTestGamemode = currentLastGamemode
-		lastGridListGamemode = currentLastGamemode
-	end
-	if lastTestGamemode == "<None>" then lastTestGamemode = false end
-	editor_main.dropElement()
-	triggerServerEvent ( "testResource",localPlayer, lastTestGamemode )
-	setTestControl(nil)
-	if GUIState.tutorial.flags.test then tutorialNext() end
+	setColPatchForTest(active)
 end
 
-function testShowDialog()
-	if g_suspended or testPending then return end
-	setGUIShowing(false)
-	guiSetInputEnabled ( true )
-	setWorldClickEnabled ( false )
-
-	--[[  This is for disabling gamemode testing
-	local yes,no = guiShowMessageBox ( "Are you sure you want to begin a Test?", "question", "Test?", true, "Yes", "No" )
-	addEventHandler ( "onClientGUIClick", yes, confirmTest, false )
-	addEventHandler ( "onClientGUIClick", no, testHideDialog, false )
-	]]
-	guiSetVisible ( testDialog.window, true )
-	guiGridListClear ( testDialog.gamemodesList )
-	local set = 0
-	local row = guiGridListAddRow ( testDialog.gamemodesList )
-	guiGridListSetItemText ( testDialog.gamemodesList, row, 1, "<None>", false, false )
-	for key,gamemodeName in ipairs(mapState.settings.addedGamemodes) do
-		local row2 = guiGridListAddRow ( testDialog.gamemodesList )
-		guiGridListSetItemText ( testDialog.gamemodesList, row2, 1, gamemodeName, false, false )
-		if gamemodeName == lastTestGamemode then
-			set = row2
-		end
-	end
-	guiGridListSetSelectedItem(testDialog.gamemodesList,set,1)
-	setTestControl(nil)
-	return true
-end
-
-function confirmTest()
-	if g_suspended or testPending then return end
-	testPending = true
-	setTestControl(nil)
-	triggerServerEvent ( "testResource",localPlayer, false )
-end
-
-function suspendGUI()
-	testPending = false
-	if g_suspended then
-		setTestControl(stopTest)
-		return
-	end
-	g_suspended = true
-	guiSetVisible ( testDialog.window, false )
-	guiSetInputEnabled ( false )
-	freezeTime ( false )
+local function suspendEditor()
+	guiSetVisible(window, false)
+	guiSetInputEnabled(false)
+	freezeTime(false)
 	editor_main.showCursor(false)
-	engineSetAsynchronousLoading ( true, false )
-	editor_main.suspend ()
-	-- Bind stopTest in the suspended controls.
-	setTestControl(stopTest)
-	addCommandHandler ( "stoptest", stopTest )
-	if (not inBasicTest) then return end
-	inBasicTest = false
-	removeEventHandler("onClientPlayerDamage", localPlayer, noDamageInBasicTest)
-	toggleControl("fire", true)
-	toggleControl("enter_exit", true)
-	toggleControl("enter_passenger", true)
+	engineSetAsynchronousLoading(true, false)
+	editor_main.suspend()
 end
-addEvent("suspendGUI", true)
-addEventHandler("suspendGUI", root, suspendGUI)
 
-function resumeGUI ()
-	testPending = false
+local function resumeEditor()
+	pending = false
 	removeCommandHandler("stoptest", stopTest)
-	if getElementData ( localPlayer, "waitingToStart" ) then
-		setElementData ( localPlayer, "waitingToStart", nil, false )
-		g_suspended = false
+	local previous = mode
+	mode = nil
+	if getElementData(localPlayer, "waitingToStart") then
+		setElementData(localPlayer, "waitingToStart", nil, false)
 		editor_main.startEditor()
 		setGUIShowing(true)
-		setTestControl(quickTest)
 		return
 	end
-	freezeTime ( true, mapState.settings.timeHour, mapState.settings.timeMinute )
-	setWeather ( mapState.settings.weather )
-	setElementDimension ( localPlayer, editor_main.getWorkingDimension() )
-	setElementAlpha ( localPlayer, 0 )
-	fadeCamera ( true )
-	if not g_suspended then
-		setTestControl(quickTest)
-		return
-	end
-	setGUIShowing(true)
-	guiSetInputEnabled ( false )
-	setWorldClickEnabled ( true )
-	engineSetAsynchronousLoading ( false, true )
-	editor_main.resume (true)
-	-- Restore the regular shortcut after the test ends.
-	setTestControl(quickTest)
-	g_suspended = false
-	setCloudsEnabled(false)
+	if previous == "basic" then setBasicTest(false) end
+	local settings = mapState.settings
+	freezeTime(true, settings.timeHour, settings.timeMinute)
+	setWeather(settings.weather)
+	setElementDimension(localPlayer, editor_main.getWorkingDimension())
+	setElementAlpha(localPlayer, 0)
+	fadeCamera(true)
+	if not previous then return end
+	setWorldClickEnabled(true)
+	engineSetAsynchronousLoading(false, true)
+	editor_main.resume(true)
+	if previous == "full" then setCloudsEnabled(false) end
 end
 addEvent("resumeGUI", true)
-addEventHandler("resumeGUI", root, resumeGUI)
+addEventHandler("resumeGUI", root, resumeEditor)
 
 function stopTest()
-	if testPending or not (g_suspended or getElementData(localPlayer, "waitingToStart")) then return end
-	testPending = true
-	setTestControl(nil)
+	if pending or mode ~= "full" then return end
+	pending = true
 	if GUIState.tutorial.flags.test then tutorialNext() end
 	triggerServerEvent("stopTest", localPlayer)
 end
 
-function testHideDialog()
-	if g_suspended or testPending then return end
-	setGUIShowing(true)
-	guiSetInputEnabled ( false )
-	setWorldClickEnabled ( true )
-	guiSetVisible ( testDialog.window, false )
-	setTestControl(quickTest)
-end
-
--- Testing temporarily changes the active patch, never the saved preference.
-function disableColPatchInTesting()
-	g_colPatchSetting = sx_getOptionData("enableColPatch")
-	if g_colPatchSetting then editor_main.toggleColPatch(false) end
-end
-
-function enableColPatchAfterTesting()
-	if g_colPatchSetting then editor_main.toggleColPatch(true) end
-	g_colPatchSetting = nil
-end
-
-function testStart()
-	if g_suspended or testPending then return end
-	local row = guiGridListGetSelectedItem (  testDialog.gamemodesList )
-	if row ~= -1 then
-		local text = guiGridListGetItemText ( testDialog.gamemodesList,row,1)
-		lastTestGamemode = text
-		if text == "<None>" then text = false end
-		testPending = true
-		setTestControl(nil)
-		editor_main.dropElement()
-		triggerServerEvent ( "testResource",localPlayer, text )
-		if GUIState.tutorial.flags.test then tutorialNext() end
+addEvent("suspendGUI", true)
+addEventHandler("suspendGUI", root, function()
+	pending = false
+	if mode == "full" then return end
+	if mode == "basic" then
+		setBasicTest(false)
+	else
+		suspendEditor()
 	end
+	mode = "full"
+	bindControl("toggle_test", "down", stopTest)
+	addCommandHandler("stoptest", stopTest)
+end)
+
+local function basicTest()
+	if pending or mode == "full" then return end
+	if mode == "basic" then return resumeEditor() end
+	editor_main.dropElement()
+	suspendEditor()
+	mode = "basic"
+	setCameraTarget(localPlayer)
+	setBasicTest(true)
+	outputChatBox("Press " .. GUIState.controls.toggle_basictest .. " to leave basic test", 0, 255, 0)
+	bindControl("toggle_basictest", "down", basicTest)
+end
+
+local function startFullTest(gamemode)
+	if mode or pending then return end
+	pending = true
+	lastGamemode = gamemode ~= "<None>" and gamemode or false
+	editor_main.dropElement()
+	triggerServerEvent("testResource", localPlayer, lastGamemode)
+	if GUIState.tutorial.flags.test then tutorialNext() end
+end
+
+local function quickTest()
+	if mode == "full" then return stopTest() end
+	if pending or mode or GUIState.tutorial.flags.blockQuickTest or guiGetVisible(window) then return end
+	local grid = mapState.controls.addedGamemodes
+	local count = guiGridListGetRowCount(grid)
+	local gamemode = count > 0 and guiGridListGetItemText(grid, count - 1, 1)
+	if gamemode ~= lastGridGamemode then
+		lastGamemode, lastGridGamemode = gamemode, gamemode
+	end
+	startFullTest(lastGamemode)
+end
+
+local function showDialog(visible)
+	setGUIShowing(not visible)
+	guiSetInputEnabled(visible)
+	setWorldClickEnabled(not visible)
+	guiSetVisible(window, visible)
+end
+
+function testShowDialog()
+	if mode or pending then return end
+	showDialog(true)
+	guiGridListClear(list)
+	local selected = guiGridListAddRow(list)
+	guiGridListSetItemText(list, selected, 1, "<None>", false, false)
+	for _, name in ipairs(mapState.settings.addedGamemodes) do
+		local row = guiGridListAddRow(list)
+		guiGridListSetItemText(list, row, 1, name, false, false)
+		if name == lastGamemode then selected = row end
+	end
+	guiGridListSetSelectedItem(list, selected, 1)
+	return true
+end
+
+function createTestDialog()
+	window = guiCreateWindow(GUIState.screenX / 2 - 110, GUIState.screenY / 2 - 145, 220, 290, "TEST", false)
+	list = guiCreateGridList(0.02, 0.08, 0.98, 0.75, true, window)
+	guiGridListAddColumn(list, "Gamemodes", 0.8)
+	guiSetVisible(window, false)
+	local function button(x, width, label, handler)
+		local control = guiCreateButton(x, 0.84, width, 0.12, label, true, window)
+		addEventHandler("onClientGUIClick", control, handler, false)
+	end
+	button(0.02, 0.30, "Basic Test", basicTest)
+	button(0.35, 0.29, "Full Test", function()
+		local row = guiGridListGetSelectedItem(list)
+		if row ~= -1 then startFullTest(guiGridListGetItemText(list, row, 1)) end
+	end)
+	button(0.65, 0.30, "Cancel", function()
+		if not mode and not pending then showDialog(false) end
+	end)
+	if getElementData(localPlayer, "waitingToStart") then
+		mode = "full"
+		addCommandHandler("stoptest", stopTest)
+	end
+	bindControl("toggle_test", "down", quickTest)
+	bindControl("toggle_basictest", "down", basicTest)
 end
 
 local function freeroamStarting(resource)
@@ -217,93 +183,20 @@ local function freeroamStarting(resource)
 	local workingInterior = editor_main.getWorkingInterior()
 	setElementInterior(localPlayer,workingInterior)
 	setCameraInterior(workingInterior)
-	disableColPatchInTesting()
+	setColPatchForTest(true)
 end
 addEventHandler("onClientResourceStart", root, freeroamStarting)
 
-function freeroamStopping(resource)
-	if resource ~= getResourceFromName("freeroam") then return end
+addEventHandler("onClientResourceStop", root, function(resource)
+	if resource == getResourceFromName("freeroam") then setColPatchForTest(false) end
+end)
 
-	enableColPatchAfterTesting()
-end
-addEventHandler("onClientResourceStop", root, freeroamStopping)
-
-function basicTest()
-	if g_suspended or testPending then return end
-
-	if (inBasicTest) then
-		freezeTime(true, mapState.settings.timeHour, mapState.settings.timeMinute)
-		setWeather(mapState.settings.weather)
-		setElementDimension(localPlayer, editor_main.getWorkingDimension())
-		setElementAlpha(localPlayer, 0)
-		fadeCamera(true)
-		setGUIShowing(true)
-		guiSetInputEnabled(false)
-		setWorldClickEnabled(true)
-		engineSetAsynchronousLoading ( false, true )
-		editor_main.resume(true)
-		inBasicTest = false
-		removeEventHandler("onClientPlayerDamage", localPlayer, noDamageInBasicTest)
-		toggleControl("fire", true)
-		toggleControl("enter_exit", true)
-		toggleControl("enter_passenger", true)
-
-		-- Force object collisions (since they must be enabled when editing)
-		for i, obj in pairs(getElementsByType("object")) do
-			setElementCollisionsEnabled(obj, true)
-		end
-
-		enableColPatchAfterTesting()
-	else
-		editor_main.dropElement()
-		guiSetVisible(testDialog.window, false)
-		guiSetInputEnabled(false)
-		freezeTime(false)
-		editor_main.showCursor(false)
-		engineSetAsynchronousLoading ( true, false )
-		editor_main.suspend ()
-		setCameraTarget(localPlayer)
-		toggleControl("fire", false)
-		toggleControl("enter_exit", false)
-		toggleControl("enter_passenger", false)
-		inBasicTest = true
-		addEventHandler("onClientPlayerDamage", localPlayer, noDamageInBasicTest)
-		outputChatBox("Press F6 to leave basic test", 0, 255, 0)
-		bindControl ( "toggle_basictest", "down", basicTest )
-
-		-- Make any collisionless objects collisionless for basic test
-		for i, obj in pairs(getElementsByType("object")) do
-			local objectCollision = getElementData(obj, "collisions")
-			if (objectCollision and objectCollision == "false") then
-				setElementCollisionsEnabled(obj, false)
-			end
-		end
-
-		disableColPatchInTesting()
-	end
-end
-
-function noDamageInBasicTest()
-	cancelEvent()
-end
-
-addEventHandler ( "saveloadtest_return", root,
-	function ( command )
-		if command == "new" or command == "open" then
-			lastTestGamemode = nil
-		end
-	end
-)
+addEventHandler("saveloadtest_return", root, function(command)
+	if command == "new" or command == "open" then lastGamemode = nil end
+end)
 
 function isTesting()
 	local editor = getResourceFromName("editor_main")
-    if not editor or getResourceState(editor) ~= "running" then
-        return false
-    end
-	-- Full test?
-    if getElementData(getResourceRootElement(editor), "g_in_test") then
-        return true
-    end
-	-- Basic test?
-	return inBasicTest
+	if not editor or getResourceState(editor) ~= "running" then return false end
+	return mode == "basic" or not not getElementData(getResourceRootElement(editor), "g_in_test")
 end
