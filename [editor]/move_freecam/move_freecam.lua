@@ -50,7 +50,7 @@ local function getCoordsWithBoundingBox(origX, origY, origZ)
 	if (not collisionless) then
 		local newX, newY, newZ = origX, origY, origZ
 		if (ignoreElementWalls) then
-			local surfaceFound, surfaceX, surfaceY, surfaceZ, element = processLineOfSight(origX, origY, origZ + SURFACE_ERROR_CORRECTION_OFFSET, origX, origY, origZ + minZ, true, true, true, true, true, true, false, true, selectedElement)
+			local surfaceFound, surfaceX, surfaceY, surfaceZ, element = processLineOfSight(origX, origY, origZ + SURFACE_ERROR_CORRECTION_OFFSET, origX, origY, origZ + (minZ or 0), true, true, true, true, true, true, false, true, selectedElement)
 			if (surfaceFound) then
 				newZ = surfaceZ + centerToBaseDistance
 			end
@@ -110,72 +110,72 @@ local function zoomWithMouseWheel(key, keyState)
 end
 
 local function onClientRender_freecam()
-	if (selectedElement and isElement(selectedElement)) then
+	if not selectedElement or not isElement(selectedElement) then
+		selectedElement = nil
+		return
+	end
 
-	    camX, camY, camZ, targetX, targetY, targetZ = getCameraMatrix()
+	camX, camY, camZ, targetX, targetY, targetZ = getCameraMatrix()
 
-		-- alter the vector length to fit the maximum distance
-		local distance = getDistanceBetweenPoints3D ( camX, camY, camZ, targetX, targetY, targetZ )
-		targetX = camX + ((targetX - camX)/distance) * maxMoveDistance
-		targetY = camY + ((targetY - camY)/distance) * maxMoveDistance
-		targetZ = camZ + ((targetZ - camZ)/distance) * maxMoveDistance
+	-- alter the vector length to fit the maximum distance
+	local distance = getDistanceBetweenPoints3D ( camX, camY, camZ, targetX, targetY, targetZ )
+	targetX = camX + ((targetX - camX)/distance) * maxMoveDistance
+	targetY = camY + ((targetY - camY)/distance) * maxMoveDistance
+	targetZ = camZ + ((targetZ - camZ)/distance) * maxMoveDistance
 
-		-- process line, checking for water and surfaces
-		local surfaceFound, surfaceX, surfaceY, surfaceZ, element = processLineOfSight(camX, camY, camZ, targetX, targetY, targetZ, true, true, true, true, true, true, false, true, selectedElement)
-		local waterFound, waterX, waterY, waterZ = testLineAgainstWater(camX, camY, camZ, targetX, targetY, targetZ)
+	-- process line, checking for water and surfaces
+	local surfaceFound, surfaceX, surfaceY, surfaceZ, element = processLineOfSight(camX, camY, camZ, targetX, targetY, targetZ, true, true, true, true, true, true, false, true, selectedElement)
+	local waterFound, waterX, waterY, waterZ = testLineAgainstWater(camX, camY, camZ, targetX, targetY, targetZ)
 
-		-- raise height if pickup or a marker
-		if (getElementType(selectedElement) == "pickup") or (getElementType(selectedElement) == "marker") then
-			if (surfaceFound) then
-				surfaceZ = surfaceZ + 1
-			end
-			if (waterFound) then
-				waterZ = waterZ + 1
-			end
+	-- raise height if pickup or a marker
+	if (getElementType(selectedElement) == "pickup") or (getElementType(selectedElement) == "marker") then
+		if (surfaceFound) then
+			surfaceZ = surfaceZ + 1
 		end
+		if (waterFound) then
+			waterZ = waterZ + 1
+		end
+	end
 
-		-- check if water or surface was found
-		if (surfaceFound and waterFound) then
-			-- if both found, compare distances
-			local waterDistanceSquared = (waterX - camX)^2 + (waterY - camY)^2 + (waterZ - camZ)^2
-			local surfaceDistanceSquared = (surfaceX - camX)^2 + (surfaceY - camY)^2 + (surfaceZ - camZ)^2
-			if (waterDistanceSquared >= surfaceDistanceSquared) then
-				if (not collisionless) then
-					local finalX, finalY, finalZ = getCoordsWithBoundingBox(surfaceX, surfaceY, surfaceZ)
-					setElementPosition(selectedElement, finalX, finalY, finalZ)
-				else
-					setElementPosition(selectedElement, surfaceX, surfaceY, surfaceZ)
-				end
-			else
-				if (not collisionless) then
-					local finalX, finalY, finalZ = getCoordsWithBoundingBox(waterX, waterY, waterZ)
-					setElementPosition(selectedElement, finalX, finalY, finalZ)
-				else
-					setElementPosition(selectedElement, waterX, waterY, waterZ)
-				end
-			end
-		elseif (surfaceFound) then
+	-- check if water or surface was found
+	if (surfaceFound and waterFound) then
+		-- if both found, compare distances
+		local waterDistanceSquared = (waterX - camX)^2 + (waterY - camY)^2 + (waterZ - camZ)^2
+		local surfaceDistanceSquared = (surfaceX - camX)^2 + (surfaceY - camY)^2 + (surfaceZ - camZ)^2
+		if (waterDistanceSquared >= surfaceDistanceSquared) then
 			if (not collisionless) then
 				local finalX, finalY, finalZ = getCoordsWithBoundingBox(surfaceX, surfaceY, surfaceZ)
 				setElementPosition(selectedElement, finalX, finalY, finalZ)
 			else
 				setElementPosition(selectedElement, surfaceX, surfaceY, surfaceZ)
 			end
-		elseif (waterFound) then
+		else
 			if (not collisionless) then
 				local finalX, finalY, finalZ = getCoordsWithBoundingBox(waterX, waterY, waterZ)
 				setElementPosition(selectedElement, finalX, finalY, finalZ)
 			else
 				setElementPosition(selectedElement, waterX, waterY, waterZ)
 			end
-		else
-			setElementPosition(selectedElement, targetX, targetY, targetZ)
 		end
-
-		rotX, rotY, rotZ = getElementRotation(selectedElement, "ZYX")
+	elseif (surfaceFound) then
+		if (not collisionless) then
+			local finalX, finalY, finalZ = getCoordsWithBoundingBox(surfaceX, surfaceY, surfaceZ)
+			setElementPosition(selectedElement, finalX, finalY, finalZ)
+		else
+			setElementPosition(selectedElement, surfaceX, surfaceY, surfaceZ)
+		end
+	elseif (waterFound) then
+		if (not collisionless) then
+			local finalX, finalY, finalZ = getCoordsWithBoundingBox(waterX, waterY, waterZ)
+			setElementPosition(selectedElement, finalX, finalY, finalZ)
+		else
+			setElementPosition(selectedElement, waterX, waterY, waterZ)
+		end
 	else
-		selectedElement = nil
+		setElementPosition(selectedElement, targetX, targetY, targetZ)
 	end
+
+	rotX, rotY, rotZ = getElementRotation(selectedElement, "ZYX")
 end
 
 -- EXPORTED
@@ -239,43 +239,42 @@ function attachElement(element)
 end
 
 function detachElement()
-	if (selectedElement) then
-		-- remove events, unbind keys
-		disable()
-
-		-- fix for local elements
-		if not isElementLocal(selectedElement) then
-
-			-- sync position/rotation
-			local tempPosX, tempPosY, tempPosZ = getElementPosition(selectedElement)
-
-			triggerServerEvent("syncProperty", localPlayer, "position", {tempPosX, tempPosY, tempPosZ}, exports.edf:edfGetAncestor(selectedElement))
-			if exports.edf:isRotatableMarker(selectedElement) then
-				triggerServerEvent("syncProperty", localPlayer, "target", getElementData(selectedElement, "target") or "", exports.edf:edfGetAncestor(selectedElement))
-			elseif hasRotation[getElementType(selectedElement)] then
-				triggerServerEvent("syncProperty", localPlayer, "rotation", {rotX, rotY, rotZ}, exports.edf:edfGetAncestor(selectedElement))
-			end
-			if (getElementType(selectedElement) == "object") then
-				triggerServerEvent("syncProperty", localPlayer, "scale", scale, exports.edf:edfGetAncestor(selectedElement))
-			end
-		end
-		selectedElement = nil
-
-		-- clear variables
-		camX, camY, camZ = nil, nil, nil
-		if (not rotationless) then
-			rotX, rotY, rotZ = nil, nil, nil
-		end
-		rotationless = nil
-		if (not collisionless) then
-			minZ = nil
-			centerToBaseDistance = nil
-		end
-		collisionless = nil
-		return true
-	else
+	if not selectedElement then
 		return false
 	end
+	-- remove events, unbind keys
+	disable()
+
+	-- fix for local elements
+	if not isElementLocal(selectedElement) then
+
+		-- sync position/rotation
+		local tempPosX, tempPosY, tempPosZ = getElementPosition(selectedElement)
+
+		triggerServerEvent("syncProperty", localPlayer, "position", {tempPosX, tempPosY, tempPosZ}, exports.edf:edfGetAncestor(selectedElement))
+		if exports.edf:isRotatableMarker(selectedElement) then
+			triggerServerEvent("syncProperty", localPlayer, "target", getElementData(selectedElement, "target") or "", exports.edf:edfGetAncestor(selectedElement))
+		elseif hasRotation[getElementType(selectedElement)] then
+			triggerServerEvent("syncProperty", localPlayer, "rotation", {rotX, rotY, rotZ}, exports.edf:edfGetAncestor(selectedElement))
+		end
+		if (getElementType(selectedElement) == "object") then
+			triggerServerEvent("syncProperty", localPlayer, "scale", scale, exports.edf:edfGetAncestor(selectedElement))
+		end
+	end
+	selectedElement = nil
+
+	-- clear variables
+	camX, camY, camZ = nil, nil, nil
+	if (not rotationless) then
+		rotX, rotY, rotZ = nil, nil, nil
+	end
+	rotationless = nil
+	if (not collisionless) then
+		minZ = nil
+		centerToBaseDistance = nil
+	end
+	collisionless = nil
+	return true
 end
 
 function ignoreWalls(ignore)
