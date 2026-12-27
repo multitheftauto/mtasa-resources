@@ -18,19 +18,11 @@ local centerToBaseDistance
 
 local rotationless
 local rotX, rotY, rotZ
-local scale
 
 local collisionless
 local minZ
 
 local ignoreFirst
-
-local hasRotation = {
-	object = true,
-	player = true,
-	vehicle = true,
-	ped = true,
-}
 
 local onClientMouseMove
 
@@ -192,7 +184,6 @@ function cursor.attachElement(element)
 		if (getElementType(element) == "object") then
 			rotationless = false
 			rotX, rotY, rotZ = getCursorRotation(element)
-			scale = getObjectScale(element)
 			collisionless = false
 			minZ = select(3, exports.edf:edfGetElementBoundingBox(element))
 		end
@@ -202,9 +193,6 @@ function cursor.attachElement(element)
 			rotX, rotY, rotZ = getCursorRotation(element)
 			collisionless = false
 			minZ = select(3, getElementBoundingBox(element))
-			if (getElementType(element) == "object") then
-				scale = getObjectScale(element)
-			end
 		elseif exports.edf:isRotatableMarker(element) then
 			rotationless = false
 			collisionless = true
@@ -226,40 +214,13 @@ function cursor.attachElement(element)
 end
 
 function cursor.detachElement()
-	if not selectedElement then
-		return false
-	end
-
-	-- remove events, unbind keys
+	if not selectedElement then return false end
 	cursor.disable()
-
-	-- fix for local elements
-	if not isElementLocal(selectedElement) then
-		-- sync position/rotation
-		local tempPosX, tempPosY, tempPosZ = getElementPosition(selectedElement)
-
-		triggerServerEvent("syncProperty", localPlayer, "position", {tempPosX, tempPosY, tempPosZ}, exports.edf:edfGetAncestor(selectedElement))
-		if exports.edf:isRotatableMarker(selectedElement) then
-			triggerServerEvent("syncProperty", localPlayer, "target", getElementData(selectedElement, "target") or "", exports.edf:edfGetAncestor(selectedElement))
-		elseif hasRotation[getElementType(selectedElement)] then
-			rotX, rotY, rotZ = getCursorRotation(selectedElement, "ZYX")
-			triggerServerEvent("syncProperty", localPlayer, "rotation", {rotX, rotY, rotZ}, exports.edf:edfGetAncestor(selectedElement))
-		end
-		if (getElementType(selectedElement) == "object") then
-			scale = getObjectScale(selectedElement)
-			triggerServerEvent("syncProperty", localPlayer, "scale", scale, exports.edf:edfGetAncestor(selectedElement))
-		end
-	end
-	selectedElement = nil
-
-	-- clear variables
 	camX, camY, camZ = nil, nil, nil
+	rotationless, collisionless = nil, nil
+	minZ, centerToBaseDistance = nil, nil
 	rotX, rotY, rotZ = nil, nil, nil
-	scale = nil
-	rotationless = nil
-	minZ = nil
-	collisionless = nil
-
+	selectedElement = nil
 	return true
 end
 

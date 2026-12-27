@@ -8,13 +8,11 @@ addEvent "onElementDestroy"
 addEvent "onEDFLoad"
 addEvent "onEDFUnload"
 -- element general requests
-addEvent ( "doLockElement", true )
-addEvent ( "doUnlockElement", true )
 addEvent ( "doCreateElement", true )
 addEvent ( "doCloneElement", true )
 addEvent ( "doDestroyElement", true )
 -- element synchronization requests
-addEvent ( "syncProperty", true )
+addEvent ( "syncMovement", true )
 addEvent ( "syncProperties", true )
 -- undo/redo requests
 addEvent ( "doUndo", true )

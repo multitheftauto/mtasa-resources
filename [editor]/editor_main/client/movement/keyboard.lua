@@ -27,13 +27,6 @@ local MOVEMENT_ROTATE_LOCAL = 3
 
 local localMoveSpace = false
 
-local hasRotation = {
-	object = true,
-	player = true,
-	vehicle = true,
-	ped = true,
-}
-
 -- PRIVATE
 
 local function getPositionFromElementOffset(element,offX,offY,offZ)
@@ -466,40 +459,14 @@ function keyboard.attachElement(element)
 end
 
 function keyboard.detachElement()
-	if (selectedElement) then
-		keyboard.disable()
-
-		-- Clear the quat rotation when detaching from element
-		clearElementQuat(selectedElement)
-
-		-- fix for local elements
-		if not isElementLocal(selectedElement) then
-			-- sync position/rotation
-			posX, posY, posZ = getElementPosition(selectedElement)
-			triggerServerEvent("syncProperty", localPlayer, "position", {posX, posY, posZ}, exports.edf:edfGetAncestor(selectedElement))
-			if exports.edf:isRotatableMarker(selectedElement) then
-				triggerServerEvent("syncProperty", localPlayer, "target", getElementData(selectedElement, "target") or "", exports.edf:edfGetAncestor(selectedElement))
-			elseif hasRotation[getElementType(selectedElement)] then
-				rotX, rotY, rotZ = getMovementRotation(selectedElement)
-				triggerServerEvent("syncProperty", localPlayer, "rotation", {rotX, rotY, rotZ}, exports.edf:edfGetAncestor(selectedElement))
-			end
-			if getElementType(selectedElement) == "object" then
-				scale = getObjectScale(selectedElement)
-				triggerServerEvent("syncProperty", localPlayer, "scale", scale, exports.edf:edfGetAncestor(selectedElement))
-			end
-			if getElementType(selectedElement) == "marker" then
-				size = getMarkerSize(selectedElement)
-				triggerServerEvent("syncProperty", localPlayer, "size", size, exports.edf:edfGetAncestor(selectedElement))
-			end
-		end
-		selectedElement = nil
-		posX, posY, posZ = nil, nil, nil
-		rotX, rotY, rotZ = nil, nil, nil
-		scale = nil
-		return true
-	else
-		return false
-	end
+	if not selectedElement then return false end
+	keyboard.disable()
+	clearElementQuat(selectedElement)
+	posX, posY, posZ = nil, nil, nil
+	scale, size = nil, nil
+	rotX, rotY, rotZ = nil, nil, nil
+	selectedElement = nil
+	return true
 end
 
 function keyboard.setMoveSpeeds(slow, medium, fast)

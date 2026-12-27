@@ -16,16 +16,14 @@ function setLockedElement(client, element)
 	end
 end
 
-addEventHandler("doLockElement", root,
-	function ()
-		setLockedElement(client, source)
-	end
-)
+addEventHandler("onElementSelect", root, function()
+	if not client or getElementParent(source) ~= EditorState.map.container then return end
+	local owner = getElementData(source, "me:locked")
+	if owner and owner ~= client then return end
+	setLockedElement(client, source)
+	EditorState.history.beginMovement(source)
+end)
 
-local function removeClientLock()
-	local client = client or source
-	setLockedElement(client, nil)
-end
-
-addEventHandler("doUnlockElement", root, removeClientLock)
-addEventHandler("onPlayerQuit", root, removeClientLock)
+addEventHandler("onPlayerQuit", root, function()
+	setLockedElement(source, nil)
+end)

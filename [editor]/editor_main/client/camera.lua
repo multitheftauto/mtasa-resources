@@ -23,6 +23,7 @@ function setMode(newMode)
 	if newMode == editor.CAMERA_MODE then
 		if (editor.selectedElement and editor.submode == editor.MOUSE_SUBMODE) then
 			Movement.cursor.detachElement()
+			Movement.sync(editor.selectedElement, editor.selectedPart)
 			showCursor(false)
 			Movement.freecam.attachElement(edf.edfGetHandle(editor.selectedElement) or editor.selectedElement)
 		else
@@ -47,6 +48,7 @@ function setMode(newMode)
 	elseif newMode == editor.CURSOR_MODE then
 		if (editor.selectedElement and editor.submode == editor.MOUSE_SUBMODE) then
 			Movement.freecam.detachElement()
+			Movement.sync(editor.selectedElement, editor.selectedPart)
 			showCursor(true)
 			Movement.cursor.attachElement(edf.edfGetHandle(editor.selectedElement) or editor.selectedElement)
 		else

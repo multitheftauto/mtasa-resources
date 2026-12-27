@@ -74,3 +74,52 @@ function Movement.rotateWithMouse(element, key, rx, ry, rz)
 	end
 	return rx, ry, rz
 end
+
+-- Track the physical handle, but send changes against its selected EDF owner.
+local previous
+
+local function snapshot(handle)
+	if not isElement(handle) or isElementLocal(handle) then return {} end
+	local kind = getElementType(handle)
+	local state = {position = {getElementPosition(handle)}}
+	if kind == "object" or kind == "vehicle" then
+		state.rotation = {getElementRotation(handle, "ZYX")}
+		if kind == "object" then state.scale = getObjectScale(handle) end
+	elseif kind == "ped" or kind == "player" then
+		state.rotation = {getElementRotation(handle, "default", true)}
+	elseif kind == "marker" then
+		state.size = getMarkerSize(handle)
+		if exports.edf:isRotatableMarker(handle) then
+			state.target = getElementData(handle, "target") or ""
+		end
+	end
+	return state
+end
+
+function Movement.begin(handle)
+	previous = snapshot(handle)
+end
+
+local function changed(value, old)
+	if type(value) ~= "table" or type(old) ~= "table" then return value ~= old end
+	return value[1] ~= old[1] or value[2] ~= old[2] or value[3] ~= old[3]
+end
+
+function Movement.sync(element, handle, dropping, releaseLock)
+	if not isElement(element) or isElementLocal(element) then return end
+	local current = snapshot(handle)
+	local changes = {}
+	for field, value in pairs(current) do
+		if not previous or changed(value, previous[field]) then changes[field] = value end
+	end
+
+	if dropping then
+		previous = nil
+		-- Even an unchanged selection must finish its history entry and unlock.
+		triggerServerEvent("onElementDrop", element, changes, releaseLock)
+	elseif next(changes) then
+		-- Changing camera modes keeps the same selection and undo entry.
+		previous = current
+		triggerServerEvent("syncMovement", element, changes)
+	end
+end

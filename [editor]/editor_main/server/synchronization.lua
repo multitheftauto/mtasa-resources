@@ -100,10 +100,49 @@ local function getSyncElement(element)
 	if locked and (source == locked or edf.edfGetParent(source) == locked) then return locked end
 end
 
--- Movement sends individual fields. The drop event commits the whole gesture.
-addEventHandler("syncProperty", root, function(property, value, element)
-	local target = getSyncElement(element)
-	if isElement(target) then syncField(target, property, value) end
+local function finite(value)
+	return type(value) == "number" and math.abs(value) < math.huge
+end
+
+local function vector(value)
+	return type(value) == "table" and #value == 3 and finite(value[1]) and finite(value[2]) and finite(value[3])
+end
+
+local function validMovement(element, changes)
+	local kind = getElementType(edf.edfGetHandle(element) or element)
+	if changes.position ~= nil and not vector(changes.position) then return false end
+	if changes.rotation ~= nil then
+		if kind ~= "object" and kind ~= "vehicle" and kind ~= "ped" and kind ~= "player" then return false end
+		if not vector(changes.rotation) then return false end
+	end
+	if changes.scale ~= nil and (kind ~= "object" or not finite(changes.scale)) then return false end
+	if changes.size ~= nil and (kind ~= "marker" or not finite(changes.size)) then return false end
+	if changes.target ~= nil and (not edf.isRotatableMarker(element) or type(changes.target) ~= "string") then return false end
+	return true
+end
+
+-- Apply position before marker targets. Never accept arbitrary property names here.
+local movementFields = {"position", "rotation", "scale", "target", "size"}
+local function syncMovement(changes)
+	if type(changes) ~= "table" or not next(changes) then return end
+	if not client or getLockedElement(client) ~= source or not history.selected[source] then return end
+	if not history.allowed(client, "move", source) then
+		editor_gui.outputMessage("You don't have permissions to move that element!", client, 255, 0, 0)
+		return
+	end
+	if not validMovement(source, changes) then return end
+	for _, field in ipairs(movementFields) do
+		if changes[field] ~= nil then syncField(source, field, changes[field]) end
+	end
+end
+addEventHandler("syncMovement", root, syncMovement)
+
+addEventHandler("onElementDrop", root, function(changes, releaseLock)
+	if not client or getLockedElement(client) ~= source then return end
+	syncMovement(changes)
+	history.finishMovement(source, client)
+	-- Deleting the selection retains its lock until doDestroyElement runs.
+	if releaseLock ~= false then setLockedElement(client, nil) end
 end)
 
 -- Keep the field list separately because nil means a property was removed.

@@ -125,9 +125,7 @@ function selectElement(element, submode, shortcut, dropreleaseLock, dropclonedro
 
 	-- fix for local elements
 	if not isElementLocal(element) then
-		triggerServerEvent("doLockElement", element)
-
-		-- trigger server selection events
+		Movement.begin(handle)
 		triggerServerEvent("onElementSelect", element)
 	end
 
@@ -168,18 +166,7 @@ function dropElement(releaseLock,clonedrop)
 		end
 	end
 
-	if releaseLock then
-		-- fix for local elements
-		if not isElementLocal(editor.selectedElement) then
-			triggerServerEvent("doUnlockElement", editor.selectedElement)
-		end
-	end
-
-	-- fix for local elements
-	if not isElementLocal(editor.selectedElement) then
-		-- trigger server selection events
-		triggerServerEvent("onElementDrop", editor.selectedElement)
-	end
+	Movement.sync(editor.selectedElement, editor.selectedPart, true, releaseLock)
 
 	-- Clear rotation as it can be rotated by other players
 	clearElementQuat(editor.selectedElement)

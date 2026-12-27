@@ -17,18 +17,9 @@ local centerToBaseDistance
 
 local rotationless
 local rotX, rotY, rotZ
-local scale
 
 local collisionless
 local minZ
-
-local hasRotation = {
-	object = true,
-	player = true,
-	spawnpoint = true,
-	vehicle = true,
-	ped = true,
-}
 
 -- PRIVATE
 local function getMovementRotation(element)
@@ -151,7 +142,6 @@ function freecam.attachElement(element)
 			if (getElementType(element) == "object") then
 				rotationless = false
 				rotX, rotY, rotZ = getMovementRotation(element)
-				scale = exports.edf:edfGetElementScale(element)
 				collisionless = false
 				minZ = select(3, exports.edf:edfGetElementBoundingBox(element))
 				centerToBaseDistance = exports.edf:edfGetElementDistanceToBase(element)
@@ -166,7 +156,6 @@ function freecam.attachElement(element)
 			elseif (getElementType(element) == "object") then
 				rotationless = false
 				rotX, rotY, rotZ = getMovementRotation(element)
-				scale = exports.edf:edfGetElementScale(element)
 				collisionless = false
 				minZ = select(3, getElementBoundingBox(element))
 				centerToBaseDistance = getElementDistanceFromCentreOfMassToBaseOfModel(element)
@@ -194,41 +183,13 @@ function freecam.attachElement(element)
 end
 
 function freecam.detachElement()
-	if not selectedElement then
-		return false
-	end
-	-- remove events, unbind keys
+	if not selectedElement then return false end
 	freecam.disable()
-
-	-- fix for local elements
-	if not isElementLocal(selectedElement) then
-
-		-- sync position/rotation
-		local tempPosX, tempPosY, tempPosZ = getElementPosition(selectedElement)
-
-		triggerServerEvent("syncProperty", localPlayer, "position", {tempPosX, tempPosY, tempPosZ}, exports.edf:edfGetAncestor(selectedElement))
-		if exports.edf:isRotatableMarker(selectedElement) then
-			triggerServerEvent("syncProperty", localPlayer, "target", getElementData(selectedElement, "target") or "", exports.edf:edfGetAncestor(selectedElement))
-		elseif hasRotation[getElementType(selectedElement)] then
-			triggerServerEvent("syncProperty", localPlayer, "rotation", {rotX, rotY, rotZ}, exports.edf:edfGetAncestor(selectedElement))
-		end
-		if (getElementType(selectedElement) == "object") then
-			triggerServerEvent("syncProperty", localPlayer, "scale", scale, exports.edf:edfGetAncestor(selectedElement))
-		end
-	end
-	selectedElement = nil
-
-	-- clear variables
 	camX, camY, camZ = nil, nil, nil
-	if (not rotationless) then
-		rotX, rotY, rotZ = nil, nil, nil
-	end
-	rotationless = nil
-	if (not collisionless) then
-		minZ = nil
-		centerToBaseDistance = nil
-	end
-	collisionless = nil
+	rotationless, collisionless = nil, nil
+	minZ, centerToBaseDistance = nil, nil
+	rotX, rotY, rotZ = nil, nil, nil
+	selectedElement = nil
 	return true
 end
 
