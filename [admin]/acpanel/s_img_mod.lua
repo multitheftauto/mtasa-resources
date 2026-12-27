@@ -53,7 +53,7 @@ function isImgModBlocked( name )
 	for _, line1 in ipairs(lineList) do
 		local line = string.gsub(line1, "\r", "")
 		--outputDebug( "Checking " .. name .. " against line " .. tostring(line) )
-		if line == "*" or string.find(name,line) then
+		if line == "*" or string.find(name, line, 1, true) then
 			return true
 		end
 	end

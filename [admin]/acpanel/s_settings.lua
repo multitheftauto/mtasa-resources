@@ -14,11 +14,13 @@ local aSettings = {
 serverCachedSettings = {}
 
 function sendAllSettingsToClient()
+	local admins = {}
 	for _, playerElement in ipairs(getElementsByType("player")) do
 		if isPlayerAllowedHere(playerElement) then
-			triggerClientEvent(playerElement, "onAcpClientSettingsChanged", resourceRoot, aSettings.Cache)
+			admins[#admins + 1] = playerElement
 		end
 	end
+	triggerClientEvent(admins, "onAcpClientSettingsChanged", resourceRoot, aSettings.Cache)
 end
 
 

@@ -3,7 +3,7 @@
 --
 -- c_gui_block_mods.lua
 --
-
+local bSaveMemoEdits = false
 
 function aBlockModsTab.Create ( tab )
 	aBlockModsTab.Tab = tab

@@ -1,5 +1,5 @@
 <meta>
-	<info description="Anti-Cheat Control Panel" author="ccw" version="0.2.0" type="script" />
+	<info description="Anti-Cheat Control Panel" author="ccw" version="0.2.1" type="script" />
 	<min_mta_version server="1.6.0" client="1.6.0"></min_mta_version>
 
 	<script src="_common.lua"/>

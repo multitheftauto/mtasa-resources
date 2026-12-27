@@ -3,7 +3,7 @@
 --
 -- c_gui_config.lua
 --
-
+local bSaveMemoEdits = false
 
 function aServerConfigTab.Create ( tab )
 	aServerConfigTab.Tab = tab
