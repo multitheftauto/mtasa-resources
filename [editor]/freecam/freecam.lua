@@ -4,7 +4,7 @@ local strafespeed = 0
 local rotX, rotY = 0,0
 local velocityX, velocityY, velocityZ
 local width, height = guiGetScreenSize()
-local lastFrameTick = false
+local lastFrameTick
 local baseFrameTime = 1000 / 60
 local maxFrameFactor = 4
 
@@ -47,11 +47,6 @@ local mouseFrameDelay = 0
 
 local function getFrameFactor()
     local currentTick = getTickCount()
-    if not lastFrameTick then
-        lastFrameTick = currentTick
-        return 1
-    end
-
     local frameFactor = math.max((currentTick - lastFrameTick) / baseFrameTime, 0)
     lastFrameTick = currentTick
 
@@ -80,159 +75,65 @@ end
 
 -- PRIVATE
 
-local function freecamFrame ()
-    local frameFactor = getFrameFactor()
+local function getMoveInput(key, vehicleKey, arrow)
+	if options.smoothMovement and getKeyState(arrow) then
+		return 0
+	end
+	return (getKeyState(key) or getKeyState(vehicleKey)) and 1 or 0
+end
 
-    -- work out an angle in radians based on the number of pixels the cursor has moved (ever)
-    local cameraAngleX = rotX
-    local cameraAngleY = rotY
-
-    local freeModeAngleZ = math.sin(cameraAngleY)
-    local freeModeAngleY = math.cos(cameraAngleY) * math.cos(cameraAngleX)
-    local freeModeAngleX = math.cos(cameraAngleY) * math.sin(cameraAngleX)
-    local camPosX, camPosY, camPosZ = getCameraMatrix()
-
-    -- calculate a target based on the current position and an offset based on the angle
-    local camTargetX = camPosX + freeModeAngleX * 100
-    local camTargetY = camPosY + freeModeAngleY * 100
-    local camTargetZ
-
-	-- Calculate what the maximum speed that the camera should be able to move at.
-    local mspeed = options.normalMaxSpeed
-    if getKeyState ( options.key_fastMove ) then
-        mspeed = options.fastMaxSpeed
-	elseif getKeyState ( options.key_slowMove ) then
-		mspeed = options.slowMaxSpeed
-    end
-
-	if options.smoothMovement then
-		local acceleration = options.acceleration * frameFactor
-		local decceleration = options.decceleration * frameFactor
-
-	    -- Check to see if the forwards/backwards keys are pressed
-	    local speedKeyPressed = false
-	    if ( getKeyState ( options.key_forward ) or getKeyState ( options.key_forward_veh ) ) and not getKeyState("arrow_u") then
-			speed = speed + acceleration
-	        speedKeyPressed = true
-	    end
-		if ( getKeyState ( options.key_backward ) or getKeyState ( options.key_backward_veh ) ) and not getKeyState("arrow_d") then
-			speed = speed - acceleration
-	        speedKeyPressed = true
-	    end
-
-	    -- Check to see if the strafe keys are pressed
-	    local strafeSpeedKeyPressed = false
-		if ( getKeyState ( options.key_right ) or getKeyState ( options.key_right_veh ) ) and not getKeyState("arrow_r") then
-	        if strafespeed > 0 then -- for instance response
-	            strafespeed = 0
-	        end
-	        strafespeed = strafespeed - acceleration / 2
-	        strafeSpeedKeyPressed = true
-	    end
-		if ( getKeyState ( options.key_left ) or getKeyState ( options.key_left_veh ) ) and not getKeyState("arrow_l") then
-	        if strafespeed < 0 then -- for instance response
-	            strafespeed = 0
-	        end
-	        strafespeed = strafespeed + acceleration / 2
-	        strafeSpeedKeyPressed = true
-	    end
-
-	    -- If no forwards/backwards keys were pressed, then gradually slow down the movement towards 0
-	    if speedKeyPressed ~= true then
-			if speed > 0 then
-				speed = speed - decceleration
-			elseif speed < 0 then
-				speed = speed + decceleration
-			end
-	    end
-
-	    -- If no strafe keys were pressed, then gradually slow down the movement towards 0
-	    if strafeSpeedKeyPressed ~= true then
-			if strafespeed > 0 then
-				strafespeed = strafespeed - decceleration
-			elseif strafespeed < 0 then
-				strafespeed = strafespeed + decceleration
-			end
-	    end
-
-	    -- Check the ranges of values - set the speed to 0 if its very close to 0 (stops jittering), and limit to the maximum speed
-	    if speed > -decceleration and speed < decceleration then
-	        speed = 0
-	    elseif speed > mspeed then
-	        speed = mspeed
-	    elseif speed < -mspeed then
-	        speed = -mspeed
-	    end
-
-	    if strafespeed > -(acceleration / 2) and strafespeed < (acceleration / 2) then
-	        strafespeed = 0
-	    elseif strafespeed > mspeed then
-	        strafespeed = mspeed
-	    elseif strafespeed < -mspeed then
-	        strafespeed = -mspeed
-	    end
-	else
-		speed = 0
-		strafespeed = 0
-		if getKeyState ( options.key_forward ) or getKeyState ( options.key_forward_veh ) then
-			speed = mspeed
-		end
-		if getKeyState ( options.key_backward ) or getKeyState ( options.key_backward_veh ) then
-			speed = -mspeed
-		end
-		if getKeyState ( options.key_left ) or getKeyState ( options.key_left_veh ) then
-			strafespeed = mspeed
-		end
-		if getKeyState ( options.key_right ) or getKeyState ( options.key_right_veh ) then
-			strafespeed = -mspeed
-		end
+-- Speeds are in units per 60 Hz frame. Integrate the easing curve over the
+-- elapsed time so short and long frames cover the same total distance.
+local function moveAxis(current, target, acceleration, frameFactor)
+	if not options.smoothMovement then
+		return target, target * frameFactor
 	end
 
-    -- Work out the distance between the target and the camera (should be 100 units)
-    local camAngleX = camPosX - camTargetX
-    local camAngleY = camPosY - camTargetY
-    local camAngleZ = 0 -- we ignore this otherwise our vertical angle affects how fast you can strafe
+	local rate = target == 0 and options.decceleration or acceleration
+	if rate <= 0 then
+		return current, current * frameFactor
+	end
 
-    -- Calculate the length of the vector
-    local angleLength = math.sqrt(camAngleX*camAngleX+camAngleY*camAngleY+camAngleZ*camAngleZ)
+	local nextSpeed = target + (current - target) * math.exp(-rate * frameFactor)
+	local distance = target * frameFactor + (current - nextSpeed) / rate
+	if math.abs(nextSpeed - target) < 0.0001 then
+		nextSpeed = target
+	end
+	return nextSpeed, distance
+end
 
-    -- Normalize the vector, ignoring the Z axis, as the camera is stuck to the XY plane (it can't roll)
-    local camNormalizedAngleX = camAngleX / angleLength
-    local camNormalizedAngleY = camAngleY / angleLength
-    local camNormalizedAngleZ = 0
+local function freecamFrame()
+	local frameFactor = getFrameFactor()
+	local maxSpeed = options.normalMaxSpeed
+	if getKeyState(options.key_fastMove) then
+		maxSpeed = options.fastMaxSpeed
+	elseif getKeyState(options.key_slowMove) then
+		maxSpeed = options.slowMaxSpeed
+	end
 
-    -- We use this as our rotation vector
-    local normalAngleX = 0
-    local normalAngleY = 0
-    local normalAngleZ = 1
+	local forward = getMoveInput(options.key_forward, options.key_forward_veh, "arrow_u")
+		- getMoveInput(options.key_backward, options.key_backward_veh, "arrow_d")
+	local left = getMoveInput(options.key_left, options.key_left_veh, "arrow_l")
+		- getMoveInput(options.key_right, options.key_right_veh, "arrow_r")
 
-    -- Perform a cross product with the rotation vector and the normalized angle
-    local normalX = (camNormalizedAngleY * normalAngleZ - camNormalizedAngleZ * normalAngleY)
-    local normalY = (camNormalizedAngleZ * normalAngleX - camNormalizedAngleX * normalAngleZ)
-    local normalZ = (camNormalizedAngleX * normalAngleY - camNormalizedAngleY * normalAngleX)
+	local forwardDistance, strafeDistance
+	speed, forwardDistance = moveAxis(speed, forward * maxSpeed, options.acceleration, frameFactor)
+	strafespeed, strafeDistance = moveAxis(strafespeed, left * maxSpeed, options.acceleration / 2, frameFactor)
 
-    -- Update the camera position based on the forwards/backwards speed
-    camPosX = camPosX + freeModeAngleX * speed * frameFactor
-    camPosY = camPosY + freeModeAngleY * speed * frameFactor
-    camPosZ = camPosZ + freeModeAngleZ * speed * frameFactor
+	local sinX, cosX = math.sin(rotX), math.cos(rotX)
+	local cosY = math.cos(rotY)
+	local dirX, dirY, dirZ = cosY * sinX, cosY * cosX, math.sin(rotY)
+	local x, y, z = getCameraMatrix()
+	x = x + dirX * forwardDistance - cosX * strafeDistance
+	y = y + dirY * forwardDistance + sinX * strafeDistance
+	z = z + dirZ * forwardDistance
 
-    -- Update the camera position based on the strafe speed
-    camPosX = camPosX + normalX * strafespeed * frameFactor
-    camPosY = camPosY + normalY * strafespeed * frameFactor
-    camPosZ = camPosZ + normalZ * strafespeed * frameFactor
+	-- Report velocity independently of the time spent rendering this frame.
+	velocityX = dirX * speed - cosX * strafespeed
+	velocityY = dirY * speed + sinX * strafespeed
+	velocityZ = dirZ * speed
 
-	--Store the velocity
-	velocityX = (freeModeAngleX * speed * frameFactor) + (normalX * strafespeed * frameFactor)
-	velocityY = (freeModeAngleY * speed * frameFactor) + (normalY * strafespeed * frameFactor)
-	velocityZ = (freeModeAngleZ * speed * frameFactor) + (normalZ * strafespeed * frameFactor)
-
-    -- Update the target based on the new camera position (again, otherwise the camera kind of sways as the target is out by a frame)
-    camTargetX = camPosX + freeModeAngleX * 100
-    camTargetY = camPosY + freeModeAngleY * 100
-    camTargetZ = camPosZ + freeModeAngleZ * 100
-
-    -- Set the new camera position and target
-    setCameraMatrix ( camPosX, camPosY, camPosZ, camTargetX, camTargetY, camTargetZ, 0, options.fov )
+	setCameraMatrix(x, y, z, x + dirX * 100, y + dirY * 100, z + dirZ * 100, 0, options.fov)
 end
 
 local function freecamMouse (cX,cY,aX,aY)
@@ -295,7 +196,7 @@ function setFreecamEnabled (x, y, z)
 	if (x and y and z) then
 	    setCameraMatrix ( x, y, z, nil, nil, nil, 0, options.fov )
 	end
-	lastFrameTick = false
+	lastFrameTick = getTickCount()
 	addEventHandler("onClientRender", root, freecamFrame)
 	addEventHandler("onClientCursorMove",root, freecamMouse)
 	setElementData(localPlayer, "freecam:state", true)
