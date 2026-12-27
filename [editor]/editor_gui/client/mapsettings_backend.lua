@@ -35,12 +35,7 @@ function dumpMapSettings()
 		settings[name] = controls[name]:getValue()
 	end
 	for _, name in ipairs(lists) do
-		local list, items = controls[name], {}
-		for row = 0, guiGridListGetRowCount(list) - 1 do
-			local text = guiGridListGetItemText(list, row, 1)
-			if text ~= "" then items[#items + 1] = text end
-		end
-		settings[name] = items
+		settings[name] = TransferLists.read(controls[name])
 	end
 	settings.weather = guiRadioButtonGetSelected(controls.radioPreset)
 		and controls.weather:getRow() - 1 or controls.customWeather:getValue()
@@ -52,11 +47,7 @@ function setMapSettings()
 		if settings[name] ~= nil then controls[name]:setValue(settings[name]) end
 	end
 	for _, name in ipairs(lists) do
-		local list = controls[name]
-		guiGridListClear(list)
-		for _, text in ipairs(settings[name] or {}) do
-			guiGridListSetItemText(list, guiGridListAddRow(list), 1, text, false, false)
-		end
+		TransferLists.fill(controls[name], settings[name])
 	end
 	local weather = tonumber(settings.weather)
 	if not weather then return end

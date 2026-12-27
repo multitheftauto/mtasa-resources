@@ -6,7 +6,7 @@ GUIState = {
 		icons = {}, actions = {}, elementIcons = {},
 		visible = true, alpha = 1, currentButton = false, isCurrentButtonElement = false,
 	},
-	definitions = {elements = {}, dialog = {}},
+	definitions = {elements = {}},
 	options = {},
 	properties = {},
 	map = {controls = {}, settings = {}},

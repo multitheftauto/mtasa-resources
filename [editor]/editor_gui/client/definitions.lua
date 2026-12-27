@@ -1,102 +1,88 @@
-local definitionsDialog = GUIState.definitions.dialog
-local screenX, screenY = GUIState.screenX, GUIState.screenY
+-- Definitions and map gamemodes both use a pair of single-column lists.
+TransferLists = {}
 
-local allEDF = {}
+function TransferLists.create(parent, title, top, height)
+	local function list(x, label)
+		local grid = guiCreateGridList(x, top, 0.3, height, true, parent)
+		guiGridListAddColumn(grid, label .. title, 0.8)
+		return grid
+	end
+	local function button(y, label, from, to)
+		local function move()
+			local row = guiGridListGetSelectedItem(from)
+			if row == -1 then return end
+			local name = guiGridListGetItemText(from, row, 1)
+			guiGridListRemoveRow(from, row)
+			guiGridListSetItemText(to, guiGridListAddRow(to), 1, name, false, false)
+		end
+		local control = guiCreateButton(0.4, y, 0.2, 0.1, label, true, parent)
+		addEventHandler("onClientGUIClick", control, move, false)
+		addEventHandler("onClientGUIDoubleClick", from, move, false)
+	end
+	local available = list(0.02, "Available ")
+	local added = list(0.68, "Added ")
+	button(0.3, "Add", available, added)
+	button(0.6, "Remove", added, available)
+	return available, added
+end
 
+function TransferLists.read(list)
+	local items = {}
+	for row = 0, guiGridListGetRowCount(list) - 1 do
+		local text = guiGridListGetItemText(list, row, 1)
+		if text ~= "" then items[#items + 1] = text end
+	end
+	return items
+end
+
+function TransferLists.fill(list, items)
+	guiGridListClear(list)
+	for _, text in ipairs(items or {}) do
+		guiGridListSetItemText(list, guiGridListAddRow(list), 1, text, false, false)
+	end
+end
+
+local window, available, added
+local catalog = {}
+
+local function refreshLists()
+	TransferLists.fill(available, catalog.availEDF)
+	TransferLists.fill(added, catalog.addedEDF)
+end
+
+function showDefinitionsDialog()
+	refreshLists()
+	setGUIShowing(false)
+	guiSetInputEnabled(true)
+	setWorldClickEnabled(false)
+	guiSetVisible(window, true)
+end
+
+local function closeDialog()
+	guiSetVisible(window, false)
+	setGUIShowing(true)
+	guiSetInputEnabled(false)
+	setWorldClickEnabled(true)
+end
 
 function createDefinitionsDialog()
-	definitionsDialog.window		=	guiCreateWindow ( screenX/2 - 300, screenY/2 - 150, 600, 300, "DEFINITIONS", false )
-	guiSetVisible ( definitionsDialog.window, false )
-	--create the Element Definitions tab
-	definitionsDialog.availEDF = guiCreateGridList ( 0.02, 0.08, 0.3, 0.80, true, definitionsDialog.window )
-	definitionsDialog.addedEDF = guiCreateGridList ( 0.68, 0.08, 0.3, 0.80, true, definitionsDialog.window )
-	guiGridListAddColumn ( definitionsDialog.availEDF, "Available definitions", 0.8 )
-	guiGridListAddColumn ( definitionsDialog.addedEDF, "Added definitions", 0.8 )
-	definitionsDialog.edfAdd = guiCreateButton ( 0.4, 0.3, 0.2, 0.1, "Add", true, definitionsDialog.window )
-	definitionsDialog.edfRemove = guiCreateButton ( 0.4, 0.6, 0.2, 0.1, "Remove", true, definitionsDialog.window )
-	definitionsDialog.ok = guiCreateButton ( 0.5, 0.89, 0.22857142, 0.062, "OK", true, definitionsDialog.window )
-	definitionsDialog.cancel = guiCreateButton ( 0.780357142, 0.89, 0.22857142, 0.062, "Cancel", true, definitionsDialog.window )
-	guiWindowSetSizable ( definitionsDialog.window, false )
-	--
-	addEventHandler ( "onClientGUIClick", definitionsDialog.edfAdd, edfAddDefs,false )
-	addEventHandler ( "onClientGUIDoubleClick", definitionsDialog.availEDF, edfAddDefs,false )
-	addEventHandler ( "onClientGUIClick", definitionsDialog.edfRemove, edfRemoveDefs,false )
-	addEventHandler ( "onClientGUIDoubleClick", definitionsDialog.addedEDF, edfRemoveDefs,false )
-	--
-	addEventHandler ( "onClientGUIClick", definitionsDialog.cancel, cancelDefinitions,false )
-	addEventHandler ( "onClientGUIClick", definitionsDialog.ok, confirmDefinitions,false )
+	window = guiCreateWindow(GUIState.screenX / 2 - 300, GUIState.screenY / 2 - 150, 600, 300, "DEFINITIONS", false)
+	guiSetVisible(window, false)
+	guiWindowSetSizable(window, false)
+	available, added = TransferLists.create(window, "definitions", 0.08, 0.80)
+	local ok = guiCreateButton(0.5, 0.89, 0.22857142, 0.062, "OK", true, window)
+	local cancel = guiCreateButton(0.780357142, 0.89, 0.22857142, 0.062, "Cancel", true, window)
+	addEventHandler("onClientGUIClick", cancel, closeDialog, false)
+	addEventHandler("onClientGUIClick", ok, function()
+		catalog.availEDF = TransferLists.read(available)
+		catalog.addedEDF = TransferLists.read(added)
+		triggerServerEvent("reloadEDFDefinitions", localPlayer, catalog)
+		closeDialog()
+	end, false)
 end
 
-function edfAddDefs ()
-	local row = guiGridListGetSelectedItem ( definitionsDialog.availEDF )
-	local text = guiGridListGetItemText ( definitionsDialog.availEDF, row, 1 )
-	if text == "" then return end
-	guiGridListRemoveRow ( definitionsDialog.availEDF,row )
-	local newRow = guiGridListAddRow ( definitionsDialog.addedEDF )
-	guiGridListSetItemText ( definitionsDialog.addedEDF, newRow, 1, text, false, false )
-end
-
-function edfRemoveDefs ()
-	local row = guiGridListGetSelectedItem ( definitionsDialog.addedEDF )
-	local text = guiGridListGetItemText ( definitionsDialog.addedEDF, row, 1 )
-	if text == "" then return end
-	guiGridListRemoveRow ( definitionsDialog.addedEDF,row )
-	local newRow = guiGridListAddRow ( definitionsDialog.availEDF )
-	guiGridListSetItemText ( definitionsDialog.availEDF, newRow, 1, text, false, false )
-end
-
-
-function cancelDefinitions ()
-	guiSetVisible ( definitionsDialog.window, false )
-	setGUIShowing(true)
-	guiSetInputEnabled ( false )
-	setWorldClickEnabled ( true )
-end
-
-
-function confirmDefinitions ()
-	dumpEDF("availEDF")
-	--setEDF("availEDF")
-	--
-	dumpEDF("addedEDF")
-	--setEDF("addedEDF")
-	triggerServerEvent ( "reloadEDFDefinitions", localPlayer, allEDF )
-	setGUIShowing(true)
-	guiSetInputEnabled ( false )
-	setWorldClickEnabled ( true )
-	guiSetVisible ( definitionsDialog.window, false )
-end
-
-function dumpEDF(gui)
-	local totalRows = guiGridListGetRowCount(definitionsDialog[gui])
-	local row = 0
-	local items = {}
-	while row ~= totalRows do
-		local text = guiGridListGetItemText ( definitionsDialog[gui], row, 1 )
-		if text ~= "" then
-			table.insert ( items, text )
-		end
-		row = row + 1
-	end
-	allEDF[gui] = items
-end
-
----set functions
-function setEDF(gui)
-	guiGridListClear ( definitionsDialog[gui] )
-	for k,v in ipairs(allEDF[gui]) do
-		local row = guiGridListAddRow ( definitionsDialog[gui] )
-		guiGridListSetItemText ( definitionsDialog[gui], row, 1, v, false, false )
-	end
-end
-
-addEvent ("syncEDFDefinitions",true)
-addEventHandler ( "syncEDFDefinitions", root,
-function ( newEDF )
-	allEDF = newEDF
-	setEDF("availEDF")
-	setEDF("addedEDF")
-end
-)
-
-
+addEvent("syncEDFDefinitions", true)
+addEventHandler("syncEDFDefinitions", root, function(definitions)
+	catalog = definitions
+	if window and guiGetVisible(window) then refreshLists() end
+end)

@@ -1,5 +1,4 @@
 local resourceElementDefinitions = GUIState.definitions.elements
-local definitionsDialog = GUIState.definitions.dialog
 local iconData = GUIState.toolbar.icons
 local topMenuClicked = GUIState.toolbar.actions
 local toolbar = GUIState.toolbar
@@ -121,13 +120,8 @@ topMenuClicked["current elements"] = function ()
 	end
 end
 
-topMenuClicked.definitions = function ()
-	setEDF("availEDF")
-	setEDF("addedEDF")
-	setGUIShowing(false)
-	guiSetInputEnabled ( true )
-	setWorldClickEnabled ( false )
-	guiSetVisible ( definitionsDialog.window, true )
+topMenuClicked.definitions = function()
+	showDefinitionsDialog()
 end
 
 topMenuClicked["save as"] = function ()

@@ -25,14 +25,6 @@ local weather = {
 [20] = "Sandstorm [19]"
 }
 
-local function moveGamemode(from, to)
-	local row = guiGridListGetSelectedItem(from)
-	if row == -1 then return end
-	local name = guiGridListGetItemText(from, row, 1)
-	guiGridListRemoveRow(from, row)
-	guiGridListSetItemText(to, guiGridListAddRow(to), 1, name, false, false)
-end
-
 local function closeMapSettings()
 	mapsettings.hideDescription()
 	guiSetVisible(mapsettings.window, false)
@@ -200,21 +192,7 @@ function createMapSettings()
 	mapsettings.metaVersion = metaField("Version", 0.36)
 	mapsettings.metaDescription = metaField("Description", 0.54, 0.16, 0.7, 60)
 
-	local function gamemodeList(x, title)
-		local list = guiCreateGridList(x, 0.02, 0.3, 0.95, true, mapsettings.gamemodesTab)
-		guiGridListAddColumn(list, title, 0.8)
-		return list
-	end
-	local function transferButton(y, label, from, to)
-		local button = guiCreateButton(0.4, y, 0.2, 0.1, label, true, mapsettings.gamemodesTab)
-		local function transfer() moveGamemode(from, to) end
-		addEventHandler("onClientGUIClick", button, transfer, false)
-		addEventHandler("onClientGUIDoubleClick", from, transfer, false)
-	end
-	mapsettings.availGamemodes = gamemodeList(0.02, "Available gamemodes")
-	mapsettings.addedGamemodes = gamemodeList(0.68, "Added gamemodes")
-	transferButton(0.3, "Add", mapsettings.availGamemodes, mapsettings.addedGamemodes)
-	transferButton(0.6, "Remove", mapsettings.addedGamemodes, mapsettings.availGamemodes)
+	mapsettings.availGamemodes, mapsettings.addedGamemodes = TransferLists.create(mapsettings.gamemodesTab, "gamemodes", 0.02, 0.95)
 	--Add ok/cancel event handlers
 	addEventHandler ( "onClientGUIClick", mapsettings.cancel, cancelMapSettings,false )
 	addEventHandler ( "onClientGUIClick", mapsettings.ok, confirmMapSettings,false )
