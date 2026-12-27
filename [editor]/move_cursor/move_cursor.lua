@@ -41,7 +41,7 @@ local function getCoordsWithBoundingBox(origX, origY, origZ)
 	if (not collisionless) then
 		local newX, newY, newZ = origX, origY, origZ
 		if ignoreElementWalls then
-			local surfaceFound, surfaceX, surfaceY, surfaceZ, element = processLineOfSight(origX, origY, origZ + SURFACE_ERROR_CORRECTION_OFFSET, origX, origY, origZ + minZ, true, true, true, true, true, true, false, true, selectedElement)
+			local surfaceFound, surfaceX, surfaceY, surfaceZ, element = processLineOfSight(origX, origY, origZ + SURFACE_ERROR_CORRECTION_OFFSET, origX, origY, origZ + (minZ or 0), true, true, true, true, true, true, false, true, selectedElement)
 			if (surfaceFound) then
 				newZ = surfaceZ + centerToBaseDistance
 			end
@@ -153,7 +153,10 @@ local function onClientCursorMove_cursor(_, _, absoluteX, absoluteY )
 end
 
 local function rotateWithMouseWheel(key, keyState)
-	if (not rotationless) and getCommandState("mod_rotate") then
+	if not selectedElement or not isElement(selectedElement) then
+		return
+	end
+	if not rotationless and getCommandState("mod_rotate") then
 		rotX, rotY, rotZ = getElementRotation(selectedElement)
 		local speed
 	    if (getCommandState("mod_slow_speed")) then
