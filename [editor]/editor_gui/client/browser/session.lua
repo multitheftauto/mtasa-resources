@@ -49,7 +49,7 @@ function startBrowser(elementType, callback, initialCat, initialModel, rememberL
 	addEventHandler("onClientGUIWorldClick", root, browser.searchClick)
 	bindControl("toggle_cursor", "down", browser.toggleCursor)
 	bindControl("browser_confirm", "down", browser.browserSelected)
-	if GUIState.tutorial.flags.browserBind == elementType then tutorialNext() end
+	GUIState.tutorial.advance(elementType)
 	guiSetText(gui.search, "Search...")
 	gui.list:enable(GUIState.controls.browser_up, GUIState.controls.browser_down)
 	browser.showWindow(true)
@@ -77,18 +77,18 @@ function browser.browserSelected(button)
 end
 
 function browser.applySelected()
-	if not session or GUIState.tutorial.flags.browserDisableKeys then return end
+	if not session or GUIState.tutorial.step.disable == "browser" then return end
 	local item = gui.list:getSelectedText()
 	if not item or not tonumber(item[2]) then return end
 	local category, model = gui.dropdown:getRow(), tonumber(item[2])
 	remembered[browser.elementType] = {category = category, model = model}
 	session.callback(browser.elementType, category, model)
-	if GUIState.tutorial.flags.browserOK == browser.elementType then tutorialNext() end
+	GUIState.tutorial.advance("confirmed:" .. browser.elementType)
 	browser.close()
 end
 
 function browser.browserCancelled(button)
-	if not session or button ~= "left" or GUIState.tutorial.flags.browserOK then return end
+	if not session or button ~= "left" or GUIState.tutorial.step.browserOK then return end
 	session.callback(browser.elementType, session.category, session.model, true)
 	browser.close()
 end

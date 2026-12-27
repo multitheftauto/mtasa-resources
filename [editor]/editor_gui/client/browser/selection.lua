@@ -16,7 +16,7 @@ function browser.gridlistSelect(row)
 		if isElement(browser.mainElement) then browser.look.enable() end
 		preview.stopRotation()
 	end
-	if GUIState.tutorial.flags.callBack then tutorialNext() end
+	GUIState.tutorial.advance("model")
 end
 
 function browser.setDoublesided(button)
@@ -26,7 +26,7 @@ function browser.setDoublesided(button)
 end
 
 function browser.toggleCursor()
-	if GUIState.tutorial.flags.browserDisableCursor then return end
+	if GUIState.tutorial.step.browserDisableCursor then return end
 	if not browser.enabled then
 		unbindControl("toggle_cursor", "down", browser.toggleCursor)
 		return

@@ -16,7 +16,7 @@ GUIState = {
 		look = {distance = 4},
 	},
 	currentElements = {gui = {}, ignored = {}, results = {}, types = {}},
-	tutorial = {flags = {}},
+	tutorial = {step = {}},
 	vehicles = {},
 }
 

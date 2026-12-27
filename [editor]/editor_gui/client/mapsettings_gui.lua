@@ -31,7 +31,7 @@ local function closeMapSettings()
 	setGUIShowing(true)
 	guiSetInputEnabled(false)
 	setWorldClickEnabled(true)
-	if GUIState.tutorial.flags.onMSClose then tutorialNext() end
+	GUIState.tutorial.advance("mapClosed")
 	setCameraMatrix(unpack(mapState.camera))
 end
 

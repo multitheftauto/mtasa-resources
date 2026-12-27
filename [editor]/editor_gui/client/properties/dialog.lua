@@ -71,7 +71,7 @@ end
 -- The exported creation form receives a type and resource instead of an element.
 function openPropertiesBox(element, resourceName, shortcut)
 	if ui.open then return false end
-	if GUIState.tutorial.flags.detectPropertiesBox then tutorialNext() end
+	GUIState.tutorial.advance("properties")
 	closeCurrentBrowser()
 	editor_main.suspend(true)
 	editor_main.showCursor(true)

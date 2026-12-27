@@ -64,7 +64,6 @@
 	<script src="client/tutorialfunctions.lua" type="client" />
 	<script src="client/tutorialdefinition.lua" type="client" />
 	<script src="client/outputmessage.lua" type="client" />
-	<script src="client/welcome.lua" type="client" />
 	<script src="client/getCameraRotation.lua" type="client" validate="false" />
 
 	<!-- Server-side exports -->

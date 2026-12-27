@@ -5,34 +5,18 @@ local toolbar = GUIState.toolbar
 
 local mainRes = getResourceFromName"editor_main"
 
---since the highlighter covers an icon button, this function acts as a redirect and triggers the function for the proper button
-function buttonClicked(mouseButton, state )
-	if state ~= "up" then return end --Happens when you release the click
-	if source == guiGetMouseOverElement() then --we don't attach it to the event handler, because "selected" changes (we can't destroy or order GUI)
-		--tutorial hooks in here
-		if ( GUIState.tutorial.block ) then
-			if toolbar.currentButton == GUIState.tutorial.block and mouseButton == "left" then
-				--if we need to outbranch, these could be made into events later
-				playEditorSound ( 41 )
-				--iconData stores the appropriate function to call for a button.  The button itself is passed as a var in case it's an element icon.
-				iconData[toolbar.currentButton]["clicked"]( toolbar.currentButton, mouseButton )
-				if GUIState.tutorial.flags.blockTutorialNext then return end
-				tutorialNext()
-			end
-		else
-			if toolbar.currentButton then
-				--if we need to outbranch, these could be made into events later
-				playEditorSound ( 41 )
-				--iconData stores the appropriate function to call for a button.  The button itself is passed as a var in case it's an element icon.
-				if (iconData[toolbar.currentButton].name == "save" or iconData[toolbar.currentButton].name == "save as") then
-					exports.editor_main:dropElement()
-				end
-				iconData[toolbar.currentButton]["clicked"]( toolbar.currentButton, mouseButton )
-			end
-		end
-	end
+-- The highlighter redirects clicks to the toolbar icon underneath it.
+function buttonClicked(mouseButton, state)
+	local icon = toolbar.currentButton
+	if state ~= "up" or not icon or source ~= guiGetMouseOverElement() then return end
+	local tutorial = GUIState.tutorial
+	if tutorial.block and (icon ~= tutorial.block or mouseButton ~= "left") then return end
+	local item = iconData[icon]
+	playEditorSound(41)
+	if item.name == "save" or item.name == "save as" then exports.editor_main:dropElement() end
+	item.clicked(icon, mouseButton)
+	if tutorial.block then tutorial.advance(item.name) end
 end
-
 
 ---This is for when one of the element icons is clicked
 function elementIcons_Clicked ( source, mouseButton )

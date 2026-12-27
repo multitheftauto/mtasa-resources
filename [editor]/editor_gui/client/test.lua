@@ -62,7 +62,10 @@ local function resumeEditor()
 	setWorldClickEnabled(true)
 	engineSetAsynchronousLoading(false, true)
 	editor_main.resume(true)
-	if previous == "full" then setCloudsEnabled(false) end
+	if previous == "full" then
+		setCloudsEnabled(false)
+		GUIState.tutorial.advance("testEnded")
+	end
 end
 addEvent("resumeGUI", true)
 addEventHandler("resumeGUI", root, resumeEditor)
@@ -70,7 +73,6 @@ addEventHandler("resumeGUI", root, resumeEditor)
 function stopTest()
 	if pending or mode ~= "full" then return end
 	pending = true
-	if GUIState.tutorial.flags.test then tutorialNext() end
 	triggerServerEvent("stopTest", localPlayer)
 end
 
@@ -84,6 +86,7 @@ addEventHandler("suspendGUI", root, function()
 		suspendEditor()
 	end
 	mode = "full"
+	GUIState.tutorial.advance("testStarted")
 	bindControl("toggle_test", "down", stopTest)
 	addCommandHandler("stoptest", stopTest)
 end)
@@ -106,12 +109,11 @@ local function startFullTest(gamemode)
 	lastGamemode = gamemode ~= "<None>" and gamemode or false
 	editor_main.dropElement()
 	triggerServerEvent("testResource", localPlayer, lastGamemode)
-	if GUIState.tutorial.flags.test then tutorialNext() end
 end
 
 local function quickTest()
 	if mode == "full" then return stopTest() end
-	if pending or mode or GUIState.tutorial.flags.blockQuickTest or guiGetVisible(window) then return end
+	if pending or mode or (GUIState.tutorial.block and GUIState.tutorial.step.wait ~= "testStarted") or guiGetVisible(window) then return end
 	local grid = mapState.controls.addedGamemodes
 	local count = guiGridListGetRowCount(grid)
 	local gamemode = count > 0 and guiGridListGetItemText(grid, count - 1, 1)
