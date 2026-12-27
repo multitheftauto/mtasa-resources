@@ -1,0 +1,97 @@
+local ui = GUIState.properties
+
+local definitions = GUIState.definitions.elements
+
+local function collectChildren(element, base, ignored)
+	for _, child in ipairs(getElementChildren(base)) do
+		if getElementData(child, "me:parent") == element then
+			table.insert(ignored, child)
+		end
+		collectChildren(element, child, ignored)
+	end
+end
+
+local function setupParent(element, definition)
+	ui.parent:setTypes(definition.parents)
+	local ignored = {element}
+	collectChildren(element, getResourceRootElement(getResourceFromName("editor_main")), ignored)
+	ui.parent:setIgnoredElements(ignored)
+	local parent = getElementData(element, "me:parent")
+	if not parent or getElementType(parent) == "map" then parent = nil end
+	ui.parent:setValue(parent)
+	guiSetText(ui.parentLabel, definition.parentName or "parent")
+	ui.describeParent(definition.parentDescription)
+end
+
+local function supportsModel(element, models)
+	if not element or not models then return true end
+	local model = getElementModel(element)
+	for _, candidate in pairs(models) do
+		if tonumber(candidate) == model then return true end
+	end
+	return false
+end
+
+-- Existing elements preview changes locally until the user applies or cancels.
+local function editField(element, field, datatype)
+	if field == "position" then
+		return {edf.edfGetElementPosition(element)}, function(control)
+			edf.edfSetElementPosition(element, unpack(control:getValue()))
+		end
+	elseif field == "rotation" then
+		if datatype == "number" then
+			return select(3, edf.edfGetElementRotation(element)), function(control)
+				edf.edfSetElementRotation(element, 0, 0, control:getValue())
+			end
+		end
+		return {edf.edfGetElementRotation(element)}, function(control)
+			edf.edfSetElementRotation(element, unpack(control:getValue()))
+		end
+	elseif field == "dimension" then
+		return getElementData(element, "me:dimension") or 0, function(control)
+			local dimension = control:getValue()
+			if dimension then setElementData(element, "me:dimension", dimension) end
+		end
+	elseif field == "interior" then
+		return edf.edfGetElementInterior(element), function(control)
+			edf.edfSetElementInterior(element, control:getValue())
+		end
+	elseif field == "alpha" then
+		return edf.edfGetElementAlpha(element) or 255
+	end
+	return edf.edfGetElementProperty(element, field), function(control)
+		edf.edfSetElementProperty(element, field, control:getValue())
+	end
+end
+
+local function addSelectionLock(element)
+	-- "locked" is also a vehicle property. This control only affects the editor.
+	local locked = exports.editor_main:isElementLocked(element)
+	ui.addControl("locked", {
+		datatype = "selection", friendlyname = "locked-s",
+		description = "Locked selection", validvalues = {"false", "true"},
+	}, locked and "true" or "false", function(control)
+		exports.editor_main:lockSelectedElement(element, control:getValue() == "true")
+	end)
+end
+
+function ui.buildFields(elementType, resourceName)
+	local resource = definitions[resourceName] or definitions.editor_main
+	local definition = assert(resource and resource[elementType], "Missing EDF for " .. elementType)
+	local element = ui.element
+	if element then setupParent(element, definition) end
+
+	local fields = {}
+	for name in pairs(definition.data) do table.insert(fields, name) end
+	table.sort(fields, function(a, b) return definition.data[a].index < definition.data[b].index end)
+	for _, name in ipairs(fields) do
+		local field = definition.data[name]
+		if supportsModel(element, field.validModels) then
+			local value, preview
+			if element then value, preview = editField(element, name, field.datatype) end
+			ui.addControl(name, field, value, preview)
+		end
+	end
+	if element then addSelectionLock(element) end
+	ui.sizeContent()
+end
