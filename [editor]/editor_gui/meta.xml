@@ -96,7 +96,12 @@
 
 	<!-- Browser -->
 	<script src="client/browser/browserList.lua" type="client" />
-	<script src="client/browser/browser.lua" type="client" />
+	<script src="client/browser/favourites.lua" type="client" />
+	<script src="client/browser/catalog.lua" type="client" />
+	<script src="client/browser/search.lua" type="client" />
+	<script src="client/browser/selection.lua" type="client" />
+	<script src="client/browser/session.lua" type="client" />
+	<script src="client/browser/window.lua" type="client" />
 	<script src="client/browser/previewelement.lua" type="client" />
 	<script src="client/browser/clientsearch.lua" type="client" />
 	<script src="client/browser/freelook.lua" type="client" /> <!-- Credits to norby89 -->
