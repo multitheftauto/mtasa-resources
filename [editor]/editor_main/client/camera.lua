@@ -94,7 +94,6 @@ function suspend(leavePlayersAttached)
 
 	if (editor.mode == editor.CAMERA_MODE) then
 		triggerEvent("doSetFreecamDisabled", root, true)
-		unbindControl("select_target_mouse", "both", processFreecamClick)
 	elseif (editor.mode == editor.CURSOR_MODE) then
 		showCursor(false,false)
 	end
@@ -111,11 +110,6 @@ function resume(dontEnableMove)
 	end
 
 	outputConsole("Resuming editor_main.")
-
-	if editor.submode == editor.MOUSE_SUBMODE and editor.mode == editor.CAMERA_MODE then
-		bindControl("select_target_mouse", "both", processFreecamClick)
-		bindControl("select_target_keyboard", "both", processFreecamClick)
-	end
 
 	if editor.selectedPart and not dontEnableMove then
 		Movement.getForSubmode(editor.submode).enable()

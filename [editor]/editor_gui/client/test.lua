@@ -113,7 +113,7 @@ function suspendGUI()
 	editor_main.showCursor(false)
 	engineSetAsynchronousLoading ( true, false )
 	editor_main.suspend ()
-	-- Suspending clears editor controls, so bind the test control afterwards.
+	-- Bind stopTest in the suspended controls.
 	setTestControl(stopTest)
 	addCommandHandler ( "stoptest", stopTest )
 	if (not inBasicTest) then return end
@@ -151,7 +151,7 @@ function resumeGUI ()
 	setWorldClickEnabled ( true )
 	engineSetAsynchronousLoading ( false, true )
 	editor_main.resume (true)
-	-- Resuming restores the saved controls; replace any restored test binding.
+	-- Restore the regular shortcut after the test ends.
 	setTestControl(quickTest)
 	g_suspended = false
 	setCloudsEnabled(false)

@@ -18,7 +18,6 @@
 	<script src="client/globals.lua" type="client" />
 
 	<!-- Utils -->
-	<script src="client/controlinterface.lua" type="client" />
 	<script src="server/util.lua" type="server" />
 
 	<!-- Shared resource interfaces and working dimension -->

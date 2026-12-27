@@ -40,7 +40,6 @@ local defaultControls = {
 {	name="properties_toggle",		key ="F3",				friendlyName="Show Properties Box"				},
 {	name="edf_next",				key ="mouse_wheel_up",	friendlyName="EDF Next resource"				},
 {	name="edf_prev",				key ="mouse_wheel_down",friendlyName="EDF Prev resource"				},
--- {	name="currentelements_confirm",			key ="enter",		},
 {	name="currentelements_up",		key ="num_8",			friendlyName="Current Elements Up"				},
 {	name="currentelements_down",	key ="num_2",			friendlyName="Current Elements Down"			},
 {	name="browser_up",				key ="arrow_u",			friendlyName="Model Browser Up"					},
@@ -51,9 +50,6 @@ local defaultControls = {
 {	name="toggle_test",				key ="F5",				friendlyName="Toggle test mode"					},
 {	name="toggle_basictest",		key ="F6",				friendlyName="Toggle basic test mode"			},
 {	name="lock_selected_element",		key ="l",				friendlyName="Lock/Unlock Selected Element"			},
--- {	name="clipboard_copy"			key ="c",		},
--- {	name="clipboard_cut"			key ="x",		},
--- {	name="clipboard_paste"			key ="v",		},
 
 }
 EditorState.controls = {}
@@ -66,7 +62,65 @@ function getControls()
 end
 
 addEvent("onControlPressed")
+addEvent("onEditorSuspended")
+addEvent("onEditorResumed")
+
+local pressed = {}
+local suspended = false
 local commands = {}
+
+function getCommandState(control)
+	return pressed[control]
+end
+
+-- MTA owns the callbacks in their original resource. Both resources subscribe
+-- to the same control events without copying Lua functions between VMs.
+local function controlEvent(control, state)
+	return "editor:control:" .. control .. ":" .. state
+end
+
+local function changeBinding(change, control, state, handler)
+	if not EditorState.controls[control] or type(handler) ~= "function" then return false end
+	if state == "both" then
+		change(controlEvent(control, "down"), localPlayer, handler)
+		change(controlEvent(control, "up"), localPlayer, handler)
+	elseif state == "down" or state == "up" then
+		change(controlEvent(control, state), localPlayer, handler)
+	else
+		return false
+	end
+	return true
+end
+
+local function bindOnce(event, player, handler)
+	-- Re-entering camera mode can request the same binding again.
+	removeEventHandler(event, player, handler)
+	addEventHandler(event, player, handler, false)
+end
+
+function bindControl(control, state, handler)
+	return changeBinding(bindOnce, control, state, handler)
+end
+
+function unbindControl(control, state, handler)
+	return changeBinding(removeEventHandler, control, state, handler)
+end
+
+for control in pairs(EditorState.controls) do
+	addEvent(controlEvent(control, "down"))
+	addEvent(controlEvent(control, "up"))
+	addEvent(controlEvent(control, "suspended"))
+end
+
+addEventHandler("onEditorSuspended", root, function() suspended = true end)
+addEventHandler("onEditorResumed", root, function() suspended = false end)
+
+addEventHandler("onControlPressed", root, function(control, state)
+	if not EditorState.controls[control] or (state ~= "down" and state ~= "up") then return end
+	pressed[control] = state == "down"
+	if suspended and state == "up" then return end
+	triggerEvent(controlEvent(control, suspended and "suspended" or state), localPlayer, control, state)
+end)
 
 local function parseControls(command, keyState)
 	triggerEvent("onControlPressed", localPlayer, commands[command], keyState or "down")
