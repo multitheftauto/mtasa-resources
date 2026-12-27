@@ -1,114 +1,153 @@
-local screenX, screenY = GUIState.screenX, GUIState.screenY
+local save, loadDialog
+local resourceTypes, openMaps = {}, {}
+local selectedMap
 
-local TEST_RESOURCE = "editor_test"
-local DUMP_RESOURCE = "editor_dump"
-local mapsInfo = {}
-local resourcesInfo = {}
-local saveDialog = {}
+function restoreSaveDialog()
+	guiSetEnabled(save.window, true)
+end
 
-function createSaveDialog()
-	saveDialog.window	=	guiCreateWindow ( screenX/2 - 320, screenY/2 - 180, 640, 360, "SAVE...", false )
-	saveDialog.mapsList = guiCreateGridList ( 0.02, 0.08, 0.98, 0.75, true, saveDialog.window )
-	saveDialog.save = guiCreateButton ( 0.780357142, 0.85388845, 0.22857142, 0.05555555, "Save", true, saveDialog.window )
-	saveDialog.cancel = guiCreateButton ( 0.780357142, 0.919444, 0.22857142, 0.05555555, "Cancel", true, saveDialog.window )
-	saveDialog.mapNameLabel = guiCreateLabel ( 0.3, 0.835, 0.45, 0.05555555, "Map Name:", true, saveDialog.window )
-	guiLabelSetVerticalAlign(saveDialog.mapNameLabel, 'center')
-	saveDialog.mapName = guiCreateEdit ( 0.3, 0.9, 0.45, 0.08, "", true, saveDialog.window )
-	saveDialog.directoryLabel = guiCreateLabel ( 0.02, 0.835, 0.25, 0.05555555, "Output Directory:", true, saveDialog.window )
-	guiLabelSetVerticalAlign(saveDialog.directoryLabel, 'center')
-	saveDialog.directory = guiCreateEdit ( 0.02, 0.9, 0.25, 0.08, "", true, saveDialog.window )
-	--
-	guiGridListAddColumn ( saveDialog.mapsList, "Name", 0.4 )
-	guiGridListAddColumn ( saveDialog.mapsList, "Gamemodes", 0.4 )
-	guiGridListAddColumn ( saveDialog.mapsList, "Version", 0.13 )
-	guiGridListSetSelectionMode ( saveDialog.mapsList, 0 )
-	guiSetVisible ( saveDialog.window, false )
-	addEventHandler ( "onClientGUIClick", saveDialog.cancel, closeSaveDialog, false )
-	addEventHandler ( "onClientGUIClick", saveDialog.save, saveMap, false )
-	addEventHandler ( "onClientGUIDoubleClick", saveDialog.mapsList, saveMap, false )
-	addEventHandler ( "onClientGUIClick", saveDialog.mapsList, setSaveEditBoxMapName, false )
-	addEventHandler ( "onClientGUIAccepted", saveDialog.mapName,
-		function ()
-			if guiGetProperty(saveDialog.window, "Disabled") == "False" then
-				saveMap()
-			end
-		end, false )
-	addEventHandler ( "onClientGUIChanged", saveDialog.mapName,
-		function ()
-			local name = guiGetText(source)
-			local correctFormat = string.gsub(name, " ", "-") -- Turn spaces into dashes
-			correctFormat = string.gsub(correctFormat, "[^%w-_{}]", "") -- Then remove bad characters
-			if name ~= correctFormat then
-				guiSetText(source, correctFormat)
-			end
-		end, false )
+local function setDialogVisible(dialog, visible)
+	guiSetVisible(dialog.window, visible)
+	setGUIShowing(not visible)
+	guiSetInputEnabled(visible)
+	setWorldClickEnabled(not visible)
 end
 
 function closeSaveDialog()
-	guiSetVisible ( saveDialog.window, false )
-	setGUIShowing(true)
-	guiSetInputEnabled ( false )
-	setWorldClickEnabled ( true )
-	guiSetProperty(saveDialog.window, "Disabled", "False")
+	restoreSaveDialog()
+	setDialogVisible(save, false)
+	resourceTypes = {}
 end
 
-function saveMap()
-	local mapName = guiGetText ( saveDialog.mapName )
-	if mapName == "" then return end
-	if mapsInfo[string.lower(mapName)] then
-		exports.dialogs:messageBox("Are you sure?", "Are you sure you want to overwrite map \""..mapName.."\"? This will cause original map data to be lost.", "saveCallback", "QUESTION", "YESNO")
-		guiSetProperty(saveDialog.window, "Disabled", "True")
-	elseif resourcesInfo[string.lower(mapName)] then
-		exports.dialogs:messageBox("Cannot save", "Unable to save to \""..mapName.."\" You cannot overwrite non-map resources.", false, "ERROR", "OK")
+function closeLoadDialog()
+	setDialogVisible(loadDialog, false)
+	openMaps = {}
+end
+
+local function selectedName(list)
+	local row = guiGridListGetSelectedItem(list)
+	if row ~= -1 then return guiGridListGetItemText(list, row, 1) end
+end
+
+local function openMap()
+	selectedMap = selectedName(loadDialog.list)
+	if not selectedMap then return end
+	exports.dialogs:messageBox("Are you sure?", 'Are you sure you want to load map "' .. selectedMap .. '"?\nAny unsaved changes will be lost.', "openCallback", "QUESTION", "YESNO")
+end
+
+function openCallback(result)
+	if result == "YES" then editor_main.openResource(selectedMap) end
+end
+
+local function saveMap()
+	local name = guiGetText(save.name)
+	if name == "" or not guiGetEnabled(save.window) then return end
+	local kind = resourceTypes[name:lower()]
+	local question = 'Are you sure you want to save to "' .. name .. '"?'
+	if kind == "map" then
+		question = 'Are you sure you want to overwrite map "' .. name .. '"? This will cause original map data to be lost.'
+	elseif kind then
+		exports.dialogs:messageBox("Cannot save", 'Unable to save to "' .. name .. '". You cannot overwrite non-map resources.', false, "ERROR", "OK")
+		return
+	end
+	guiSetEnabled(save.window, false)
+	exports.dialogs:messageBox("Are you sure?", question, "saveCallback", "QUESTION", "YESNO")
+end
+
+function saveCallback(result)
+	if result == "YES" then
+		editor_main.saveResource(guiGetText(save.name), guiGetText(save.directory))
 	else
-		exports.dialogs:messageBox("Are you sure?", "Are you sure you want to save to \""..mapName.."\"?", "saveCallback", "QUESTION", "YESNO")
-		guiSetProperty(saveDialog.window, "Disabled", "True")
+		restoreSaveDialog()
 	end
 end
 
-function saveCallback(callbackResult)
-	if callbackResult == "YES" then
-		local resourceName = guiGetText ( saveDialog.mapName )
-		local directory = guiGetText ( saveDialog.directory )
-		editor_main.saveResource ( resourceName, directory )
-	else
-		guiSetProperty(saveDialog.window, "Disabled", "False")
-	end
+local function addMap(list, map)
+	local row = guiGridListAddRow(list)
+	guiGridListSetItemText(list, row, 1, map.name, false, false)
+	guiGridListSetItemText(list, row, 2, map.gamemodes, false, false)
+	guiGridListSetItemText(list, row, 3, map.version, false, false)
 end
 
-addEvent ( "saveAsShowDialog", true )
-function saveShowDialog( resources, directory )
-	if ( exports.editor_main:getMode() ~= 2 ) then
-		exports.editor_main:setMode(2)
-	end
-	setGUIShowing(false)
-	guiSetInputEnabled ( true )
-	setWorldClickEnabled ( false )
-	guiSetText ( saveDialog.mapName, "" )
-	directory = ( type( directory ) == 'string' ) and string.match(directory, "%[(%a+)%]")
-	guiSetText ( saveDialog.directory, directory or '' )
-	guiGridListClear ( saveDialog.mapsList )
-	for i,res in ipairs(resources) do
-		if res["type"] == "map" and string.lower(res["friendlyName"]) ~= TEST_RESOURCE and string.lower(res["friendlyName"]) ~= DUMP_RESOURCE then
-			local row = guiGridListAddRow ( saveDialog.mapsList )
-			guiGridListSetItemText ( saveDialog.mapsList, row, 1, res["friendlyName"], false, false )
-			guiGridListSetItemText ( saveDialog.mapsList, row, 2, res["gamemodes"], false, false )
-			guiGridListSetItemText ( saveDialog.mapsList, row, 3, res["version"], false, false )
-			mapsInfo[string.lower(res["friendlyName"])] = true
+local function filterMaps()
+	local query = utf8.lower(guiGetText(loadDialog.search))
+	guiGridListClear(loadDialog.list)
+	for _, map in ipairs(openMaps) do
+		if query == "" or utf8.find(utf8.lower(map.name), query, 1, true) then
+			addMap(loadDialog.list, map)
 		end
-		resourcesInfo[string.lower(res["friendlyName"])] = true
 	end
-	guiSetVisible ( saveDialog.window, true )
-	guiBringToFront( saveDialog.mapName )
 end
-addEventHandler ( "saveAsShowDialog", root, saveShowDialog )
 
-function setSaveEditBoxMapName()
-	local row = guiGridListGetSelectedItem ( saveDialog.mapsList )
-	if row == -1 then
-		guiSetText ( saveDialog.mapName, "" )
-	else
-		local mapName = guiGridListGetItemText ( saveDialog.mapsList, row, 1 )
-		guiSetText ( saveDialog.mapName, mapName )
+addEvent("openShowDialog", true)
+addEventHandler("openShowDialog", root, function(resources)
+	guiSetText(loadDialog.search, "")
+	openMaps = resources
+	filterMaps()
+	setDialogVisible(loadDialog, true)
+end)
+
+addEvent("saveAsShowDialog", true)
+addEventHandler("saveAsShowDialog", root, function(resources, directory)
+	if exports.editor_main:getMode() ~= 2 then exports.editor_main:setMode(2) end
+	guiSetText(save.name, "")
+	guiSetText(save.directory, type(directory) == "string" and directory:match("%[(%a+)%]") or "")
+	guiGridListClear(save.list)
+	resourceTypes = {}
+	for _, resource in ipairs(resources) do
+		local name = resource.name:lower()
+		if name == "editor_test" or name == "editor_dump" then
+			resourceTypes[name] = "reserved"
+		else
+			resourceTypes[name] = resource.type
+			if resource.type == "map" then addMap(save.list, resource) end
+		end
 	end
+	setDialogVisible(save, true)
+	guiBringToFront(save.name)
+end)
+
+local function createDialog(action, submit, cancel)
+	local window = guiCreateWindow(GUIState.screenX / 2 - 320, GUIState.screenY / 2 - 180, 640, 360, action:upper() .. "...", false)
+	local list = guiCreateGridList(0.02, 0.08, 0.98, 0.75, true, window)
+	guiGridListAddColumn(list, "Name", 0.4)
+	guiGridListAddColumn(list, "Gamemodes", 0.4)
+	guiGridListAddColumn(list, "Version", 0.13)
+	guiGridListSetSelectionMode(list, 0)
+	guiSetVisible(window, false)
+	local function button(y, label, handler)
+		local control = guiCreateButton(0.780357142, y, 0.22857142, 0.05555555, label, true, window)
+		addEventHandler("onClientGUIClick", control, handler, false)
+	end
+	button(0.85388845, action, submit)
+	button(0.919444, "Cancel", cancel)
+	addEventHandler("onClientGUIDoubleClick", list, submit, false)
+	return {window = window, list = list}
+end
+
+function createLoadDialog()
+	loadDialog = createDialog("Open", openMap, closeLoadDialog)
+	guiWindowSetSizable(loadDialog.window, false)
+	loadDialog.search = guiCreateEdit(0.02, 0.87388845, 0.75, 0.08, "", true, loadDialog.window)
+	addEventHandler("onClientGUIChanged", loadDialog.search, filterMaps, false)
+end
+
+function createSaveDialog()
+	save = createDialog("Save", saveMap, closeSaveDialog)
+	local function field(x, width, title)
+		local label = guiCreateLabel(x, 0.835, width, 0.05555555, title, true, save.window)
+		guiLabelSetVerticalAlign(label, "center")
+		return guiCreateEdit(x, 0.9, width, 0.08, "", true, save.window)
+	end
+	save.name = field(0.3, 0.45, "Map Name:")
+	save.directory = field(0.02, 0.25, "Output Directory:")
+	addEventHandler("onClientGUIClick", save.list, function()
+		guiSetText(save.name, selectedName(save.list) or "")
+	end, false)
+	addEventHandler("onClientGUIAccepted", save.name, saveMap, false)
+	addEventHandler("onClientGUIChanged", save.name, function()
+		local name = guiGetText(source)
+		local clean = name:gsub(" ", "-"):gsub("[^%w-_{}]", "")
+		if name ~= clean then guiSetText(source, clean) end
+	end, false)
 end

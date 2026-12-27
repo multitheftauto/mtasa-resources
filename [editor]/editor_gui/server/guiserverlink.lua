@@ -9,33 +9,24 @@ function loadsave_getResources(dialog, player)
 	if not event then return false end
 
 	player = client or player or source
-	local mapResources = getResources()
-	local maps = {}
-	local mapInfo
-	for k,resource in ipairs(mapResources) do
-		local resourceName = getResourceName ( resource )
-		mapInfo = { name = resourceName }
-		table.insert(maps, mapInfo)
-		if mapmanager.isMap (resource) then
-			mapInfo["type"] = "map"
-			local gamemodes = mapmanager.getGamemodesCompatibleWithMap (resource)
-			mapInfo["gamemodes"] = ""
-			for i,gamemode in ipairs(gamemodes) do
-				local prefix = ","
-				if i == 1 then prefix = "" end
-				mapInfo["gamemodes"] = mapInfo["gamemodes"]..prefix..getResourceName(gamemode)
+	local resources = {}
+	for _, resource in ipairs(getResources()) do
+		local name = getResourceName(resource)
+		if mapmanager.isMap(resource) then
+			local modes = {}
+			for i, mode in ipairs(mapmanager.getGamemodesCompatibleWithMap(resource)) do
+				modes[i] = getResourceName(mode)
 			end
-		elseif mapmanager.isGamemode ( resource ) then
-			mapInfo["type"] = "gamemode"
-		else
-			mapInfo["type"] = "script"
+			resources[#resources + 1] = {
+				name = name, type = "map", gamemodes = table.concat(modes, ","),
+				version = getResourceInfo(resource, "version") or "",
+			}
+		elseif dialog == "saveAs" then
+			resources[#resources + 1] = {name = name, type = "resource"}
 		end
-		mapInfo["version"] = getResourceInfo ( resource, "version" ) or ""
-		mapInfo["friendlyName"] = resourceName
 	end
-	table.sort(maps, function(a, b) return a.name < b.name end)
-	local currentDirectory = get('*editor_main.mapResourceOrganizationalDirectory')
-	triggerClientEvent ( player, event, player, maps, currentDirectory )
+	table.sort(resources, function(a, b) return a.name < b.name end)
+	triggerClientEvent(player, event, player, resources, get("*editor_main.mapResourceOrganizationalDirectory"))
 end
 addEventHandler ( "loadsave_getResources", root, loadsave_getResources )
 
