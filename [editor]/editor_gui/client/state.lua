@@ -9,7 +9,7 @@ GUIState = {
 	definitions = {elements = {}, dialog = {}},
 	options = {},
 	properties = {},
-	map = {controls = {}, rows = {}, settings = {}},
+	map = {controls = {}, settings = {}},
 	browser = {
 		gui = {},
 		preview = {x = 100, y = 100, z = 15000},

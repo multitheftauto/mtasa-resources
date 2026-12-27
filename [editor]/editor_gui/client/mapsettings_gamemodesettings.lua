@@ -1,191 +1,114 @@
 local mapState = GUIState.map
-local mapsettings = mapState.controls
-local rowData = mapState.rows
+local controls = mapState.controls
+local definitions = {}
+local rows, values = {}, {}
+local selected, widget
 
-local edfSettings = {}
-mapsettings.rowValues = {}
-mapsettings.gamemodeSettings = {}
-local valueWidget
-local isHandled
-addEventHandler ( "doLoadEDF", root,
-function(tableEDF, resource, isMapLoading)
-	--store all our data neatly under the resource
-	edfSettings[resource] = tableEDF["settings"]
-	refreshGamemodeSettings()
-	--send back the interpreted gui table so the server knows the settings !!Lazy, server could interpret this info or only one client could send it
-	-- prevent edf from overwriting map settings while the map is being loaded
-	if not isMapLoading then
-		mapsettings.gamemodeSettings = copyTable ( mapsettings.rowValues )
-		mapState.settings.rowData = rowData
-		mapState.settings.gamemodeSettings = mapsettings.gamemodeSettings
-		triggerServerEvent ( "doSaveMapSettings", localPlayer, mapState.settings, true )
-	end
-end )
+local function finishSetting()
+	if not widget then return end
+	local value = widget:getValue()
+	if value == "" or value == nil then value = rows[selected].default end
+	values[selected] = value
+	widget:destroy()
+	selected, widget = nil, nil
+end
 
-addEventHandler ( "doUnloadEDF", root,
-function(resource, isMapLoading)
-	--store all our data neatly under the resource
-	edfSettings[resource] = nil
-	refreshGamemodeSettings()
-	--send back the interpreted gui table so the server knows the settings !!Lazy, server could interpret this info or only one client could send it
-	-- prevent edf from overwriting map settings while the map is being loaded
-	if not isMapLoading then
-		mapsettings.gamemodeSettings = copyTable ( mapsettings.rowValues )
-		mapState.settings.rowData = rowData
-		mapState.settings.gamemodeSettings = mapsettings.gamemodeSettings
-		triggerServerEvent ( "doSaveMapSettings", localPlayer, mapState.settings, true )
+local function showDetails(visible)
+	for _, name in ipairs({"description", "value", "required", "friendlyName"}) do
+		guiSetVisible(controls[name], visible)
 	end
-end )
+end
+
+function settingsListClicked()
+	local row = guiGridListGetSelectedItem(controls.settingsList)
+	if row == selected then return end
+	finishSetting()
+	local data = rows[row]
+	showDetails(data ~= nil)
+	if not data then return end
+	guiSetText(controls.required, data.required and "REQUIRED" or "Optional")
+	guiSetText(controls.friendlyName, data.friendlyname or data.internalName)
+	guiSetText(controls.description, data.description or "")
+
+	local options = {x = 208, y = 182, label = "Enabled", parent = controls.gamemodeSettingsTab}
+	local kind = gettok(data.datatype, 1, 58)
+	if kind == "element" or kind == "selection" then
+		local key = kind == "element" and "types" or "validvalues"
+		options[key] = split(gettok(data.datatype, 2, 58) or kind, 44)
+	else
+		kind = data.datatype
+	end
+	selected = row
+	widget = editingControl[kind]:create(options)
+	if values[row] ~= nil then widget:setValue(values[row]) end
+end
+
+function resetGamemodeEditor()
+	finishSetting()
+	showDetails(false)
+	guiGridListSetSelectedItem(controls.settingsList, -1, -1)
+end
 
 function refreshGamemodeSettings()
-	guiGridListClear ( mapsettings.settingsList )
-	local resourceCount = 0
-	for resourceName,valueTable in pairs(edfSettings) do
-		local row = guiGridListAddRow ( mapsettings.settingsList )
-		guiGridListSetItemText ( mapsettings.settingsList, row, 1, resourceName, true, false )
-		local count = 0
-		for dataName, dataInfo in pairs(valueTable) do
-			count = count + 1
-			local subRow = guiGridListAddRow ( mapsettings.settingsList )
-			guiGridListSetItemText ( mapsettings.settingsList, subRow, 1, dataName, false, false )
-			rowData[subRow] = dataInfo
-			rowData[subRow].resourceName = resourceName
-			rowData[subRow].internalName = dataName
-			mapsettings.rowValues[subRow] = dataInfo.default
-			if mapState.settings.newSettings and mapState.settings.newSettings[dataName] then
-				mapsettings.rowValues[subRow] = mapState.settings.newSettings[dataName]
-			end
-
-			if mapState.settings.gamemodeSettings and mapState.settings.gamemodeSettings[subRow] then
-				mapsettings.rowValues[subRow] = mapState.settings.gamemodeSettings[subRow]
-			end
-		end
-		if count == 0 then
-			guiGridListRemoveRow ( mapsettings.settingsList, row )
-		else
-			resourceCount = resourceCount + 1
+	resetGamemodeEditor()
+	rows, values = {}, {}
+	local list = controls.settingsList
+	local settings = mapState.settings
+	local saved = {}
+	for index, value in pairs(settings.gamemodeSettings or {}) do
+		local data = settings.rowData and settings.rowData[index]
+		if data and data.resourceName and data.internalName then
+			saved[data.resourceName] = saved[data.resourceName] or {}
+			saved[data.resourceName][data.internalName] = value
 		end
 	end
-	if resourceCount == 0 then
-		local row = guiGridListAddRow ( mapsettings.settingsList )
-		guiGridListSetItemText ( mapsettings.settingsList, row, 1, "No Settings definitions", true, false )
-	end
-	mapsettings.gamemodeSettings = copyTable ( mapsettings.rowValues )
-end
-
-local requiredText = { [true]="REQUIRED" }
-function settingsListClicked()
-	local row = guiGridListGetSelectedItem ( mapsettings.settingsList )
-	local data = rowData[row]
-	if row == mapState.previousRow then return end
-	if ( valueWidget ) and ( mapState.previousRow ) then
-		mapsettings.rowValues[mapState.previousRow] = valueWidget:getValue()
-		if ( mapsettings.rowValues[mapState.previousRow] == "" or mapsettings.rowValues[mapState.previousRow] == nil ) and ( rowData[mapState.previousRow] ) and ( rowData[mapState.previousRow].default ) then
-			mapsettings.rowValues[mapState.previousRow] = rowData[mapState.previousRow].default
-		end
-	end
-	if data then
-		toggleSettingsGUI(true)
-		guiSetText ( mapsettings.required, requiredText[data.required] or "Optional" )
-		local name = data.internalName
-		if ( data.friendlyname  ) then
-			name = data.friendlyname
-		end
-		guiSetText ( mapsettings.friendlyName, name )
-		--
-		if ( data.description ) then
-			guiSetText ( mapsettings.description, data.description )
-		end
-		--
-		local dataType = data.datatype
-		if ( valueWidget ) then
-			valueWidget:destroy()
-			valueWidget = nil
-		end
-		local key,rows = gettok ( data.datatype,1,58 ),nil
-		local token2 = gettok ( data.datatype,2,58 ) or key
-		if key == "element" then
-			dataType = key
-			key = "types"
-			rows = split(token2,44)
-		elseif key == "selection" then
-			dataType = key
-			key = "validvalues"
-			rows = split(token2,44)
-		end
-
-		valueWidget = editingControl[dataType]:create{x=208,y=182,label="Enabled",parent=mapsettings.gamemodeSettingsTab,[key]=rows}
-		if mapsettings.rowValues[row] then
-			valueWidget:setValue(mapsettings.rowValues[row])
-		elseif data.default then
-			valueWidget:setValue(data.default)
-		end
-	else
-		toggleSettingsGUI(false)
-	end
-	mapState.previousRow = row
-end
-
-function toggleSettingsGUI(bool)
-	if bool then
-		if not isHandled then
-			isHandled = true
-			addEventHandler ( "onClientGUIMouseDown",root,applyGamemodeSettings )
-		end
-	else
-		isHandled = false
-		removeEventHandler ( "onClientGUIMouseDown",root,applyGamemodeSettings )
-		if mapState.previousRow ~= -1 then
-			if valueWidget then
-				mapsettings.rowValues[mapState.previousRow] = valueWidget:getValue()
-				if ( mapsettings.rowValues[mapState.previousRow] == "" or mapsettings.rowValues[mapState.previousRow] == nil ) and ( rowData[mapState.previousRow] ) and ( rowData[mapState.previousRow].default ) then
-					mapsettings.rowValues[mapState.previousRow] = rowData[mapState.previousRow].default
+	guiGridListClear(list)
+	for resource, definitionsByName in pairs(definitions) do
+		if next(definitionsByName) then
+			guiGridListSetItemText(list, guiGridListAddRow(list), 1, resource, true, false)
+			for name, data in pairs(definitionsByName) do
+				local row = guiGridListAddRow(list)
+				guiGridListSetItemText(list, row, 1, name, false, false)
+				data.resourceName, data.internalName = resource, name
+				rows[row] = data
+				local value = data.default
+				if settings.newSettings and settings.newSettings[name] ~= nil then value = settings.newSettings[name] end
+				if saved[resource] and saved[resource][name] ~= nil then
+					value = saved[resource][name]
+				elseif not settings.rowData and settings.gamemodeSettings and settings.gamemodeSettings[row] ~= nil then
+					value = settings.gamemodeSettings[row]
 				end
+				values[row] = value
 			end
 		end
 	end
-	if mapsettings.applyGamemodeSettings then
-		guiSetVisible ( mapsettings.applyGamemodeSettings, bool)
-	end
-	guiSetVisible ( mapsettings.description,bool )
-	guiSetVisible ( mapsettings.value,bool)
-	guiSetVisible ( mapsettings.required, bool)
-	guiSetVisible ( mapsettings.friendlyName, bool)
-	if ( valueWidget ) then
-		valueWidget:destroy()
-		valueWidget = nil
+	if not next(rows) then
+		guiGridListSetItemText(list, guiGridListAddRow(list), 1, "No Settings definitions", true, false)
 	end
 end
 
-function applyGamemodeSettings()
-	if source == mapsettings.settingsList then return end
-	local row = guiGridListGetSelectedItem ( mapsettings.settingsList )
-	if row == -1 then return end
-	mapsettings.rowValues[row] = valueWidget:getValue()
-	if ( mapsettings.rowValues[row] == "" or mapsettings.rowValues[row] == nil ) and ( rowData[row] ) and ( rowData[row].default ) then
-		mapsettings.rowValues[row] = rowData[row].default
-	end
+function saveGamemodeSettings(definitionsChanged)
+	resetGamemodeEditor()
+	mapState.settings.rowData = rows
+	mapState.settings.gamemodeSettings = {}
+	for row, value in pairs(values) do mapState.settings.gamemodeSettings[row] = value end
+	triggerServerEvent("doSaveMapSettings", localPlayer, mapState.settings, definitionsChanged)
 end
 
-function settingsListMouseDown( button,state,x,y )
-	if state == "up" then return end
-	settingsListClicked()
+local function updateDefinitions(resource, settings, loading)
+	definitions[resource] = settings
+	refreshGamemodeSettings()
+	if not loading then saveGamemodeSettings(true) end
 end
 
-function copyTable ( theTable )
-	local copiedTable = {}
-	for k,v in pairs(theTable) do
-		copiedTable[k] = v
-	end
-	return copiedTable
-end
+addEventHandler("doLoadEDF", root, function(edf, resource, loading)
+	updateDefinitions(resource, edf.settings, loading)
+end)
 
-addEventHandler ( "saveloadtest_return", root,
-	function ( command )
-		if command == "new" then
-			mapsettings.rowValues = {}
-			mapsettings.gamemodeSettings = {}
-			refreshGamemodeSettings()
-		end
-	end
-)
+addEventHandler("doUnloadEDF", root, function(resource, loading)
+	updateDefinitions(resource, nil, loading)
+end)
+
+addEventHandler("saveloadtest_return", root, function(command)
+	if command == "new" then refreshGamemodeSettings() end
+end)

@@ -1,4 +1,3 @@
-local mapsettings = GUIState.map.controls
 local resourceElementDefinitions = GUIState.definitions.elements
 local definitionsDialog = GUIState.definitions.dialog
 local iconData = GUIState.toolbar.icons
@@ -109,18 +108,8 @@ function topMenuClicked.test ()
 	testShowDialog()
 end
 
-topMenuClicked["map settings"] = function ()
-	guiGridListSetSelectedItem ( mapsettings.settingsList, -1, -1 )
-	storeOldMapSettings()
-	toggleSettingsGUI(false)
-	addEventHandler ( "onClientGUIMouseDown", mapsettings.settingsList, settingsListMouseDown )
-	mapsettings.rowValues = copyTable ( mapsettings.gamemodeSettings )
-	setMapSettings()
-	setGUIShowing(false)
-	guiSetInputEnabled ( true )
-	setWorldClickEnabled ( false )
-	guiSetVisible(mapsettings.window, true )
-	GUIState.map.camera = {getCameraMatrix()}
+topMenuClicked["map settings"] = function()
+	showMapSettings()
 end
 
 topMenuClicked["current elements"] = function ()

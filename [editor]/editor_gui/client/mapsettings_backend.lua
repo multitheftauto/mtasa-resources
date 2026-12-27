@@ -1,205 +1,72 @@
 local mapState = GUIState.map
-local mapsettings = mapState.controls
+local controls = mapState.controls
+local fields = {
+	"locked_time", "useLODs", "removeMapElementData", "timeHour", "timeMinute",
+	"gamespeed", "gravity", "waveheight", "minplayers", "maxplayers",
+	"metaAuthor", "metaDescription", "metaName", "metaVersion",
+}
+local lists = {"availGamemodes", "addedGamemodes"}
 
---store defaults
-local MINUTE_DURATION = 2147483647
-local SET_TIME_TIMER
-local previousEnvironment, radioPresetWeather = {}
-local mapSettingFunctionsGet = {}
-local mapSettingFunctionsSet = {}
-local mapSettingTypes = {
-"locked_time",
-"useLODs",
-"removeMapElementData",
-"timeHour",
-"timeMinute",
-"gamespeed",
-"gravity",
-"waveheight",
-"metaAuthor",
-"metaDescription",
-"metaName",
-"metaVersion",
-"maxplayers",
-"minplayers"
-}
-local mapSettingSpecial = {
-["availGamemodes"] = "gridlist",
-["addedGamemodes"] = "gridlist",
-["gamemodeSettings"] = "",
-["newSettings"] = "",
-["rowData"] = "",
-["weather"] = "weather",
-}
-local mapSettingChangeHandled = { --Ones that change live
-	"customWeather",
-	"weather",
-	"timeHour",
-	"timeMinute",
-	"waveheight",
-}
-
-local function deepTableEqual(table1, table2)
-	--compare table1 keys with table2's, mark the ones we compare
-	local checked = {}
-	for k, v in pairs(table1) do
-		if type(v) == "table" then
-			if type(table2[k]) == "table" then
-				local result = deepTableEqual(v, table2[k])
-				if not result then
-					return false
-				end
-			else
-				return false
-			end
-		else
-			if v ~= table2[k] then
-				return false
-			end
-		end
-		checked[k] = true
+function freezeTime(enabled, hour, minute)
+	if enabled then
+		setTime(hour, minute)
+		setMinuteDuration(2147483647)
+	else
+		setMinuteDuration(1000)
+		if hour and minute then return setTime(hour, minute) end
 	end
-	--if one key in table2 was not checked, table2 has more keys than table1
-	for k in pairs(table2) do
-		if not checked[k] then
-			return false
-		end
-	end
-
-	return true
 end
 
-function storeOldMapSettings()
-	previousEnvironment = {}
-	for i,setting in ipairs(mapSettingChangeHandled) do
-		previousEnvironment[setting] = mapsettings[setting]:getValue()
-	end
-	radioPresetWeather = guiRadioButtonGetSelected ( mapsettings.radioPreset )
-end
+addEventHandler("onClientResourceStart", resourceRoot, function()
+	freezeTime(true, 12, 0)
+end)
 
-function undoEnvironment()
-	for k,control in ipairs(mapSettingChangeHandled) do
-		local value = mapsettings[control]:getValue()
-		local modified
-
-		if type(value) ~= "table" then
-			modified = (value ~= previousEnvironment[control])
-		else
-			modified = not deepTableEqual(value, previousEnvironment[control])
-		end
-
-		if modified then
-			mapsettings[control]:setValue(previousEnvironment[control])
-		end
-	end
-	guiRadioButtonSetSelected ( mapsettings.radioPreset, radioPresetWeather )
-	mapsettings_radioChange ()
-end
-
-
-addEventHandler ( "onClientResourceStart", resourceRoot,
-	function()
-		freezeTime ( true, 12, 00 )
-	end
-)
-
-addEvent ( "syncMapSettings",true)
-addEventHandler ( "syncMapSettings", root,
-function ( newMapSettings )
-	mapState.settings = newMapSettings
-	freezeTime ( true, mapState.settings.timeHour, mapState.settings.timeMinute )
-	setWeather ( mapState.settings.weather )
+addEvent("syncMapSettings", true)
+addEventHandler("syncMapSettings", root, function(settings)
+	mapState.settings = settings
+	freezeTime(true, settings.timeHour, settings.timeMinute)
 	refreshGamemodeSettings()
 	setMapSettings()
-end
-)
-
-function freezeTime ( enabled, hr, mn )
-	if enabled then
-		setTime ( hr, mn )
-		setMinuteDuration ( MINUTE_DURATION )
-	else
-		setMinuteDuration ( 1000 )
-		if hr and mn then
-			return setTime ( hr, mn )
-		end
-	end
-end
+end)
 
 function dumpMapSettings()
-	--first we dump the settings
-	for k,gui in pairs(mapSettingTypes) do
-		mapState.settings[gui] = mapsettings[gui]:getValue()
+	local settings = mapState.settings
+	for _, name in ipairs(fields) do
+		settings[name] = controls[name]:getValue()
 	end
-	--these are special
-	for gui,setType in pairs(mapSettingSpecial) do
-		if ( mapSettingFunctionsGet[setType] ) then
-			mapSettingFunctionsGet[setType]( gui )
+	for _, name in ipairs(lists) do
+		local list, items = controls[name], {}
+		for row = 0, guiGridListGetRowCount(list) - 1 do
+			local text = guiGridListGetItemText(list, row, 1)
+			if text ~= "" then items[#items + 1] = text end
 		end
+		settings[name] = items
 	end
+	settings.weather = guiRadioButtonGetSelected(controls.radioPreset)
+		and controls.weather:getRow() - 1 or controls.customWeather:getValue()
 end
 
 function setMapSettings()
-	--copy over the temporary gamemode settings - not just reference it
-	--we update the settings
-	for gui,value in pairs(mapState.settings) do
-		local theType = mapSettingSpecial[gui]
-		if theType then
-			if 	mapSettingFunctionsSet[theType] then
-				mapSettingFunctionsSet[theType](gui)
-			end
-		else
-			mapsettings[gui]:setValue(value)
-		end
-		--[[
-		if mapSettingAction[gui] then
-			mapSettingAction[gui]()
-		end
-		]]
+	local settings = mapState.settings
+	for _, name in ipairs(fields) do
+		if settings[name] ~= nil then controls[name]:setValue(settings[name]) end
 	end
-end
-
---Previously individual all widgets had their own mapSettingFunctionsGet/Set functions.  This is now handled by a generic system using classes
---Gridlists/Settings however still use the old system because they require lots of special code, and are not needed in terms of EDF.
-function mapSettingFunctionsGet.weather( gui )
-	if guiRadioButtonGetSelected ( mapsettings.radioPreset ) then
-		mapState.settings[gui] = mapsettings.weather:getRow() - 1
-	else
-		mapState.settings[gui] = mapsettings.customWeather:getValue()
+	for _, name in ipairs(lists) do
+		local list = controls[name]
+		guiGridListClear(list)
+		for _, text in ipairs(settings[name] or {}) do
+			guiGridListSetItemText(list, guiGridListAddRow(list), 1, text, false, false)
+		end
 	end
-end
-
-function mapSettingFunctionsSet.weather( gui )
-	if tonumber(mapState.settings[gui]) > 19 then
-		guiRadioButtonSetSelected ( mapsettings.radioCustom,true )
-		mapsettings.customWeather:setValue(mapState.settings[gui])
+	local weather = tonumber(settings.weather)
+	if not weather then return end
+	if weather > 19 then
+		guiRadioButtonSetSelected(controls.radioCustom, true)
+		controls.customWeather:setValue(weather)
 	else
-		guiRadioButtonSetSelected ( mapsettings.radioPreset,true )
-		guiSetText(mapsettings.customWeather.GUI.editField,"")
-		mapsettings.weather:setValue(mapState.settings[gui] + 1)
+		guiRadioButtonSetSelected(controls.radioPreset, true)
+		guiSetText(controls.customWeather.GUI.editField, "")
+		controls.weather:setValue(weather + 1)
 	end
 	mapsettings_radioChange()
-end
-
-function mapSettingFunctionsGet.gridlist( gui )
-	local totalRows = guiGridListGetRowCount(mapsettings[gui])
-	local row = 0
-	local items = {}
-	while row ~= totalRows do
-		local text = guiGridListGetItemText ( mapsettings[gui], row, 1 )
-		if text ~= "" then
-			table.insert ( items, text )
-		end
-		row = row + 1
-	end
-	mapState.settings[gui] = items
-end
-
----set functions
-function mapSettingFunctionsSet.gridlist( gui )
-	guiGridListClear ( mapsettings[gui] )
-	for k,v in ipairs(mapState.settings[gui]) do
-		local row = guiGridListAddRow ( mapsettings[gui] )
-		guiGridListSetItemText ( mapsettings[gui], row, 1, v, false, false )
-	end
 end

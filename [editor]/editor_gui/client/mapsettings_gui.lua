@@ -1,6 +1,5 @@
 local mapState = GUIState.map
 local mapsettings = mapState.controls
-local rowData = mapState.rows
 local screenX, screenY = GUIState.screenX, GUIState.screenY
 
 local weather = {
@@ -26,6 +25,72 @@ local weather = {
 [20] = "Sandstorm [19]"
 }
 
+local function moveGamemode(from, to)
+	local row = guiGridListGetSelectedItem(from)
+	if row == -1 then return end
+	local name = guiGridListGetItemText(from, row, 1)
+	guiGridListRemoveRow(from, row)
+	guiGridListSetItemText(to, guiGridListAddRow(to), 1, name, false, false)
+end
+
+local function closeMapSettings()
+	mapsettings.hideDescription()
+	guiSetVisible(mapsettings.window, false)
+	setGUIShowing(true)
+	guiSetInputEnabled(false)
+	setWorldClickEnabled(true)
+	if GUIState.tutorial.flags.onMSClose then tutorialNext() end
+	setCameraMatrix(unpack(mapState.camera))
+end
+
+function showMapSettings()
+	mapState.camera = {getCameraMatrix()}
+	refreshGamemodeSettings()
+	setMapSettings()
+	setGUIShowing(false)
+	guiSetInputEnabled(true)
+	setWorldClickEnabled(false)
+	guiSetVisible(mapsettings.window, true)
+end
+
+local function cancelMapSettings()
+	resetGamemodeEditor()
+	setMapSettings()
+	local settings = mapState.settings
+	setTime(settings.timeHour, settings.timeMinute)
+	setWaveHeight(settings.waveheight)
+	closeMapSettings()
+end
+
+local function invalid(field)
+	exports.dialogs:messageBox("Bad value", "Invalid " .. field .. " specified", false, "ERROR", "OK")
+end
+
+local function confirmMapSettings()
+	local version = mapsettings.metaVersion:getValue() or ""
+	if not (version:match("^%d+$") or version:match("^%d+%.%d+$") or version:match("^%d+%.%d+%.%d+$")) then
+		return invalid('META "Version"')
+	end
+	local hour, minute = mapsettings.timeHour:getValue(), mapsettings.timeMinute:getValue()
+	if not hour or not minute or hour > 23 or minute > 59 then return invalid("time") end
+	local minimum = tonumber(mapsettings.minplayers:getValue())
+	local maximum = tonumber(mapsettings.maxplayers:getValue())
+	if not minimum then return invalid('"Minimum Players"') end
+	if not maximum or minimum >= maximum then return invalid('"Maximum Players"') end
+
+	for _, name in ipairs({"gamespeed", "gravity", "waveheight"}) do
+		if not tonumber(mapsettings[name]:getValue()) then mapsettings[name]:setValue(mapState.settings[name]) end
+	end
+	if guiRadioButtonGetSelected(mapsettings.radioCustom) and not tonumber(mapsettings.customWeather:getValue()) then
+		guiRadioButtonSetSelected(mapsettings.radioPreset, true)
+		mapsettings_radioChange()
+	end
+	dumpMapSettings()
+	setMapSettings()
+	saveGamemodeSettings()
+	closeMapSettings()
+end
+
 function createMapSettings()
 	mapsettings.window		=	guiCreateWindow ( screenX/2 - 320, screenY/2 - 180, 640, 360, "MAP SETTINGS", false )
 	guiSetVisible(mapsettings.window, false )
@@ -41,7 +106,7 @@ function createMapSettings()
 	mapsettings.ok = guiCreateButton ( 0.5, 0.919444, 0.22857142, 0.05555555, "OK", true, mapsettings.window )
 	mapsettings.cancel = guiCreateButton ( 0.780357142, 0.919444, 0.22857142, 0.05555555, "Cancel", true, mapsettings.window )
 
-	mapsettings.removeMapElementData = editingControl.boolean:create{["x"]=0.02,["y"]=0.04,["width"]=0.33,["height"]=0.1,["relative"]=true,["parent"]=mapsettings.otherTab,["label"]="Remove element data"}
+	mapsettings.removeMapElementData = editingControl.boolean:create{x = 0.02, y = 0.04, width = 0.33, height = 0.1, relative = true, parent = mapsettings.otherTab, label = "Remove element data"}
 	local checkbox = mapsettings.removeMapElementData.GUI.checkbox
 	local description = tooltip.Create(0, 0, "Clears element data after the map starts to reduce CPU and bandwidth use.\nLeave this off if scripts need to read data from map elements.")
 	local hoverTimer, descriptionVisible
@@ -66,43 +131,47 @@ function createMapSettings()
 	end, false)
 	addEventHandler("onClientMouseLeave", checkbox, mapsettings.hideDescription, false)
 
-	--create environment settings
-	mapsettings.locked_time = editingControl.boolean:create{["x"]=0.26,["y"]=0.04,["width"]=0.2,["height"]=0.1,["relative"]=true,["parent"]=mapsettings.environmentTab,["label"]="Locked time"}
-	mapsettings.useLODs = editingControl.boolean:create{["x"]=0.46,["y"]=0.04,["width"]=0.2,["height"]=0.1,["relative"]=true,["parent"]=mapsettings.environmentTab,["label"]="Use LODs"}
-	guiCreateMinimalLabel ( 0.02, 0.06, "Time:", true, mapsettings.environmentTab )
-	mapsettings.timeHour = editingControl.natural:create{["x"]=0.08,["y"]=0.04,["width"]=0.07,["height"]=0.11,["relative"]=true,["parent"]=mapsettings.environmentTab,["maxLength"]=2,["max"]=23}
-	mapsettings.timeMinute = editingControl.natural:create{["x"]=0.16,["y"]=0.04,["width"]=0.07,["height"]=0.11,["relative"]=true,["parent"]=mapsettings.environmentTab,["maxLength"]=2,["max"]=59}
-	local function handlerSetTime() if mapsettings.timeHour:getValue() and mapsettings.timeMinute:getValue() then setTime(mapsettings.timeHour:getValue(),mapsettings.timeMinute:getValue()) end end
+	local environment = mapsettings.environmentTab
+	mapsettings.locked_time = editingControl.boolean:create{x = 0.26, y = 0.04, width = 0.2, height = 0.1, relative = true, parent = environment, label = "Locked time"}
+	mapsettings.useLODs = editingControl.boolean:create{x = 0.46, y = 0.04, width = 0.2, height = 0.1, relative = true, parent = environment, label = "Use LODs"}
+	guiCreateMinimalLabel ( 0.02, 0.06, "Time:", true, environment )
+	mapsettings.timeHour = editingControl.natural:create{x = 0.08, y = 0.04, width = 0.07, height = 0.11, relative = true, parent = environment, maxLength = 2, max = 23}
+	mapsettings.timeMinute = editingControl.natural:create{x = 0.16, y = 0.04, width = 0.07, height = 0.11, relative = true, parent = environment, maxLength = 2, max = 59}
+	local function handlerSetTime()
+		local hour, minute = mapsettings.timeHour:getValue(), mapsettings.timeMinute:getValue()
+		if hour and minute then setTime(hour, minute) end
+	end
 	mapsettings.timeHour:addChangeHandler(handlerSetTime)
 	mapsettings.timeMinute:addChangeHandler(handlerSetTime)
 	--
-	guiCreateMinimalLabel ( 0.02, 0.2, "Weather:", true, mapsettings.environmentTab )
-	mapsettings.radioPreset = guiCreateRadioButton ( 0.12, 0.2, 0.1, 0.06, "Preset", true, mapsettings.environmentTab )
+	guiCreateMinimalLabel ( 0.02, 0.2, "Weather:", true, environment )
+	mapsettings.radioPreset = guiCreateRadioButton ( 0.12, 0.2, 0.1, 0.06, "Preset", true, environment )
 	guiRadioButtonSetSelected ( mapsettings.radioPreset, true )
 	addEventHandler ( "onClientGUIMouseDown", mapsettings.radioPreset, mapsettings_radioChange )
-	mapsettings.weather = editingControl.dropdown:create{["x"]=0.25,["y"]=0.2,["width"]=0.45,["height"]=0.07,["dropWidth"]=0.45,["dropHeight"]=0.8,["relative"]=true,["parent"]=mapsettings.environmentTab,["positive"]=true,["maxLength"]=3,["rows"]=weather}
+	mapsettings.weather = editingControl.dropdown:create{x = 0.25, y = 0.2, width = 0.45, height = 0.07, dropWidth = 0.45, dropHeight = 0.8, relative = true, parent = environment, positive = true, maxLength = 3, rows = weather}
 	mapsettings.weather:addChangeHandler(function(self) if self:getRow() then setWeather(self:getRow() - 1) end end )
 	--
-	mapsettings.radioCustom = guiCreateRadioButton ( 0.12, 0.32, 0.1, 0.06, "Custom", true, mapsettings.environmentTab )
-	mapsettings.customWeather = editingControl.natural:create{["x"]=0.25,["y"]=0.32,["width"]=0.08,["height"]=0.11,["relative"]=true,["parent"]=mapsettings.environmentTab,["positive"]=true,["max"]=255,["enabled"]=false}
+	mapsettings.radioCustom = guiCreateRadioButton ( 0.12, 0.32, 0.1, 0.06, "Custom", true, environment )
+	mapsettings.customWeather = editingControl.natural:create{x = 0.25, y = 0.32, width = 0.08, height = 0.11, relative = true, parent = environment, positive = true, max = 255, enabled = false}
 	mapsettings.customWeather:addChangeHandler(function(self) local value = self:getValue() or 0 setWeather(value) end )
 	addEventHandler ( "onClientGUIMouseDown", mapsettings.radioCustom, mapsettings_radioChange )
 	--
-	guiCreateMinimalLabel ( 0.02, 0.5, "Gamespeed:", true, mapsettings.environmentTab )
-	mapsettings.gamespeed = editingControl.number:create{["x"]=0.16,["y"]=0.48,["width"]=0.08,["height"]=0.11,["relative"]=true,["parent"]=mapsettings.environmentTab,["positive"]=true, ["maxLength"]=3}
+	local function numberField(label, labelX, labelY, options)
+		guiCreateMinimalLabel(labelX, labelY, label .. ":", true, environment)
+		options.width, options.height = options.width or 0.08, 0.11
+		options.parent, options.relative, options.positive = environment, true, true
+		return editingControl.number:create(options)
+	end
+	mapsettings.gamespeed = numberField("Gamespeed", 0.02, 0.50, {x = 0.16, y = 0.48, maxLength = 3})
+	mapsettings.gravity = numberField("Gravity", 0.02, 0.68, {x = 0.16, y = 0.64})
+	mapsettings.waveheight = numberField("Wave Height", 0.02, 0.86, {x = 0.16, y = 0.82, width = 0.1, min = 0, max = 100})
+	mapsettings.minplayers = numberField("Minimum players", 0.35, 0.50, {x = 0.52, y = 0.48, maxLength = 3, max = 128})
+	mapsettings.maxplayers = numberField("Maximum players", 0.35, 0.68, {x = 0.52, y = 0.64, maxLength = 3, min = 2, max = 128})
+	mapsettings.waveheight:addChangeHandler(function(self)
+		local value = self:getValue()
+		if value then setWaveHeight(value) end
+	end)
 
-	guiCreateMinimalLabel ( 0.02, 0.68, "Gravity:", true, mapsettings.environmentTab )
-	mapsettings.gravity = editingControl.number:create{["x"]=0.16,["y"]=0.64,["width"]=0.08,["height"]=0.11,["relative"]=true,["parent"]=mapsettings.environmentTab,["positive"]=true}
-
-	guiCreateMinimalLabel ( 0.02, 0.86, "Wave Height:", true, mapsettings.environmentTab )
-	mapsettings.waveheight = editingControl.number:create{["x"]=0.16,["y"]=0.82,["width"]=0.1,["height"]=0.11,["relative"]=true,["parent"]=mapsettings.environmentTab,["positive"]=true,["min"]=0,["max"]=100}
-	mapsettings.waveheight:addChangeHandler(function(self) if self:getValue() then setWaveHeight(self:getValue()) end end )
-
-	guiCreateMinimalLabel ( 0.35, 0.5, "Minimum players:", true, mapsettings.environmentTab )
-	mapsettings.minplayers = editingControl.number:create{["x"]=0.52,["y"]=0.48,["width"]=0.08,["height"]=0.11,["relative"]=true,["parent"]=mapsettings.environmentTab,["positive"]=true, ["maxLength"]=3,["max"]=128}
-
-	guiCreateMinimalLabel ( 0.35, 0.68, "Maximum players:", true, mapsettings.environmentTab )
-	mapsettings.maxplayers = editingControl.number:create{["x"]=0.52,["y"]=0.64,["width"]=0.08,["height"]=0.11,["relative"]=true,["parent"]=mapsettings.environmentTab,["positive"]=true, ["maxLength"]=3,["min"]=2,["max"]=128}
 	--create the gamemode settings tab
 	mapsettings.settingsList = guiCreateGridList ( 0.02, 0.02, 0.3, 0.95, true, mapsettings.gamemodeSettingsTab )
 	guiGridListAddColumn ( mapsettings.settingsList, "Settings", 0.8 )
@@ -117,31 +186,35 @@ function createMapSettings()
 	mapsettings.description = guiCreateLabel( 0.34, 0.16, 0.65, 1, "", true, mapsettings.gamemodeSettingsTab )
 	guiSetFont ( mapsettings.description, "default-small" )
 	guiLabelSetHorizontalAlign ( mapsettings.description, "left", true )
-	toggleSettingsGUI(false)
-	--create the META tab
-	mapsettings.metaName = editingControl.string:create{["x"]=0.12,["y"]=0.04,["width"]=0.3,["height"]=0.11,["relative"]=true,["parent"]=mapsettings.metaTab, ["maxLength"]=30}
+	resetGamemodeEditor()
+	addEventHandler("onClientGUIMouseDown", mapsettings.settingsList, settingsListClicked, false)
+	local function metaField(label, y, x, width, length)
+		guiCreateMinimalLabel(0.02, y + 0.02, label .. ":", true, mapsettings.metaTab)
+		return editingControl.string:create{
+			x = x or 0.12, y = y, width = width or 0.3, height = 0.11,
+			relative = true, parent = mapsettings.metaTab, maxLength = length or 30,
+		}
+	end
+	mapsettings.metaName = metaField("Name", 0.04)
+	mapsettings.metaAuthor = metaField("Author", 0.2)
+	mapsettings.metaVersion = metaField("Version", 0.36)
+	mapsettings.metaDescription = metaField("Description", 0.54, 0.16, 0.7, 60)
 
-	guiCreateMinimalLabel ( 0.02, 0.06, "Name:", true, mapsettings.metaTab )
-	mapsettings.metaAuthor = editingControl.string:create{["x"]=0.12,["y"]=0.2,["width"]=0.3,["height"]=0.11,["relative"]=true,["parent"]=mapsettings.metaTab, ["maxLength"]=30}
-
-	guiCreateMinimalLabel ( 0.02, 0.22, "Author:", true, mapsettings.metaTab )
-	mapsettings.metaVersion = editingControl.string:create{["x"]=0.12,["y"]=0.36,["width"]=0.3,["height"]=0.11,["relative"]=true,["parent"]=mapsettings.metaTab, ["maxLength"]=30}
-
-	guiCreateMinimalLabel ( 0.02, 0.38, "Version:", true, mapsettings.metaTab )
-	mapsettings.metaDescription = editingControl.string:create{["x"]=0.16,["y"]=0.54,["width"]=0.7,["height"]=0.11,["relative"]=true,["parent"]=mapsettings.metaTab, ["maxLength"]=60}
-
-	guiCreateMinimalLabel ( 0.02, 0.56, "Description:", true, mapsettings.metaTab )
-	--create the gamemodes tab
-	mapsettings.availGamemodes = guiCreateGridList ( 0.02, 0.02, 0.3, 0.95, true, mapsettings.gamemodesTab )
-	mapsettings.addedGamemodes = guiCreateGridList ( 0.68, 0.02, 0.3, 0.95, true, mapsettings.gamemodesTab )
-	guiGridListAddColumn ( mapsettings.availGamemodes, "Available gamemodes", 0.8 )
-	guiGridListAddColumn ( mapsettings.addedGamemodes, "Added gamemodes", 0.8 )
-	mapsettings.gamemodesAdd = guiCreateButton ( 0.4, 0.3, 0.2, 0.1, "Add", true, mapsettings.gamemodesTab )
-	mapsettings.gamemodesRemove = guiCreateButton ( 0.4, 0.6, 0.2, 0.1, "Remove", true, mapsettings.gamemodesTab )
-	addEventHandler ( "onClientGUIClick", mapsettings.gamemodesAdd, gamemodesAdd )
-	addEventHandler ( "onClientGUIDoubleClick", mapsettings.availGamemodes, gamemodesAdd )
-	addEventHandler ( "onClientGUIClick", mapsettings.gamemodesRemove, gamemodesRemove )
-	addEventHandler ( "onClientGUIDoubleClick", mapsettings.addedGamemodes, gamemodesRemove )
+	local function gamemodeList(x, title)
+		local list = guiCreateGridList(x, 0.02, 0.3, 0.95, true, mapsettings.gamemodesTab)
+		guiGridListAddColumn(list, title, 0.8)
+		return list
+	end
+	local function transferButton(y, label, from, to)
+		local button = guiCreateButton(0.4, y, 0.2, 0.1, label, true, mapsettings.gamemodesTab)
+		local function transfer() moveGamemode(from, to) end
+		addEventHandler("onClientGUIClick", button, transfer, false)
+		addEventHandler("onClientGUIDoubleClick", from, transfer, false)
+	end
+	mapsettings.availGamemodes = gamemodeList(0.02, "Available gamemodes")
+	mapsettings.addedGamemodes = gamemodeList(0.68, "Added gamemodes")
+	transferButton(0.3, "Add", mapsettings.availGamemodes, mapsettings.addedGamemodes)
+	transferButton(0.6, "Remove", mapsettings.addedGamemodes, mapsettings.availGamemodes)
 	--Add ok/cancel event handlers
 	addEventHandler ( "onClientGUIClick", mapsettings.cancel, cancelMapSettings,false )
 	addEventHandler ( "onClientGUIClick", mapsettings.ok, confirmMapSettings,false )
@@ -159,107 +232,6 @@ function createMapSettings()
 		end
 	)
 end
-
-function gamemodesAdd ()
-	local row = guiGridListGetSelectedItem ( mapsettings.availGamemodes )
-	local text = guiGridListGetItemText ( mapsettings.availGamemodes, row, 1 )
-	if text == "" then return end
-	guiGridListRemoveRow ( mapsettings.availGamemodes,row )
-	local newRow = guiGridListAddRow ( mapsettings.addedGamemodes )
-	guiGridListSetItemText ( mapsettings.addedGamemodes, newRow, 1, text, false, false )
-end
-
-function gamemodesRemove ()
-	local row = guiGridListGetSelectedItem ( mapsettings.addedGamemodes )
-	local text = guiGridListGetItemText ( mapsettings.addedGamemodes, row, 1 )
-	if text == "" then return end
-	guiGridListRemoveRow ( mapsettings.addedGamemodes,row )
-	local newRow = guiGridListAddRow ( mapsettings.availGamemodes )
-	guiGridListSetItemText ( mapsettings.availGamemodes, newRow, 1, text, false, false )
-end
-
-------OK and Cancel clicking
-
-function cancelMapSettings ()
-	undoEnvironment()
-	guiGridListSetSelectedItem ( mapsettings.settingsList, -1, -1 )
-	removeEventHandler ( "onClientGUIMouseDown", mapsettings.settingsList, settingsListMouseDown )
-	mapsettings.hideDescription()
-	guiSetVisible ( mapsettings.window, false )
-	setGUIShowing(true)
-	guiSetInputEnabled ( false )
-	setWorldClickEnabled ( true )
-	mapState.previousRow = -1
-	if ( GUIState.tutorial.flags.onMSClose ) then
-		tutorialNext ()
-	end
-	setCameraMatrix(unpack(mapState.camera))
-end
-
-
-function confirmMapSettings ()
-	local versionText = mapsettings.metaVersion:getValue()
-	if not versionText or not (( string.match (versionText, "^%d+$") ) or ( string.match (versionText, "^%d+%.%d+$") ) or ( string.match (versionText, "^%d+%.%d+%.%d+$") )) then
-		exports.dialogs:messageBox("Bad value", "Invalid META \"Version\" specified", false, "ERROR", "OK")
-		return
-	end
-	if not mapsettings.timeHour:getValue() or not mapsettings.timeMinute:getValue()
-		or mapsettings.timeHour:getValue() > 23 or mapsettings.timeMinute:getValue() > 59 then
-		exports.dialogs:messageBox("Bad value", "Invalid time specified", false, "ERROR", "OK")
-		return
-	end
-
-	-- if mapsettings.metaAuthor:getValue() == "" then
-		-- exports.dialogs:messageBox("Bad value", "Invalid META \"Author\" specified", false, "ERROR", "OK")
-		-- return
-	-- end
-	if not tonumber(mapsettings.maxplayers:getValue()) then
-		exports.dialogs:messageBox("Bad value", "Invalid \"Maximum Players\" specified", false, "ERROR", "OK")
-		return
-	end
-	if not tonumber(mapsettings.minplayers:getValue()) then
-		exports.dialogs:messageBox("Bad value", "Invalid \"Maximum Players\" specified", false, "ERROR", "OK")
-		return
-	end
-	if mapsettings.minplayers:getValue() >=  mapsettings.maxplayers:getValue() then
-		exports.dialogs:messageBox("Bad value", "Invalid \"Maximum Players\" specified", false, "ERROR", "OK")
-		return
-	end
-	if not tonumber(mapsettings.gamespeed:getValue()) then
-		mapsettings.gamespeed:setValue(mapState.settings.gamespeed)
-	end
-	if not tonumber(mapsettings.gravity:getValue()) then
-		mapsettings.gravity:setValue(mapState.settings.gravity)
-	end
-	if not tonumber(mapsettings.waveheight:getValue()) then
-		mapsettings.waveheight:setValue(mapState.settings.waveheight)
-	end
-	if ( not tonumber(mapsettings.customWeather:getValue()) ) and ( guiRadioButtonGetSelected ( mapsettings.radioCustom )  ) then
-		--Put it back onto the preset radio button
-		guiRadioButtonSetSelected ( mapsettings.radioPreset, true )
-		mapsettings_radioChange()
-	end
-	guiGridListSetSelectedItem ( mapsettings.settingsList, -1, -1 )
-	mapsettings.gamemodeSettings = copyTable ( mapsettings.rowValues )
-	mapState.settings.rowData = rowData
-	mapState.settings.gamemodeSettings = mapsettings.gamemodeSettings
-	dumpMapSettings()
-	setMapSettings()
-	triggerServerEvent ( "doSaveMapSettings", localPlayer, mapState.settings )
-	setGUIShowing(true)
-	guiSetInputEnabled ( false )
-	setWorldClickEnabled ( true )
-	mapsettings.hideDescription()
-	guiSetVisible ( mapsettings.window, false )
-	mapState.previousRow = -1
-	removeEventHandler ( "onClientGUIMouseDown", mapsettings.settingsList, settingsListMouseDown )
-	--tut
-	if ( GUIState.tutorial.flags.onMSClose ) then
-		tutorialNext()
-	end
-	setCameraMatrix(unpack(mapState.camera))
-end
-
 
 function mapsettings_radioChange ()
 	if guiRadioButtonGetSelected ( mapsettings.radioPreset ) then
