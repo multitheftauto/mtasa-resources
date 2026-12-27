@@ -58,6 +58,8 @@
     <right name="command.stopall" access="false" />
     <right name="command.restart" access="true" />
     <right name="command.execute" access="true" />
+    <right name="command.setsetting" access="true" />
+    <right name="command.resetsetting" access="true" />
     <!--Server related-->
     <right name="command.setpassword" access="true" />
     <right name="command.setwelcome" access="true" />
@@ -148,6 +150,8 @@
     <right name="command.stopall" access="false" />
     <right name="command.restart" access="true" />
     <right name="command.execute" access="false" />
+    <right name="command.setsetting" access="true" />
+    <right name="command.resetsetting" access="true" />
     <!--Server related-->
     <right name="command.setpassword" access="true" />
     <right name="command.setwelcome" access="true" />
@@ -237,6 +241,8 @@
     <right name="command.stopall" access="false" />
     <right name="command.restart" access="false" />
     <right name="command.execute" access="false" />
+    <right name="command.setsetting" access="false" />
+    <right name="command.resetsetting" access="false" />
     <!--Server related-->
     <right name="command.setpassword" access="false" />
     <right name="command.setwelcome" access="false" />
@@ -326,6 +332,8 @@
     <right name="command.stopall" access="false" />
     <right name="command.restart" access="false" />
     <right name="command.execute" access="false" />
+    <right name="command.setsetting" access="false" />
+    <right name="command.resetsetting" access="false" />
     <!--Server related-->
     <right name="command.setpassword" access="false" />
     <right name="command.setwelcome" access="false" />

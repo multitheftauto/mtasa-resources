@@ -56,10 +56,14 @@ function aResourcesTab.Create(tab)
     guiGridListAddColumn(aResourcesTab.Settings, "Current", 0.24)
     guiGridListAddColumn(aResourcesTab.Settings, "Default", 0.24)
     guiGridListSetSortingEnabled(aResourcesTab.Settings, false)
+    aResourcesTab.SettingsMenu = guiCreateContextMenu(aResourcesTab.Settings)
+    aResourcesTab.SettingsChange = guiContextMenuAddItem(aResourcesTab.SettingsMenu, "Change value")
+    aResourcesTab.SettingsReset = guiContextMenuAddItem(aResourcesTab.SettingsMenu, "Reset to default")
 
     -- EVENTS
     addEventHandler(EVENT_SYNC, root, aResourcesTab.onClientSync)
     addEventHandler("onClientGUIClick", aResourcesTab.Context, aResourcesTab.onContextClick)
+    addEventHandler("onClientGUIClick", aResourcesTab.SettingsMenu, aResourcesTab.onSettingsMenuClick)
     addEventHandler("onClientGUIClick", aResourcesTab.MainTab, aResourcesTab.onClientClick)
     addEventHandler("onClientGUIDoubleClick", aResourcesTab.Settings, aResourcesTab.onClientDoubleClick)
     addEventHandler("onClientGUIComboBoxAccepted", aResourcesTab.View, aResourcesTab.onClientClick)
@@ -167,29 +171,79 @@ function aResourcesTab.onClientClick(button, state)
     end
 end
 
+local function getSettingValueText(value)
+    if (value == nil) then
+        return ""
+    elseif (type(value) == "table") then
+        return toJSON(value)
+    end
+    return tostring(value)
+end
+
+local function getSelectedSetting()
+    local settings = aResourcesTab.Settings
+    local row = guiGridListGetSelectedItem(settings)
+    if (row == -1) then
+        return nil, nil
+    end
+    local settingName = guiGridListGetItemData(settings, row, 1)
+    local resourceInfo = aResourcesTab.Resources[aResourcesTab.Current]
+    if (not settingName or not resourceInfo or not resourceInfo.settings) then
+        return nil, nil
+    end
+    settingName = tostring(settingName)
+    local data = resourceInfo.settings[settingName]
+    if (not data) then
+        return nil, nil
+    end
+    return settingName, data
+end
+
+local function changeSettingValue(settingName, data)
+    local friendlyname = data.friendlyname or settingName
+    local message = "Enter new value for '" .. friendlyname .. "'"
+    if (data.accept and data.accept ~= "" and data.accept ~= "*") then
+        message = message .. " (accepts: " .. data.accept .. ")"
+    end
+    local newValue = inputBox("Change setting", message, getSettingValueText(data.current))
+    if (newValue == false) then
+        return
+    end
+    triggerServerEvent("aResource", localPlayer, aResourcesTab.Current, "setsetting", settingName, newValue)
+end
+
 function aResourcesTab.onClientDoubleClick(button)
-    if (button == "left") then
-        if (source == aResourcesTab.Settings) then
-            local settings = aResourcesTab.Settings
-            if (source ~= settings) then
-                return
-            end
-            local row = guiGridListGetSelectedItem(settings)
-            if (row ~= -1) then
-                local name = tostring(guiGridListGetItemData(settings, row, 1))
-                local data = aResourcesTab.Resources[aResourcesTab.Current].settings[name]
-                local friendlyname = data.friendlyname or name
-                local current = data.current or ""
-                local newValue = inputBox(
-                    "Change setting",
-                    "Enter new value for '" .. friendlyname .. "'",
-                    tostring(current),
-                    'triggerServerEvent ( "aResource", localPlayer, "' ..
-                        aResourcesTab.Current .. '", "setsetting", { name = "' .. name .. '", value = $value } )'
-                )
-                triggerServerEvent ( "aResource", localPlayer, aResourcesTab.Current, "setsetting", name, newValue)
-            end
+    if (button == "left" and source == aResourcesTab.Settings) then
+        local settingName, data = getSelectedSetting()
+        if (settingName) then
+            changeSettingValue(settingName, data)
         end
+    end
+end
+
+function aResourcesTab.onSettingsMenuClick(button, state)
+    if (button ~= "left" or state ~= "up") then
+        return
+    end
+    if (source ~= aResourcesTab.SettingsChange and source ~= aResourcesTab.SettingsReset) then
+        return
+    end
+    local settingName, data = getSelectedSetting()
+    if (not settingName) then
+        return
+    end
+    if (source == aResourcesTab.SettingsChange) then
+        if (not hasPermissionTo("command.setsetting")) then
+            messageBox("You do not have permission to change resource settings.", MB_ERROR, MB_OK)
+            return
+        end
+        changeSettingValue(settingName, data)
+    else
+        if (not hasPermissionTo("command.resetsetting")) then
+            messageBox("You do not have permission to reset resource settings.", MB_ERROR, MB_OK)
+            return
+        end
+        triggerServerEvent("aResource", localPlayer, aResourcesTab.Current, "resetsetting", settingName)
     end
 end
 
@@ -288,8 +342,8 @@ function aResourcesTab.listSettings(settings)
             local value = settings[name]
             row = guiGridListAddRow(list)
             guiGridListSetItemText(list, row, 1, tostring(value.friendlyname or name), false, false)
-            guiGridListSetItemText(list, row, 2, tostring(value.current), false, false)
-            guiGridListSetItemText(list, row, 3, tostring(value.default), false, false)
+            guiGridListSetItemText(list, row, 2, getSettingValueText(value.current), false, false)
+            guiGridListSetItemText(list, row, 3, getSettingValueText(value.default), false, false)
             guiGridListSetItemData(list, row, 1, tostring(name))
         end
     end
