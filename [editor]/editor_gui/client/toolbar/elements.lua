@@ -58,7 +58,6 @@ local function updateDefinitions(resource, elements)
 	definitions[resource] = elements
 	if not toolbar.selected then return end
 	browser.update()
-	browser.gui.dropdown:setValue(1)
 	toolbar.refreshElements()
 	if getElementData(localPlayer, "waitingToStart") then setGUIShowing(false) end
 end

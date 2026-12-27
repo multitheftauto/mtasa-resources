@@ -57,7 +57,12 @@
 	<script src="client/load.lua" type="client" />
 	<script src="client/test.lua" type="client" />
 	<script src="client/autosnap.lua" type="client" />
-	<script src="client/currentbrowser.lua" type="client" />
+	<script src="client/currentbrowser/results.lua" type="client" />
+	<script src="client/currentbrowser/types.lua" type="client" />
+	<script src="client/currentbrowser/search.lua" type="client" />
+	<script src="client/currentbrowser/selection.lua" type="client" />
+	<script src="client/currentbrowser/session.lua" type="client" />
+	<script src="client/currentbrowser/window.lua" type="client" />
 	<script src="client/guiworldclick.lua" type="client" />
 	<script src="client/disablegui.lua" type="client" />
 	<script src="client/tutorialfunctions.lua" type="client" />

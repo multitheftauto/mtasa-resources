@@ -14,7 +14,7 @@ GUIState = {
 		gui = {},
 		preview = {x = 100, y = 100, z = 15000},
 	},
-	currentElements = {gui = {}},
+	currentElements = {gui = {}, ignored = {}, results = {}, types = {}},
 	tutorial = {flags = {}},
 	vehicles = {},
 }
