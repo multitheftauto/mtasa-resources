@@ -14,7 +14,7 @@ end
 local mouseOverElement = false
 addEventHandler ( "onClientMouseMove", root,
 function ( cursorX, cursorY )
-	if not isGUICreated then return end
+	if not GUIState.ready then return end
 	if source == worldDetector then
 		hideHighlighter()
 		mouseOverElement = false

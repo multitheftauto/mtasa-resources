@@ -2,7 +2,8 @@ local DESTROYED_ELEMENT_DIMENSION = getWorkingDimension() + 1
 
 -- ACTION CLASSES
 
-ActionMove = {}
+local ActionMove = {}
+EditorState.history.Move = ActionMove
 
 -- private
 
@@ -83,7 +84,8 @@ function ActionMove:destructor()
 end
 
 
-ActionCreate = {}
+local ActionCreate = {}
+EditorState.history.Create = ActionCreate
 
 -- private
 
@@ -174,7 +176,8 @@ function ActionCreate:destructor()
 end
 
 
-ActionDestroy = {}
+local ActionDestroy = {}
+EditorState.history.Destroy = ActionDestroy
 
 -- private
 
@@ -199,7 +202,7 @@ function ActionDestroy:getActionName()
 end
 
 local function getElementsWithParent(element, base, res)
-	base = base or mapContainer
+	base = base or EditorState.map.container
 	res = res or {}
 	local children = getElementChildren(base)
 
@@ -296,7 +299,8 @@ function ActionDestroy:destructor()
 end
 
 
-ActionProperties = {}
+local ActionProperties = {}
+EditorState.history.Properties = ActionProperties
 
 -- private
 

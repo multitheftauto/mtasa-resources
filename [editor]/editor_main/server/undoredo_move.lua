@@ -1,4 +1,3 @@
-justCreated = {}
 local selectedElements = {}
 
 local function isElementMoved(element)
@@ -45,8 +44,8 @@ addEventHandler("onElementDrop", root,
 		end
 
 		--ignore the first placement
-		if justCreated[source] then
-			justCreated[source] = nil
+		if EditorState.history.justCreated[source] then
+			EditorState.history.justCreated[source] = nil
 		elseif isElementMoved(source) then
 			local source = source --!w #2818
 			triggerEvent(

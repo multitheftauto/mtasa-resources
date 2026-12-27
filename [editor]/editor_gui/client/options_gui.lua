@@ -1,4 +1,6 @@
-dialog = {}
+local dialog = GUIState.options
+local screenX, screenY = GUIState.screenX, GUIState.screenY
+
 local tabpanel
 local backup
 

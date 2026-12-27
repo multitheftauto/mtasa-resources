@@ -17,7 +17,7 @@ local function attachRender()
 	local camX,camY,camZ = getCameraMatrix()
 	setElementPosition ( localPlayer, camX,camY,camZ )
 	if #getElementsByType"player" > 1 then
-		velocityX,velocityY,velocityZ = freecam.getFreecamVelocity()
+		local velocityX, velocityY, velocityZ = freecam.getFreecamVelocity()
 		if velocityX and velocityY and velocityZ then
 			setElementVelocity ( localPlayer, velocityX,velocityY,velocityZ )
 		end

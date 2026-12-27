@@ -1,4 +1,7 @@
-loadDialog = {}
+local screenX, screenY = GUIState.screenX, GUIState.screenY
+
+local mapName
+local loadDialog = {}
 local open
 local mainRes = getResourceFromName"editor_main"
 local openResources = {}

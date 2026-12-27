@@ -1,3 +1,5 @@
+local screenX, screenY = GUIState.screenX, GUIState.screenY
+
 local locations = {}
 local interiorsTable, bookmarksTable
 local bookmarksXML
@@ -8,8 +10,8 @@ local dumpPosition,bestInterior,pestInterior,setLocation,getLocation,close
 function createLocationsMenu()
 	locations.window = guiCreateWindow ( screenX/2 - 320, screenY/2 - 180, 640, 360, "LOCATIONS", false )
 	guiSetVisible ( locations.window, false )
-	locationsWindow = locations.window
-	guiWindowSetSizable ( dialog.window, false )
+	GUIState.locationsWindow = locations.window
+	guiWindowSetSizable ( locations.window, false )
 	local tabpanel = guiCreateTabPanel ( 0.02388, 0.09444, 0.36, 0.81389, true, locations.window )
 	locations.presetTab = guiCreateTab("Preset",tabpanel)
 	locations.bookmarksTab = guiCreateTab("Bookmarks",tabpanel)

@@ -1,3 +1,6 @@
+local propertyGetters = EDFProperties.getters
+local propertySetters = EDFProperties.setters
+
 addEvent ( "hideDummy", true )
 addEvent ( "onClientElementPropertyChanged" )
 local thisResource = getThisResource()

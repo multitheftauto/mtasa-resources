@@ -12,7 +12,7 @@ addEventHandler ( "onResourceStart", resourceRoot,
 
 addEventHandler ( "onPlayerJoin", root,
 	function()
-		if not g_in_test then
+		if not EditorState.map.testPhase then
 			spawnPlayer ( source, 2483, -1666, 21, 0, 0, 0, getWorkingDimension() )
 		end
 	end
@@ -20,7 +20,7 @@ addEventHandler ( "onPlayerJoin", root,
 
 addEventHandler ( "onPlayerWasted", root,
 	function()
-		if not g_in_test then
+		if not EditorState.map.testPhase then
 			local x,y,z = getElementPosition(source)
 			local rx,ry,rz = getElementRotation(source)
 			spawnPlayer ( source, x, y, z, rz, 0, 0, getWorkingDimension() )

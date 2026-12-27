@@ -25,7 +25,7 @@ function import ( resource, cmd, resourceString )
 		return false
 	end
 
-	for creatorResource, dataTable in pairs(loadedEDF) do
+	for creatorResource, dataTable in pairs(EditorState.definitions.loaded) do
 		for elementType in pairs(dataTable.elements) do
 			for i,element in ipairs(getElementsByType(elementType,rootElement)) do
 				triggerEvent( "doCloneElement", element, false, creatorResource)

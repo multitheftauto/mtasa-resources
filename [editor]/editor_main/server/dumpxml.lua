@@ -1,3 +1,5 @@
+local mapState = EditorState.map
+
 local DESTROYED_ELEMENT_DIMENSION = getWorkingDimension() + 1
 function toAttribute(value)
 	if type(value) == "table" then
@@ -25,7 +27,7 @@ local specialSyncers = {
 
 --!Need to write a decent algorithm to handle parents.
 function dumpMap ( xml, save, baseElement )
-	baseElement = baseElement or mapContainer
+	baseElement = baseElement or mapState.container
 	local elementChildren = {}
 	local rootElements = {}
 	local usedResources = {}
@@ -112,7 +114,7 @@ function dumpMeta ( xml, extraNodes, resource, filename, test )
 		return false
 	end
 
-	dimension = dimension or 0
+	local dimension = 0
 	extraNodes = extraNodes or {}
 
 	-- Fetch min_mta_version from editor_main meta.xml
@@ -127,12 +129,12 @@ function dumpMeta ( xml, extraNodes, resource, filename, test )
 	local infoNode = xmlCreateChild(xml, "info")
 
 	local info = {}
-	info.author = currentMapSettings.metaAuthor
+	info.author = mapState.settings.metaAuthor
 	info.type = "map"
-	info.gamemodes = table.concat(currentMapSettings.addedGamemodes or {},",")
-	info.name = currentMapSettings.metaName
-	info.description = currentMapSettings.metaDescription
-	info.version = currentMapSettings.metaVersion
+	info.gamemodes = table.concat(mapState.settings.addedGamemodes or {},",")
+	info.name = mapState.settings.metaName
+	info.description = mapState.settings.metaDescription
+	info.version = mapState.settings.metaVersion
 	if test then
 		info["edf:represent"] = "false"
 	end
@@ -151,26 +153,26 @@ function dumpMeta ( xml, extraNodes, resource, filename, test )
 	--[[ mapmanager settings ]]--
 	local settings = {}
 
-	settings["#time"] = (currentMapSettings.timeHour or mapSettingDefaults.timeHour)..":"..(currentMapSettings.timeMinute or mapSettingDefaults.timeMinute)
-	settings["#gamespeed"] = toJSON(currentMapSettings.gamespeed or mapSettingDefaults.gamespeed)
-	settings["#gravity"] = toJSON(tonumber(currentMapSettings.gravity or mapSettingDefaults.gravity)) --!FIXME
-	settings["#weather"] = toJSON(currentMapSettings.weather or mapSettingDefaults.weather)
-	settings["#waveheight"] = toJSON(currentMapSettings.waveheight or mapSettingDefaults.waveheight)
-	settings["#locked_time"] = toJSON(currentMapSettings.locked_time or mapSettingDefaults.locked_time)
-	settings["#useLODs"] = toJSON(currentMapSettings.useLODs or mapSettingDefaults.useLODs)
-	settings["#removeMapElementData"] = toJSON(currentMapSettings.removeMapElementData == true)
-	settings["#minplayers"] = toJSON(currentMapSettings.minplayers or mapSettingDefaults.minplayers)
-	settings["#maxplayers"] = toJSON(currentMapSettings.maxplayers or mapSettingDefaults.maxplayers)
+	settings["#time"] = (mapState.settings.timeHour or mapState.defaults.timeHour)..":"..(mapState.settings.timeMinute or mapState.defaults.timeMinute)
+	settings["#gamespeed"] = toJSON(mapState.settings.gamespeed or mapState.defaults.gamespeed)
+	settings["#gravity"] = toJSON(tonumber(mapState.settings.gravity or mapState.defaults.gravity)) --!FIXME
+	settings["#weather"] = toJSON(mapState.settings.weather or mapState.defaults.weather)
+	settings["#waveheight"] = toJSON(mapState.settings.waveheight or mapState.defaults.waveheight)
+	settings["#locked_time"] = toJSON(mapState.settings.locked_time or mapState.defaults.locked_time)
+	settings["#useLODs"] = toJSON(mapState.settings.useLODs or mapState.defaults.useLODs)
+	settings["#removeMapElementData"] = toJSON(mapState.settings.removeMapElementData == true)
+	settings["#minplayers"] = toJSON(mapState.settings.minplayers or mapState.defaults.minplayers)
+	settings["#maxplayers"] = toJSON(mapState.settings.maxplayers or mapState.defaults.maxplayers)
 
 	-- Add any gamemode settings to the info table
-	if ( currentMapSettings.gamemodeSettings and #currentMapSettings.gamemodeSettings > 0 ) then
+	if ( mapState.settings.gamemodeSettings and #mapState.settings.gamemodeSettings > 0 ) then
 
-		for row, value in pairs(currentMapSettings.gamemodeSettings) do
-			local data = currentMapSettings.rowData[row].internalName
+		for row, value in pairs(mapState.settings.gamemodeSettings) do
+			local data = mapState.settings.rowData[row].internalName
 			settings['#'..data] = toJSON(value)
 		end
 	else -- Try currentMapSettings.newSettings
-		for row, value in pairs(currentMapSettings.newSettings or {}) do
+		for row, value in pairs(mapState.settings.newSettings or {}) do
 			-- Loaded settings also contain the old values of the editor controls.
 			local name = '#'..row
 			if settings[name] == nil then

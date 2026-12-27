@@ -1,3 +1,5 @@
+local preview = GUIState.browser.preview
+
 ---Created by norby89, based upon freecam by eAi
 -- state variables
 local rotX, rotY = 0, 0
@@ -8,7 +10,7 @@ local isHandled1, isHandled2
 -- local tx, ty, tz = 0, 0, 0
 
 -- configurable parameters
-browserElementLookOptions = {
+GUIState.browser.look = {
 	mouseSensitivity = 1,
 	maxYAngle = 188, -- 188.4955575 (90 degrees)
 	camZOffset = 0, -- increase if the cam is too low
@@ -28,19 +30,19 @@ browserElementLookOptions = {
 }
 
 function elementLookFrame ()
-	if not browserElementLookOptions.target then return end
+	if not GUIState.browser.look.target then return end
 	if not isHandled1 then return end
 	if not isElementLookEnabled() then return end
-	if ( cameraDistance ~= browserElementLookOptions.distance ) then
+	if ( cameraDistance ~= GUIState.browser.look.distance ) then
 		resetCamDist()
 	end
 
 	-- work out an angle in radians based on the number of pixels the cursor has moved (ever)
-	local camAngleX = browserElementLookOptions.invertedX * rotX / 120
-	local camAngleY = browserElementLookOptions.invertedY * rotY / 120
+	local camAngleX = GUIState.browser.look.invertedX * rotX / 120
+	local camAngleY = GUIState.browser.look.invertedY * rotY / 120
 
 	-- get the position of the target
-	local camTargetX, camTargetY, camTargetZ = tx, ty, tz
+	local camTargetX, camTargetY, camTargetZ = preview.x, preview.y, preview.z
 
 	-- calculate a new positions for the camera
 	local distX = math.cos ( camAngleY ) * cameraDistance
@@ -62,14 +64,14 @@ function elementLookMouse ( cX, cY, aX, aY )
 	local width, height = guiGetScreenSize()
 	aX = aX - width / 2
 	aY = aY - height / 2
-	rotX = rotX + aX * browserElementLookOptions.mouseSensitivity
-	rotY = rotY - aY * browserElementLookOptions.mouseSensitivity
+	rotX = rotX + aX * GUIState.browser.look.mouseSensitivity
+	rotY = rotY - aY * GUIState.browser.look.mouseSensitivity
 
 	-- limit the camera to stop it going too far up or down
-	if rotY < -browserElementLookOptions.maxYAngle then
-		rotY = -browserElementLookOptions.maxYAngle
-	elseif rotY > browserElementLookOptions.maxYAngle then
-		rotY = browserElementLookOptions.maxYAngle
+	if rotY < -GUIState.browser.look.maxYAngle then
+		rotY = -GUIState.browser.look.maxYAngle
+	elseif rotY > GUIState.browser.look.maxYAngle then
+		rotY = GUIState.browser.look.maxYAngle
 	end
 
 	-- keep the angle within the 0, 360 range
@@ -77,17 +79,17 @@ function elementLookMouse ( cX, cY, aX, aY )
 end
 
 function resetCamDist()
-	local multiplier = math.abs ( cameraDistance - browserElementLookOptions.distance )
+	local multiplier = math.abs ( cameraDistance - GUIState.browser.look.distance )
 	if multiplier < 0.1 then
 		multiplier = 0
 	end
-	local newDistance = browserElementLookOptions.scrollSpeed * multiplier
+	local newDistance = GUIState.browser.look.scrollSpeed * multiplier
 
-	if cameraDistance < browserElementLookOptions.distance then
-		if cameraDistance + newDistance < browserElementLookOptions.distance then
+	if cameraDistance < GUIState.browser.look.distance then
+		if cameraDistance + newDistance < GUIState.browser.look.distance then
 			cameraDistance = cameraDistance + newDistance
 		end
-	elseif cameraDistance - newDistance > browserElementLookOptions.distance then
+	elseif cameraDistance - newDistance > GUIState.browser.look.distance then
 		cameraDistance = cameraDistance - newDistance
 	end
 end
@@ -118,13 +120,13 @@ function math.round ( value )
 end
 
 function scrollDown()
-	browserElementLookOptions.distance = browserElementLookOptions.distance + browserElementLookOptions.scrollUnits
+	GUIState.browser.look.distance = GUIState.browser.look.distance + GUIState.browser.look.scrollUnits
 end
 
 function scrollUp()
-	if browserElementLookOptions.distance - browserElementLookOptions.scrollUnits > browserElementLookOptions.minDistance
-		then browserElementLookOptions.distance = browserElementLookOptions.distance - browserElementLookOptions.scrollUnits
-		else browserElementLookOptions.distance = browserElementLookOptions.minDistance
+	if GUIState.browser.look.distance - GUIState.browser.look.scrollUnits > GUIState.browser.look.minDistance
+		then GUIState.browser.look.distance = GUIState.browser.look.distance - GUIState.browser.look.scrollUnits
+		else GUIState.browser.look.distance = GUIState.browser.look.minDistance
 	end
 end
 
@@ -135,27 +137,27 @@ function enableElementLook (dontChangeFixedMode, target, newRotX, newRotY)
 	end
 
 	if target then
-		browserElementLookOptions.target = target
-	else browserElementLookOptions.target = localPlayer
+		GUIState.browser.look.target = target
+	else GUIState.browser.look.target = localPlayer
 	end
 
 	--tx, ty, tz = getElementPosition ( browserElementLookOptions.target )
-	cameraDistance = browserElementLookOptions.distance
+	cameraDistance = GUIState.browser.look.distance
 	if ( newRotX and newRotY ) then
 		rotX = toRad ( 360 + 90 - newRotX )
 		rotY = toRad ( newRotY )
 	end
 
-	bindControl ( browserElementLookOptions.down, "down", scrollDown )
-	bindControl ( browserElementLookOptions.up, "down", scrollUp )
+	bindControl ( GUIState.browser.look.down, "down", scrollDown )
+	bindControl ( GUIState.browser.look.up, "down", scrollUp )
 	isEnabled = true
 end
 
 
 -- param:  dontChangeFixedMode  leaves toggleCameraFixedMode alone if true, disables it if false or nil (optional)
 function disableElementLook(dontChangeFixedMode)
-	unbindControl ( browserElementLookOptions.up, "down", scrollUp )
-	unbindControl ( browserElementLookOptions.down, "down", scrollDown )
+	unbindControl ( GUIState.browser.look.up, "down", scrollUp )
+	unbindControl ( GUIState.browser.look.down, "down", scrollDown )
 	isEnabled = false
 end
 

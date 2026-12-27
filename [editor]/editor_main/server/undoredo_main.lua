@@ -1,11 +1,13 @@
--- make sure events don't get called more than once in a row!
+local actionList = {}
+local currentActionIndex = 0
 
--- action list
-actionList = {}
-currentActionIndex = 0
+function resetEditorHistory()
+	actionList = {}
+	currentActionIndex = 0
+end
 
 -- ADD
-function insertAction(action) -- messes shit up
+function insertAction(action)
 	-- insert action into list, removing any actions that might come after it
     while #actionList > currentActionIndex do
         table.remove(actionList, #actionList)
@@ -16,7 +18,7 @@ end
 
 -- create
 function addActionElementCreate()
-	local tempAction = ActionCreate:new{element = source}
+	local tempAction = EditorState.history.Create:new{element = source}
 	-- give an error if the action wasn't added successfully
 	assert(tempAction, "failed to add element Create action")
 	-- insert the action into the list
@@ -26,7 +28,7 @@ addEventHandler("onElementCreate_undoredo", root, addActionElementCreate)
 
 -- move
 function addActionElementMove(oldPosX, oldPosY, oldPosZ, oldRotX, oldRotY, oldRotZ, oldScale)
-	local tempAction = ActionMove:new{ element = source, oldPosX = oldPosX, oldPosY = oldPosY, oldPosZ = oldPosZ,
+	local tempAction = EditorState.history.Move:new{ element = source, oldPosX = oldPosX, oldPosY = oldPosY, oldPosZ = oldPosZ,
 										oldRotX = oldRotX, oldRotY = oldRotY, oldRotZ = oldRotZ, oldScale = oldScale}
 	-- give an error if the action wasn't added successfully
 	assert(tempAction, "failed to add element Move action")
@@ -37,7 +39,7 @@ addEventHandler("onElementMove_undoredo", root, addActionElementMove)
 
 -- destroy
 function addActionElementDestroy()
-	local tempAction = ActionDestroy:new{element = source}
+	local tempAction = EditorState.history.Destroy:new{element = source}
 	-- give an error if the action wasn't added successfully
 	assert(tempAction, "failed to add element Destroy action")
 	-- insert the action into the list
@@ -47,7 +49,7 @@ addEventHandler("onElementDestroy_undoredo", root, addActionElementDestroy)
 
 -- properties
 function addActionElementPropertiesChange(oldProperties, newProperties)
-	local tempAction = ActionProperties:new{element = source, oldProperties = oldProperties, newProperties = newProperties}
+	local tempAction = EditorState.history.Properties:new{element = source, oldProperties = oldProperties, newProperties = newProperties}
 
 	-- give an error if the action wasn't added successfully
 	assert(tempAction, "failed to add element Property changes action")

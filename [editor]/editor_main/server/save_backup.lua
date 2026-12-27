@@ -1,3 +1,4 @@
+local doneTidyMapBackups = false
 --
 --
 -- Manage emergency map backups stored in a dummy resource

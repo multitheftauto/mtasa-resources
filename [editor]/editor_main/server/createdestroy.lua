@@ -14,7 +14,7 @@ end
 
 function setupNewElement(element, creatorResource, creatorClient, attachLater,shortcut,selectionSubmode)
 	selectionSubmode = selectionSubmode or 1
-	setElementParent(element, mapContainer)
+	setElementParent(element, EditorState.map.container)
 	setElementDimension ( element, getWorkingDimension() )
 	makeElementStatic( element )
 	assignID ( element )
@@ -22,7 +22,7 @@ function setupNewElement(element, creatorResource, creatorClient, attachLater,sh
 	if attachLater and creatorClient then
 		setTimer(triggerClientEvent, WAIT_LOAD_INTERVAL, 1, creatorClient, "doSelectElement", element, selectionSubmode, shortcut )
 	end
-	justCreated[element] = true --mark it so undoredo ignores first placement
+	EditorState.history.justCreated[element] = true --mark it so undoredo ignores first placement
 
 	triggerEvent("onElementCreate", element)
 	triggerClientEvent(root, "onClientElementCreate", element)

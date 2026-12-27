@@ -1,3 +1,5 @@
+local dialog = GUIState.options
+
 local settingsXML
 local unsaved = false
 local values = {}

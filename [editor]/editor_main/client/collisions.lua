@@ -6,6 +6,7 @@
 
 local ZERO_TOLERANCE = 0.000001
 
+local Vector3D
 Vector3D = {
 	new = function(self, x2, y2, z2)
 		local newVector = { x = x2 or 0.0, y = y2 or 0.0, z = z2 or 0.0 }
@@ -18,6 +19,7 @@ Vector3D = {
 
 	Normalize = function(self)
 		local mod = self:Module()
+		if mod == 0 then return end
 		self.x = self.x / mod
 		self.y = self.y / mod
 		self.z = self.z / mod
@@ -52,10 +54,17 @@ Vector3D = {
 	Div = function(self, n)
 		return Vector3D:new(self.x / n, self.y / n, self.z / n)
 	end,
+
+	MulV = function(self, V)
+		return Vector3D:new(self.x * V.x, self.y * V.y, self.z * V.z)
+	end,
+
+	DivV = function(self, V)
+		return Vector3D:new(self.x / V.x, self.y / V.y, self.z / V.z)
+	end,
 }
 
-
-collisionTest = { }
+collisionTest = {Vector3D = Vector3D}
 
 collisionTest.Rectangle = function(lineStart, lineEnd, rectangleCenter, sizeX, sizeY )
     -- check if line intersects rectangle around element

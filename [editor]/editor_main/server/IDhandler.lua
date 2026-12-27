@@ -38,11 +38,11 @@ local nameFromCategoryID = {
 function assignID ( theElement )
 	local creatorResource = edf.edfGetCreatorResource(theElement)
 	if creatorResource == edf.res then
-		creatorResource = thisResource
+		creatorResource = getThisResource()
 	end
 
 	local elementType = getElementType( theElement )
-	local elementDefinition = loadedEDF[creatorResource].elements[elementType]
+	local elementDefinition = EditorState.definitions.loaded[creatorResource].elements[elementType]
 	local elementID = getElementID( theElement )
 
 	-- if it doesn't have an ID or it isn't unique,

@@ -1,3 +1,5 @@
+local mapState = EditorState.map
+
 function createEditorMapFile(resource, filename)
 	if not resource then return false end
 	local currentFiles = getResourceFiles ( resource, "map" )
@@ -163,7 +165,7 @@ function flattenTree ( baseElement, newParent, newEditorParent, resourceTable )
 	resourceTable = resourceTable or {}
 
 	for i, element in ipairs(getElementChildren(baseElement)) do
-		flattenTreeRuns = ( flattenTreeRuns or 0 ) + 1
+		mapState.flattenedCount = mapState.flattenedCount + 1
 		local elementType = getElementType(element)
 		if (elementType == "vehicle" and getVehicleType(element) == "Train") then
 			setTrainDerailed(element, true)
@@ -176,7 +178,7 @@ function flattenTree ( baseElement, newParent, newEditorParent, resourceTable )
 
 		if resourceTable[elementType] and not edf.edfIsRepresentation(element) then
 			local fromResource = resourceTable[elementType]
-			local edfElements = loadedEDF[fromResource].elements
+			local edfElements = EditorState.definitions.loaded[fromResource].elements
 			local elementID = getElementID(element)
 			local elementDimension = edf.edfGetElementDimension(element) or 0
 
@@ -209,8 +211,8 @@ function flattenTree ( baseElement, newParent, newEditorParent, resourceTable )
 			flattenTree ( element, newParent, editorElement, resourceTable )
 		end
 
-		if getTickCount() >= tick + 500 or ( DEBUG_LOADSAVE and i < 40 ) then
-			triggerClientEvent(root, "saveLoadProgressBar", root, flattenTreeRuns)
+		if getTickCount() >= tick + 500 or ( EditorState.debugLoadSave and i < 40 ) then
+			triggerClientEvent(root, "saveLoadProgressBar", root, mapState.flattenedCount)
 			coroutine.yield()
 			tick = getTickCount()
 		end

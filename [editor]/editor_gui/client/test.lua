@@ -1,3 +1,7 @@
+local mapState = GUIState.map
+local mapsettings = mapState.controls
+local screenX, screenY = GUIState.screenX, GUIState.screenY
+
 local editorRes = getResourceFromName("editor_main")
 local testDialog = {}
 local hideDialog
@@ -39,7 +43,7 @@ function createTestDialog()
 end
 
 function quickTest()
-	if tutorialVars.blockQuickTest or g_suspended or testPending then return end
+	if GUIState.tutorial.flags.blockQuickTest or g_suspended or testPending then return end
 	testPending = true
 	-- get the last gamemode that was added to the map
 	local rowCount = guiGridListGetRowCount(mapsettings.addedGamemodes)
@@ -58,7 +62,7 @@ function quickTest()
 	editor_main.dropElement()
 	triggerServerEvent ( "testResource",localPlayer, lastTestGamemode )
 	setTestControl(nil)
-	if tutorialVars.test then tutorialNext() end
+	if GUIState.tutorial.flags.test then tutorialNext() end
 end
 
 function testShowDialog()
@@ -77,7 +81,7 @@ function testShowDialog()
 	local set = 0
 	local row = guiGridListAddRow ( testDialog.gamemodesList )
 	guiGridListSetItemText ( testDialog.gamemodesList, row, 1, "<None>", false, false )
-	for key,gamemodeName in ipairs(currentMapSettings.addedGamemodes) do
+	for key,gamemodeName in ipairs(mapState.settings.addedGamemodes) do
 		local row2 = guiGridListAddRow ( testDialog.gamemodesList )
 		guiGridListSetItemText ( testDialog.gamemodesList, row2, 1, gamemodeName, false, false )
 		if gamemodeName == lastTestGamemode then
@@ -133,8 +137,8 @@ function resumeGUI ()
 		setTestControl(quickTest)
 		return
 	end
-	freezeTime ( true, currentMapSettings.timeHour, currentMapSettings.timeMinute )
-	setWeather ( currentMapSettings.weather )
+	freezeTime ( true, mapState.settings.timeHour, mapState.settings.timeMinute )
+	setWeather ( mapState.settings.weather )
 	setElementDimension ( localPlayer, editor_main.getWorkingDimension() )
 	setElementAlpha ( localPlayer, 0 )
 	fadeCamera ( true )
@@ -159,7 +163,7 @@ function stopTest()
 	if testPending or not (g_suspended or getElementData(localPlayer, "waitingToStart")) then return end
 	testPending = true
 	setTestControl(nil)
-	if tutorialVars.test then tutorialNext() end
+	if GUIState.tutorial.flags.test then tutorialNext() end
 	triggerServerEvent("stopTest", localPlayer)
 end
 
@@ -194,7 +198,7 @@ function testStart()
 		setTestControl(nil)
 		editor_main.dropElement()
 		triggerServerEvent ( "testResource",localPlayer, text )
-		if tutorialVars.test then tutorialNext() end
+		if GUIState.tutorial.flags.test then tutorialNext() end
 	end
 end
 
@@ -228,8 +232,8 @@ function basicTest()
 	if g_suspended or testPending then return end
 
 	if (inBasicTest) then
-		freezeTime(true, currentMapSettings.timeHour, currentMapSettings.timeMinute)
-		setWeather(currentMapSettings.weather)
+		freezeTime(true, mapState.settings.timeHour, mapState.settings.timeMinute)
+		setWeather(mapState.settings.weather)
 		setElementDimension(localPlayer, editor_main.getWorkingDimension())
 		setElementAlpha(localPlayer, 0)
 		fadeCamera(true)

@@ -14313,7 +14313,7 @@ function getObjectNameFromModel ( id )
 	return objectNames[id] or false
 end
 
-masterLODMap = {
+EditorState.lodModels = {
 	[694] = 784,
 	[791] = 785,
 	[1259] = 1268,

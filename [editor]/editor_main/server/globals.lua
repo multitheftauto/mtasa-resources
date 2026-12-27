@@ -1,5 +1,16 @@
-thisResource = getThisResource()
-thisDynamicRoot = getResourceDynamicElementRoot(thisResource)
-
--- DEBUG ONLY! Set to true for extended saving and loading times (medium sized maps)
-DEBUG_LOADSAVE = false
+-- Shared across server scripts. The client has its own EditorState.
+EditorState = {
+	map = {
+		name = false,
+		testPhase = false,
+		flattenedCount = 0,
+	},
+	definitions = {
+		catalog = {}, -- Available and selected EDF resource names.
+		loaded = {},
+	},
+	history = {
+		justCreated = {},
+	},
+	debugLoadSave = false,
+}

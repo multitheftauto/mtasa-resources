@@ -1,5 +1,8 @@
+local mapState = GUIState.map
+local mapsettings = mapState.controls
+local rowData = mapState.rows
+
 local edfSettings = {}
-rowData = {}
 mapsettings.rowValues = {}
 mapsettings.gamemodeSettings = {}
 local valueWidget
@@ -13,9 +16,9 @@ function(tableEDF, resource, isMapLoading)
 	-- prevent edf from overwriting map settings while the map is being loaded
 	if not isMapLoading then
 		mapsettings.gamemodeSettings = copyTable ( mapsettings.rowValues )
-		currentMapSettings.rowData = rowData
-		currentMapSettings.gamemodeSettings = mapsettings.gamemodeSettings
-		triggerServerEvent ( "doSaveMapSettings", localPlayer, currentMapSettings, true )
+		mapState.settings.rowData = rowData
+		mapState.settings.gamemodeSettings = mapsettings.gamemodeSettings
+		triggerServerEvent ( "doSaveMapSettings", localPlayer, mapState.settings, true )
 	end
 end )
 
@@ -28,9 +31,9 @@ function(resource, isMapLoading)
 	-- prevent edf from overwriting map settings while the map is being loaded
 	if not isMapLoading then
 		mapsettings.gamemodeSettings = copyTable ( mapsettings.rowValues )
-		currentMapSettings.rowData = rowData
-		currentMapSettings.gamemodeSettings = mapsettings.gamemodeSettings
-		triggerServerEvent ( "doSaveMapSettings", localPlayer, currentMapSettings, true )
+		mapState.settings.rowData = rowData
+		mapState.settings.gamemodeSettings = mapsettings.gamemodeSettings
+		triggerServerEvent ( "doSaveMapSettings", localPlayer, mapState.settings, true )
 	end
 end )
 
@@ -49,12 +52,12 @@ function refreshGamemodeSettings()
 			rowData[subRow].resourceName = resourceName
 			rowData[subRow].internalName = dataName
 			mapsettings.rowValues[subRow] = dataInfo.default
-			if currentMapSettings.newSettings and currentMapSettings.newSettings[dataName] then
-				mapsettings.rowValues[subRow] = currentMapSettings.newSettings[dataName]
+			if mapState.settings.newSettings and mapState.settings.newSettings[dataName] then
+				mapsettings.rowValues[subRow] = mapState.settings.newSettings[dataName]
 			end
 
-			if currentMapSettings.gamemodeSettings and currentMapSettings.gamemodeSettings[subRow] then
-				mapsettings.rowValues[subRow] = currentMapSettings.gamemodeSettings[subRow]
+			if mapState.settings.gamemodeSettings and mapState.settings.gamemodeSettings[subRow] then
+				mapsettings.rowValues[subRow] = mapState.settings.gamemodeSettings[subRow]
 			end
 		end
 		if count == 0 then
@@ -74,11 +77,11 @@ local requiredText = { [true]="REQUIRED" }
 function settingsListClicked()
 	local row = guiGridListGetSelectedItem ( mapsettings.settingsList )
 	local data = rowData[row]
-	if row == previousRow then return end
-	if ( valueWidget ) and ( previousRow ) then
-		mapsettings.rowValues[previousRow] = valueWidget:getValue()
-		if ( mapsettings.rowValues[previousRow] == "" or mapsettings.rowValues[previousRow] == nil ) and ( rowData[previousRow] ) and ( rowData[previousRow].default ) then
-			mapsettings.rowValues[previousRow] = rowData[previousRow].default
+	if row == mapState.previousRow then return end
+	if ( valueWidget ) and ( mapState.previousRow ) then
+		mapsettings.rowValues[mapState.previousRow] = valueWidget:getValue()
+		if ( mapsettings.rowValues[mapState.previousRow] == "" or mapsettings.rowValues[mapState.previousRow] == nil ) and ( rowData[mapState.previousRow] ) and ( rowData[mapState.previousRow].default ) then
+			mapsettings.rowValues[mapState.previousRow] = rowData[mapState.previousRow].default
 		end
 	end
 	if data then
@@ -120,7 +123,7 @@ function settingsListClicked()
 	else
 		toggleSettingsGUI(false)
 	end
-	previousRow = row
+	mapState.previousRow = row
 end
 
 function toggleSettingsGUI(bool)
@@ -132,11 +135,11 @@ function toggleSettingsGUI(bool)
 	else
 		isHandled = false
 		removeEventHandler ( "onClientGUIMouseDown",root,applyGamemodeSettings )
-		if previousRow ~= -1 then
+		if mapState.previousRow ~= -1 then
 			if valueWidget then
-				mapsettings.rowValues[previousRow] = valueWidget:getValue()
-				if ( mapsettings.rowValues[previousRow] == "" or mapsettings.rowValues[previousRow] == nil ) and ( rowData[previousRow] ) and ( rowData[previousRow].default ) then
-					mapsettings.rowValues[previousRow] = rowData[previousRow].default
+				mapsettings.rowValues[mapState.previousRow] = valueWidget:getValue()
+				if ( mapsettings.rowValues[mapState.previousRow] == "" or mapsettings.rowValues[mapState.previousRow] == nil ) and ( rowData[mapState.previousRow] ) and ( rowData[mapState.previousRow].default ) then
+					mapsettings.rowValues[mapState.previousRow] = rowData[mapState.previousRow].default
 				end
 			end
 		end

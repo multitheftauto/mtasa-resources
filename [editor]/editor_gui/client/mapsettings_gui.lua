@@ -1,7 +1,9 @@
-mapSettingsCamera = {}
-mapsettings = {}
-screenX, screenY = guiGetScreenSize()
-weather = {
+local mapState = GUIState.map
+local mapsettings = mapState.controls
+local rowData = mapState.rows
+local screenX, screenY = GUIState.screenX, GUIState.screenY
+
+local weather = {
 [1] = "Hot, Sunny, Clear [0]",
 [2] = "Sunny, Low Clouds [1]",
 [3] = "Sunny, Clear [2]",
@@ -187,11 +189,11 @@ function cancelMapSettings ()
 	setGUIShowing(true)
 	guiSetInputEnabled ( false )
 	setWorldClickEnabled ( true )
-	previousRow = -1
-	if ( tutorialVars.onMSClose ) then
+	mapState.previousRow = -1
+	if ( GUIState.tutorial.flags.onMSClose ) then
 		tutorialNext ()
 	end
-	setCameraMatrix(unpack(mapSettingsCamera))
+	setCameraMatrix(unpack(mapState.camera))
 end
 
 
@@ -224,13 +226,13 @@ function confirmMapSettings ()
 		return
 	end
 	if not tonumber(mapsettings.gamespeed:getValue()) then
-		mapsettings.gamespeed:setValue(currentMapSettings.gamespeed)
+		mapsettings.gamespeed:setValue(mapState.settings.gamespeed)
 	end
 	if not tonumber(mapsettings.gravity:getValue()) then
-		mapsettings.gravity:setValue(currentMapSettings.gravity)
+		mapsettings.gravity:setValue(mapState.settings.gravity)
 	end
 	if not tonumber(mapsettings.waveheight:getValue()) then
-		mapsettings.waveheight:setValue(currentMapSettings.waveheight)
+		mapsettings.waveheight:setValue(mapState.settings.waveheight)
 	end
 	if ( not tonumber(mapsettings.customWeather:getValue()) ) and ( guiRadioButtonGetSelected ( mapsettings.radioCustom )  ) then
 		--Put it back onto the preset radio button
@@ -239,23 +241,23 @@ function confirmMapSettings ()
 	end
 	guiGridListSetSelectedItem ( mapsettings.settingsList, -1, -1 )
 	mapsettings.gamemodeSettings = copyTable ( mapsettings.rowValues )
-	currentMapSettings.rowData = rowData
-	currentMapSettings.gamemodeSettings = mapsettings.gamemodeSettings
+	mapState.settings.rowData = rowData
+	mapState.settings.gamemodeSettings = mapsettings.gamemodeSettings
 	dumpMapSettings()
 	setMapSettings()
-	triggerServerEvent ( "doSaveMapSettings", localPlayer, currentMapSettings )
+	triggerServerEvent ( "doSaveMapSettings", localPlayer, mapState.settings )
 	setGUIShowing(true)
 	guiSetInputEnabled ( false )
 	setWorldClickEnabled ( true )
 	mapsettings.hideDescription()
 	guiSetVisible ( mapsettings.window, false )
-	previousRow = -1
+	mapState.previousRow = -1
 	removeEventHandler ( "onClientGUIMouseDown", mapsettings.settingsList, settingsListMouseDown )
 	--tut
-	if ( tutorialVars.onMSClose ) then
+	if ( GUIState.tutorial.flags.onMSClose ) then
 		tutorialNext()
 	end
-	setCameraMatrix(unpack(mapSettingsCamera))
+	setCameraMatrix(unpack(mapState.camera))
 end
 
 

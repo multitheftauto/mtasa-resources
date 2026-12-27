@@ -1,3 +1,6 @@
+local definitionState = EditorState.definitions
+local mapState = EditorState.map
+
 --current settings' table, initially default map settings
 local defaults = {
 	gamespeed = 1,
@@ -17,40 +20,27 @@ local defaults = {
 	maxplayers = 128,
 }
 
--- This function is required because defaults get overwritten. #7405
+-- Settings are scalars. Never let a live map overwrite the defaults.
 function makeSettingsDefault()
-	defaults = {
-		gamespeed = 1,
-		gravity = "0.008",
-		locked_time = false,
-		useLODs = false,
-		removeMapElementData = false,
-		timeHour = 12,
-		timeMinute = 00,
-		waveheight = 0,
-		weather = 0,
-		metaAuthor = "",
-		metaDescription = "",
-		metaName = "",
-		metaVersion = "1.0.0",
-		minplayers = 0,
-		maxplayers = 128,
-	}
-	return defaults
+	local settings = {}
+	for name, value in pairs(defaults) do
+		settings[name] = value
+	end
+	return settings
 end
 
-mapSettingDefaults = defaults
-currentMapSettings = defaults
-currentMapSettings.gamemodeSettings = {}
-currentMapSettings.addedGamemodes = {}
+mapState.defaults = defaults
+mapState.settings = makeSettingsDefault()
+mapState.settings.gamemodeSettings = {}
+mapState.settings.addedGamemodes = {}
 
 local mapSettingAction = {
 	timeHour = function ( value )
-		setTime(value, currentMapSettings.timeMinute)
+		setTime(value, mapState.settings.timeMinute)
 	end,
 
 	timeMinute = function ( value )
-		setTime(currentMapSettings.timeHour, value)
+		setTime(mapState.settings.timeHour, value)
 	end,
 
 	weather = function ( value )
@@ -83,12 +73,12 @@ local mapSettingAction = {
 function doSaveNewMapSettings( newMapSettings, hidden )
 	if client and not hidden and not isPlayerAllowedToDoEditorAction(client,"mapSettings") then
 		editor_gui.outputMessage ("You don't have permissions to change the map settings!", client,255,0,0)
-		triggerClientEvent ( client, "syncMapSettings", root, currentMapSettings )
+		triggerClientEvent ( client, "syncMapSettings", root, mapState.settings )
 		return
 	end
 
-	currentMapSettings = newMapSettings
-	for setting, value in pairs(currentMapSettings) do
+	mapState.settings = newMapSettings
+	for setting, value in pairs(mapState.settings) do
 		if mapSettingAction[setting] then
 			mapSettingAction[setting](value)
 		end
@@ -102,25 +92,25 @@ function doSaveNewMapSettings( newMapSettings, hidden )
 			end
 		end
 		if #recipients > 0 then
-			triggerClientEvent ( recipients, "syncMapSettings", root, currentMapSettings )
+			triggerClientEvent ( recipients, "syncMapSettings", root, mapState.settings )
 		end
 		--start definitions from added gamemodes if necessary
 		local edfLoaded
-		for _, gamemodeResName in ipairs(currentMapSettings.addedGamemodes) do
+		for _, gamemodeResName in ipairs(mapState.settings.addedGamemodes) do
 			local gamemode = getResourceFromName(gamemodeResName)
 			if gamemode and edf.edfHasDefinition(gamemode) and getResourceState(gamemode) ~= 'running' then
 				blockMapManager(gamemode) --Stop mapmanager from treating this like a game.  LIFE IS NOT A GAME.
 				edf.edfStartResource(gamemode)
-				table.insert(allEDF.addedEDF, gamemodeResName)
-				local index = table.find(allEDF.availEDF, gamemodeResName)
+				table.insert(definitionState.catalog.addedEDF, gamemodeResName)
+				local index = table.find(definitionState.catalog.availEDF, gamemodeResName)
 				if index then
-					table.remove(allEDF.availEDF, index)
+					table.remove(definitionState.catalog.availEDF, index)
 				end
 				edfLoaded = true
 			end
 		end
 		if edfLoaded then
-			triggerClientEvent('syncEDFDefinitions', root, allEDF)
+			triggerClientEvent('syncEDFDefinitions', root, definitionState.catalog)
 		end
 	end
 end
@@ -133,15 +123,15 @@ function setupMapSettings()
 	end
 	--get the gamemodes
 	local gamemodes = mapmanager.getGamemodes()
-	currentMapSettings.availGamemodes = {}
+	mapState.settings.availGamemodes = {}
 
 	for k,v in ipairs(gamemodes) do
 		local name = getResourceName ( v )
 		if string.lower(name) ~= "freeroam" then
-			table.insert ( currentMapSettings.availGamemodes, name )
+			table.insert ( mapState.settings.availGamemodes, name )
 		end
 	end
-	for setting, value in pairs(currentMapSettings) do
+	for setting, value in pairs(mapState.settings) do
 		if mapSettingAction[setting] then
 			mapSettingAction[setting](value)
 		end
@@ -151,27 +141,27 @@ addEventHandler ( "onResourceStart", resourceRoot, setupMapSettings )
 
 addEventHandler ( "onClientGUILoaded", root,
 	function()
-		triggerClientEvent ( source, "syncMapSettings", source, currentMapSettings )
+		triggerClientEvent ( source, "syncMapSettings", source, mapState.settings )
 	end
 )
 
 function passDefaultMapSettings()
-	currentMapSettings = makeSettingsDefault()
-	currentMapSettings.gamemodeSettings = {}
-	currentMapSettings.availGamemodes = {}
-	currentMapSettings.addedGamemodes = {}
+	mapState.settings = makeSettingsDefault()
+	mapState.settings.gamemodeSettings = {}
+	mapState.settings.availGamemodes = {}
+	mapState.settings.addedGamemodes = {}
 	local gamemodes = mapmanager.getGamemodes()
 	for k,v in ipairs(gamemodes) do
 		local name = getResourceName ( v )
 		if string.lower(name) ~= "freeroam" then
-			table.insert ( currentMapSettings.availGamemodes, name )
+			table.insert ( mapState.settings.availGamemodes, name )
 		end
 	end
-	doSaveNewMapSettings(currentMapSettings, true)
+	doSaveNewMapSettings(mapState.settings, true)
 
 	-- Unload definitions
 	local loadedDefs = edf.edfGetLoadedEDFResources()
-	for k, resourceName in ipairs(allEDF.addedEDF) do
+	for k, resourceName in ipairs(definitionState.catalog.addedEDF) do
 		if ( resourceName ~= "editor_main" ) then
 			local resource = getResourceFromName(resourceName)
 			if ( resource ) then
@@ -188,43 +178,43 @@ function passDefaultMapSettings()
 					edf.edfStopResource(resource)
 				end
 			else
-				table.remove(allEDF.availEDF, k)
+				table.remove(definitionState.catalog.availEDF, k)
 			end
 		end
 	end
 
 	setClientAddedEDFs({getResourceFromName("editor_main")})
-	triggerClientEvent(root, "syncMapSettings", root, currentMapSettings)
+	triggerClientEvent(root, "syncMapSettings", root, mapState.settings)
 end
 
 function passNewMapSettings()
 
-	if loadedMap == false then return end
+	if mapState.name == false then return end
 
-	local mapResource = getResourceFromName(loadedMap)
+	local mapResource = getResourceFromName(mapState.name)
 
 	--General settings
 	local settings = getSettings(mapResource)
 	for settingName,settingValue in pairs(defaults) do
 		if settings[settingName] then
-			currentMapSettings[settingName] = fromJSON(settings[settingName])
-			if currentMapSettings[settingName] == nil then
-				currentMapSettings[settingName] = settings[settingName]
+			mapState.settings[settingName] = fromJSON(settings[settingName])
+			if mapState.settings[settingName] == nil then
+				mapState.settings[settingName] = settings[settingName]
 			end
 		else
-			currentMapSettings[settingName] = defaults[settingName]
+			mapState.settings[settingName] = defaults[settingName]
 		end
 	end
 	if settings.time then
-		currentMapSettings.timeHour = gettok ( settings.time, 1, 58 )
-		currentMapSettings.timeMinute = gettok ( settings.time, 2, 58 )
+		mapState.settings.timeHour = gettok ( settings.time, 1, 58 )
+		mapState.settings.timeMinute = gettok ( settings.time, 2, 58 )
 	end
 	--Gamemode settings
 	for settingName,settingValue in pairs(settings) do
 		settings[settingName] = fromJSON(settingValue)
 	end
-	currentMapSettings.minplayers =	settings.minplayers or currentMapSettings.minplayers
-	currentMapSettings.maxplayers =	settings.maxplayers or currentMapSettings.maxplayers
+	mapState.settings.minplayers =	settings.minplayers or mapState.settings.minplayers
+	mapState.settings.maxplayers =	settings.maxplayers or mapState.settings.maxplayers
 	--Resource info
 	local gamemodesString = getResourceInfo(mapResource,"gamemodes") or ""
 	--compile the added gamemodes into an array
@@ -233,25 +223,25 @@ function passNewMapSettings()
 		gamemodesArray[gamemodeName] = true
 	end
 
-	currentMapSettings.availGamemodes = {}
-	currentMapSettings.addedGamemodes = {}
+	mapState.settings.availGamemodes = {}
+	mapState.settings.addedGamemodes = {}
 	local gamemodes = mapmanager.getGamemodes()
 	for k,gamemodeRes in ipairs(gamemodes) do
 		local gamemodeName = getResourceName ( gamemodeRes )
 		if ( gamemodesArray[gamemodeName] ) then
-			table.insert ( currentMapSettings.addedGamemodes, gamemodeName )
+			table.insert ( mapState.settings.addedGamemodes, gamemodeName )
 		else
-			table.insert ( currentMapSettings.availGamemodes, gamemodeName )
+			table.insert ( mapState.settings.availGamemodes, gamemodeName )
 		end
 	end
-	currentMapSettings.metaName = getResourceInfo(mapResource,"name") or ""
-	currentMapSettings.metaAuthor = getResourceInfo(mapResource,"author") or ""
-	currentMapSettings.metaVersion = getResourceInfo(mapResource,"version") or "1.0"
-	currentMapSettings.metaDescription = getResourceInfo(mapResource,"description") or ""
+	mapState.settings.metaName = getResourceInfo(mapResource,"name") or ""
+	mapState.settings.metaAuthor = getResourceInfo(mapResource,"author") or ""
+	mapState.settings.metaVersion = getResourceInfo(mapResource,"version") or "1.0"
+	mapState.settings.metaDescription = getResourceInfo(mapResource,"description") or ""
 	--
-	currentMapSettings.newSettings = settings
+	mapState.settings.newSettings = settings
 	-- sync it
-	triggerClientEvent ( root, "syncMapSettings", root, currentMapSettings )
+	triggerClientEvent ( root, "syncMapSettings", root, mapState.settings )
 end
 
 function getSettings(resource)

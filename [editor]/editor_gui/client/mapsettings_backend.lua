@@ -1,8 +1,10 @@
+local mapState = GUIState.map
+local mapsettings = mapState.controls
+
 --store defaults
 local MINUTE_DURATION = 2147483647
 local SET_TIME_TIMER
-local previousEnvironment,radioWeather = {}
-currentMapSettings = {}
+local previousEnvironment, radioPresetWeather = {}
 local mapSettingFunctionsGet = {}
 local mapSettingFunctionsSet = {}
 local mapSettingTypes = {
@@ -21,7 +23,7 @@ local mapSettingTypes = {
 "maxplayers",
 "minplayers"
 }
-mapSettingSpecial = {
+local mapSettingSpecial = {
 ["availGamemodes"] = "gridlist",
 ["addedGamemodes"] = "gridlist",
 ["gamemodeSettings"] = "",
@@ -104,9 +106,9 @@ addEventHandler ( "onClientResourceStart", resourceRoot,
 addEvent ( "syncMapSettings",true)
 addEventHandler ( "syncMapSettings", root,
 function ( newMapSettings )
-	currentMapSettings = newMapSettings
-	freezeTime ( true, currentMapSettings.timeHour, currentMapSettings.timeMinute )
-	setWeather ( currentMapSettings.weather )
+	mapState.settings = newMapSettings
+	freezeTime ( true, mapState.settings.timeHour, mapState.settings.timeMinute )
+	setWeather ( mapState.settings.weather )
 	refreshGamemodeSettings()
 	setMapSettings()
 end
@@ -127,7 +129,7 @@ end
 function dumpMapSettings()
 	--first we dump the settings
 	for k,gui in pairs(mapSettingTypes) do
-		currentMapSettings[gui] = mapsettings[gui]:getValue()
+		mapState.settings[gui] = mapsettings[gui]:getValue()
 	end
 	--these are special
 	for gui,setType in pairs(mapSettingSpecial) do
@@ -140,7 +142,7 @@ end
 function setMapSettings()
 	--copy over the temporary gamemode settings - not just reference it
 	--we update the settings
-	for gui,value in pairs(currentMapSettings) do
+	for gui,value in pairs(mapState.settings) do
 		local theType = mapSettingSpecial[gui]
 		if theType then
 			if 	mapSettingFunctionsSet[theType] then
@@ -161,20 +163,20 @@ end
 --Gridlists/Settings however still use the old system because they require lots of special code, and are not needed in terms of EDF.
 function mapSettingFunctionsGet.weather( gui )
 	if guiRadioButtonGetSelected ( mapsettings.radioPreset ) then
-		currentMapSettings[gui] = mapsettings.weather:getRow() - 1
+		mapState.settings[gui] = mapsettings.weather:getRow() - 1
 	else
-		currentMapSettings[gui] = mapsettings.customWeather:getValue()
+		mapState.settings[gui] = mapsettings.customWeather:getValue()
 	end
 end
 
 function mapSettingFunctionsSet.weather( gui )
-	if tonumber(currentMapSettings[gui]) > 19 then
+	if tonumber(mapState.settings[gui]) > 19 then
 		guiRadioButtonSetSelected ( mapsettings.radioCustom,true )
-		mapsettings.customWeather:setValue(currentMapSettings[gui])
+		mapsettings.customWeather:setValue(mapState.settings[gui])
 	else
 		guiRadioButtonSetSelected ( mapsettings.radioPreset,true )
 		guiSetText(mapsettings.customWeather.GUI.editField,"")
-		mapsettings.weather:setValue(currentMapSettings[gui] + 1)
+		mapsettings.weather:setValue(mapState.settings[gui] + 1)
 	end
 	mapsettings_radioChange()
 end
@@ -190,13 +192,13 @@ function mapSettingFunctionsGet.gridlist( gui )
 		end
 		row = row + 1
 	end
-	currentMapSettings[gui] = items
+	mapState.settings[gui] = items
 end
 
 ---set functions
 function mapSettingFunctionsSet.gridlist( gui )
 	guiGridListClear ( mapsettings[gui] )
-	for k,v in ipairs(currentMapSettings[gui]) do
+	for k,v in ipairs(mapState.settings[gui]) do
 		local row = guiGridListAddRow ( mapsettings[gui] )
 		guiGridListSetItemText ( mapsettings[gui], row, 1, v, false, false )
 	end

@@ -1,3 +1,5 @@
+local compatibleUpgrades = GUIState.vehicles
+
 addEvent "onClientGUIMouseDown"
 addEvent "onClientDropDownSelect"
 addEvent "onClientDropDownOpen"
@@ -434,7 +436,7 @@ eC.element = {
 		else
 			showCurrentBrowser ( false, self.ignoredElements, false, false, callback )
 		end
-		triggered = triggerEvent( "onClientControlBrowserLaunch", self.GUI.launchBrowserButton )
+		triggerEvent( "onClientControlBrowserLaunch", self.GUI.launchBrowserButton )
 	end,
 	focus = function(self)
 		self:launchBrowserButton()
@@ -656,8 +658,9 @@ eC.dropdown = {
 		return rowsFromName
 	end,
 	dropdownClick = function ( self, passedSource )
-		if type(passedSource) ~= "string" then source = passedSource end
-		if source == self.GUI.gridlist or source == self.GUI.button then
+		local clicked = source
+		if type(passedSource) ~= "string" then clicked = passedSource end
+		if clicked == self.GUI.gridlist or clicked == self.GUI.button then
 			if self.isOpen == false then
 				self.isOpen = true
 
@@ -688,7 +691,7 @@ eC.dropdown = {
 				triggerEvent ( "onClientDropDownSelect", self.GUI.gridlist, cellrow )
 			end
 		else
-			if source ~= root then
+			if clicked ~= root then
 				local height = self.height
 				local width = self.width
 
@@ -937,6 +940,7 @@ eC.coord3d = {
 	end,
 }
 
+local colorHistory
 eC.color = {
 	default = {
 		x = 0,

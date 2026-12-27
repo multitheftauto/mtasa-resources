@@ -19,7 +19,7 @@ local keyStates = { down = true, up = true, both = true }
 addEventHandler("onClientResourceStart", resourceRoot,
 	function()
 		if getResourceFromName("editor_main") then
-			cc = exports.editor_main:getControls()
+			GUIState.controls = exports.editor_main:getControls()
 			if onControlsLoaded then
 				onControlsLoaded()
 			end

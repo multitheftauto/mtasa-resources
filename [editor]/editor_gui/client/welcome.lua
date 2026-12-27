@@ -1,3 +1,7 @@
+local dialog = GUIState.options
+local screenX, screenY = GUIState.screenX, GUIState.screenY
+
+local disclaimerWindow
 local welcomeWindow
 local proceedToTutorial,skipTutorial
 local editorRes = getResourceFromName"editor_main"
@@ -30,7 +34,7 @@ function welcomeUser()
 	if welcome then -- its a new user!
 		call(editorRes,"setMode",2)
 		guiSetInputEnabled(true)
-		tutorialBlock = ""
+		GUIState.tutorial.block = ""
 		welcomeWindow = guiCreateWindow ( screenX/2 - 300, screenY/2 - 150, 600, 300, "Welcome to the Map Editor!", false )
 		--
 		local label = guiCreateLabel ( 13,25,585,200,welcomeText,false,welcomeWindow)
@@ -57,7 +61,7 @@ function skipTutorial()
 	dialog.tutorialOnStart:setValue(false)
 	Options.saveControl("tutorialOnStart")
 	editor_main.setMode (1)
-	tutorialBlock = nil
+	GUIState.tutorial.block = nil
 	destroyElement ( welcomeWindow )
 	guiSetInputEnabled ( false )
 end

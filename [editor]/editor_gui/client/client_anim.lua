@@ -159,7 +159,7 @@
 
                                                  ]]--
 
-Phase = {}
+local Phase = {}
 Phase.__index = Phase
 
 Animation = setmetatable({}, { __index = Phase })

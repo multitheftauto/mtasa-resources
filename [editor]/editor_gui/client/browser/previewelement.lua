@@ -1,4 +1,7 @@
-tx,ty,tz = 100,100,15000 --The position of 	the element
+local browser = GUIState.browser
+local browserGUI = GUIState.browser.gui
+local preview = GUIState.browser.preview
+
 local hideX,hideY,hideZ = 0,0,0 --where to hide the local player
 local rz = 0 -- The current rotation
 local maxRadius = 5
@@ -12,9 +15,9 @@ local vehicleMoveLeft = 0.8
 local rotateSpeed = 4000 --once every x seconds
 local rotateRate = 360/rotateSpeed
 local rotX,rotY
-originalRotateTick = getTickCount()
+browser.rotationStart = getTickCount()
 
-setModel = {}
+local setModel = {}
 
 ----ALL THE SETMODEL FUNCS
 function browserSetElementModel ( elemID, model )
@@ -28,8 +31,8 @@ function setModel.vehicleID ( model )
 	local randomOffset = ((getTickCount() % 20) / 100) + 0.001
 
 	if not browser.mainElement then
-		browser.mainElement = createVehicle(model, tx, ty, tz, 0, 0, rz, "MAP EDIT")
-		setElementDimension ( browser.mainElement, BROWSER_DIMENSION )
+		browser.mainElement = createVehicle(model, preview.x, preview.y, preview.z, 0, 0, rz, "MAP EDIT")
+		setElementDimension ( browser.mainElement, browser.dimension )
 		setElementStreamable( browser.mainElement, false)
 		setElementCollisionsEnabled( browser.mainElement, false) --this prevents them from jittering
 		setElementFrozen( browser.mainElement, true)
@@ -49,7 +52,7 @@ function setModel.vehicleID ( model )
 		setTrainDerailed(browser.mainElement, true)
 	end
 
-	setElementPosition(browser.mainElement, tx, ty, tz + randomOffset)
+	setElementPosition(browser.mainElement, preview.x, preview.y, preview.z + randomOffset)
 	setElementAlpha(browser.mainElement, 255)
 
 	local radius = getElementRadius (browser.mainElement)
@@ -57,33 +60,33 @@ function setModel.vehicleID ( model )
 	local elevation = radius / baseRadius * vehicleElevation
 	local moveLeft = radius / moveLeftBaseRadius * vehicleMoveLeft
 
-	browserElementLookOptions.distance = radius * 2
-	setCameraMatrix ( tx - realDistance, ty, tz + elevation + randomOffset,
-	                  tx, ty + moveLeft, tz + randomOffset)
+	GUIState.browser.look.distance = radius * 2
+	setCameraMatrix ( preview.x - realDistance, preview.y, preview.z + elevation + randomOffset,
+	                  preview.x, preview.y + moveLeft, preview.z + randomOffset)
 end
 
 function setModel.objectID ( model )
 	local randomOffset = ((getTickCount() % 20) / 100) + 0.001
 
 	if not browser.mainElement then
-		browser.mainElement = createObject(model, tx, ty, tz, 0, 0, rz, true)
+		browser.mainElement = createObject(model, preview.x, preview.y, preview.z, 0, 0, rz, true)
 		setElementDoubleSided(browser.mainElement, guiCheckBoxGetSelected(browserGUI.doubleside))
-		setElementDimension ( browser.mainElement, BROWSER_DIMENSION )
+		setElementDimension ( browser.mainElement, browser.dimension )
 		setElementInterior(browser.mainElement, 14)
 	else
 		setElementModel(browser.mainElement, model)
 	end
 
-	setElementPosition(browser.mainElement, tx, ty, tz)
+	setElementPosition(browser.mainElement, preview.x, preview.y, preview.z)
 	setElementAlpha(browser.mainElement, 255)
 
 	local a,b,c,d,e,f = getElementBoundingBox(browser.mainElement)
 	local radius = math.max(7, getElementRadius(browser.mainElement)*2.1)
 	radius = math.max(radius, math.sqrt((c*c)+(f*f))*2)
-	browserElementLookOptions.distance = radius
+	GUIState.browser.look.distance = radius
 	local offset = radius * 0.2
-	setCameraMatrix ( tx - radius - offset, ty + offset, tz + radius * 0.25,
-			  tx - offset, ty + offset, tz)
+	setCameraMatrix ( preview.x - radius - offset, preview.y + offset, preview.z + radius * 0.25,
+			  preview.x - offset, preview.y + offset, preview.z)
 end
 
 function setModel.skinID ( model )
@@ -92,30 +95,30 @@ function setModel.skinID ( model )
 	if isElement( browser.mainElement ) then
 		setElementModel ( browser.mainElement, model )
 	else
-		browser.mainElement = createPed(model,tx,ty,tz + randomOffset,rz)
-		setElementDimension ( browser.mainElement, BROWSER_DIMENSION )
+		browser.mainElement = createPed(model,preview.x,preview.y,preview.z + randomOffset,rz)
+		setElementDimension ( browser.mainElement, browser.dimension )
 		setElementCollisionsEnabled( browser.mainElement, false)
 		setElementInterior(browser.mainElement, 14)
 	end
 	setElementAlpha(browser.mainElement, 255)
 
 	setTimer(setElementRotation, 50, 1, browser.mainElement, 0, 0, rz, "default", true)
-	browserElementLookOptions.distance = 3
-	setCameraMatrix ( tx-5,ty,tz + randomOffset, tx,ty,tz + randomOffset )
+	GUIState.browser.look.distance = 3
+	setCameraMatrix ( preview.x-5,preview.y,preview.z + randomOffset, preview.x,preview.y,preview.z + randomOffset )
 end
 
 function rotateMesh ()
 	if not ( isElement(browser.mainElement) ) then return end
 	local newTick = getTickCount()
-	previewTickDifference = newTick - originalRotateTick
-	local newRotation = rotateRate*previewTickDifference
+	browser.rotationElapsed = newTick - browser.rotationStart
+	local newRotation = rotateRate*browser.rotationElapsed
 	newRotation = math.mod(newRotation,360)
 	rz = newRotation
-	if ( initiatedType ) == "vehicleID" then
+	if ( browser.elementType ) == "vehicleID" then
 		setElementRotation ( browser.mainElement,0,0,newRotation)
-	elseif ( initiatedType ) == "objectID" then
+	elseif ( browser.elementType ) == "objectID" then
 		_previewRotate ( browser.mainElement,newRotation)
-	elseif ( initiatedType ) == "skinID" then
+	elseif ( browser.elementType ) == "skinID" then
 		setElementRotation(browser.mainElement, 0, 0, newRotation, "default", true)
 	end
 end
@@ -135,6 +138,6 @@ function _previewRotate(object, rotation)
 	local oY = halfCenterX*sZ + halfCenterY*cZ
 	local oZ = halfCenterZ
 
-	setElementPosition(object, tx - oX, ty - oY, tz - oZ)
+	setElementPosition(object, preview.x - oX, preview.y - oY, preview.z - oZ)
 	setElementRotation(object, 0, 0, rotation)
 end

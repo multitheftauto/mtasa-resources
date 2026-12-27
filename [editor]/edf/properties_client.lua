@@ -1,4 +1,5 @@
-propertyGetters = {
+EDFProperties = {}
+EDFProperties.getters = {
 	object = {
 		model = getElementModel,
 		doublesided = function(element)
@@ -184,7 +185,7 @@ propertyGetters = {
 	}
 }
 
-propertySetters = {
+EDFProperties.setters = {
 	object = {
 		model = function(element, model)
 			if model then return setElementModel(element, model)

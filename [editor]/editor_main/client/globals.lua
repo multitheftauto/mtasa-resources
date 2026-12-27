@@ -1,5 +1,3 @@
-thisResource = getThisResource()
-
 -- Shared by the client scripts. Keep single-script state local to its owner.
 EditorState = {
 	CAMERA_MODE = 1,

@@ -1,5 +1,5 @@
 browserList = {}
-browserList_mt = { __index = browserList }
+local browserList_mt = { __index = browserList }
 local activatedBrowsers = {}
 local ROW_HEIGHT = 14.1
 local keyUp,keyDown,ignore
@@ -60,7 +60,7 @@ local function updateActivatedBrowsers()
 			--set the text
 			local i = startKey
 			while i <= targetKey do
-				rowColumns = self.rowList[i]
+				local rowColumns = self.rowList[i]
 				if type(rowColumns) == "table" then
 					local pos = guiGridListAddRow ( self.gridlist )
 					for columnID, text in ipairs(rowColumns) do

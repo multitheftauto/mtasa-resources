@@ -7,7 +7,8 @@ local function getStringFromColor( R, G, B, A )
 	end
 end
 
-propertyGetters = {
+EDFProperties = {}
+EDFProperties.getters = {
 	object = {
 		model = getElementModel,
 		doublesided = function(element)
@@ -207,7 +208,7 @@ propertyGetters = {
 	}
 }
 
-propertySetters = {
+EDFProperties.setters = {
 	object = {
 		model = setElementModel,
 		doublesided = function(element,bon)

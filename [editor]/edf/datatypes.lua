@@ -1,5 +1,5 @@
-convert = {}
-local c = convert
+local c = {}
+EDFProperties.convert = c
 
 --basic datatypes--
 c.string = tostring

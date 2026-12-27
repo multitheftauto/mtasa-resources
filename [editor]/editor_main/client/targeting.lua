@@ -1,3 +1,4 @@
+local Vector3D = collisionTest.Vector3D
 local editor = EditorState
 
 local g_colless = {}

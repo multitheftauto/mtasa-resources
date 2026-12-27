@@ -118,7 +118,7 @@ end
 -- Coroutines
 --------------------------------------------------------------------------------
 -- Make sure errors inside coroutines get printed somewhere
-_coroutine_resume = coroutine.resume
+local _coroutine_resume = coroutine.resume
 function coroutine.resume(...)
 	local state,result = _coroutine_resume(...)
 	if not state then

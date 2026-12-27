@@ -1,4 +1,7 @@
-g_in_test = false
+local definitionState = EditorState.definitions
+local mapState = EditorState.map
+
+local lastTimeQuickSaveCompleted
 local g_restoreEDF, dumpTimer
 local g_default_spawnmaponstart,g_default_spawnmapondeath,g_default_welcometextonstart
 local failTest
@@ -48,18 +51,17 @@ local function clearQuickSaveState()
 end
 
 local function resumeEditorCoroutine(editorCoroutine, clearState, ...)
-	local testSave = editorCoroutine == saveResourceCoroutine and g_in_test == "preparing"
+	local testSave = editorCoroutine == saveResourceCoroutine and mapState.testPhase == "preparing"
 	local success, result = coroutine.resume(editorCoroutine, ...)
 	if ( not success ) then
 		clearState()
 	end
-	if testSave and (not success or coroutine.status(editorCoroutine) == "dead" and g_in_test == "preparing") then
+	if testSave and (not success or coroutine.status(editorCoroutine) == "dead" and mapState.testPhase == "preparing") then
 		failTest("Could not save the test resource.")
 	end
 	return success, result
 end
 
-loadedMap = false
 addEvent ( "onNewMap" )
 addEvent ( "onMapOpened" )
 addEvent ( "openResource", true )
@@ -74,13 +76,13 @@ addEventHandler ( "onResourceStart", resourceRoot,
 		setOcclusionsEnabled ( false )
 		restoreAllWorldModels ( )
 		destroyElement( root )
-		mapContainer = createElement("mapContainer")
+		mapState.container = createElement("mapContainer")
 		setTimer(startUp, 1000, 1)
 	end
 )
 
 function startUp()
-	enabled = getBool("enableDumpSave", true)
+	local enabled = getBool("enableDumpSave", true)
 	if ( enabled ) then
 		if ( not openResource(DUMP_RESOURCE, true) ) then
 			outputConsole("Could not open dump. Creating new dump.")
@@ -135,14 +137,14 @@ addEventHandler("newResource", root,
 			return
 		end
 
-		if ( loadedMap ) then
-			local currentMap = getResourceFromName ( loadedMap )
+		if ( mapState.name ) then
+			local currentMap = getResourceFromName ( mapState.name )
 			if ( currentMap ) then
 				stopResource ( currentMap )
-				loadedMap = DUMP_RESOURCE
+				mapState.name = DUMP_RESOURCE
 			end
 		end
-		for index, child in ipairs(getElementChildren(mapContainer)) do
+		for index, child in ipairs(getElementChildren(mapState.container)) do
 			destroyElement(child)
 		end
 		restoreAllWorldModels ( )
@@ -152,8 +154,7 @@ addEventHandler("newResource", root,
 		dumpSave()
 		editor_gui.outputMessage(stripHexCode(getPlayerName(client)).." started a new map.", root, 255, 0, 0)
 
-		actionList = {}
-		currentActionIndex = 0
+		resetEditorHistory()
 
 		lastTestGamemodeName = nil
 	end
@@ -171,7 +172,7 @@ function handleOpenResource()
 		end
 	elseif ( status == "dead" ) then
 		destroyElement ( openingMapElement )
-		loadedMap = openingResourceName
+		mapState.name = openingResourceName
 		passNewMapSettings()
 		if ( not openingOnStart ) then
 			local playerName = "No longer connected player"
@@ -185,7 +186,7 @@ function handleOpenResource()
 			outputConsole ( outputStr )
 			dumpSave()
 		else
-			loadedMap = openingMapName
+			mapState.name = openingMapName
 			outputConsole ( "Loaded map in "..math.floor(getTickCount()-openingStartTick).." ms" )
 		end
 
@@ -194,13 +195,12 @@ function handleOpenResource()
 			setElementCollisionsEnabled(obj, true)
 		end
 
-		actionList = {}
-		currentActionIndex = 0
+		resetEditorHistory()
 
 		lastTestGamemodeName = nil
 
-		triggerEvent("onMapOpened", mapContainer, openingResource)
-		flattenTreeRuns = 0
+		triggerEvent("onMapOpened", mapState.container, openingResource)
+		mapState.flattenedCount = 0
 		triggerClientEvent(root, "saveLoadProgressBar", root, true)
 
 		clearOpeningResourceState()
@@ -250,8 +250,8 @@ function openResource( resourceName, onStart )
 			editor_gui.outputMessage ( "Unable to open "..tostring(resourceName).." ("..tostring(mapsErr)..")", root, 255, 0, 0, 5000)
 			return false
 		end
-		
-		for index,child in ipairs(getElementChildren(mapContainer)) do
+
+		for index,child in ipairs(getElementChildren(mapState.container)) do
 			destroyElement(child)
 		end
 
@@ -272,7 +272,7 @@ function openResource( resourceName, onStart )
 			-- read the definitions that are used in the map
 			local usedDefinitions = xmlNodeGetAttribute(mapNode, "edf:definitions")
 			if usedDefinitions then
-				local newEDF = allEDF
+				local newEDF = definitionState.catalog
 				-- define all EDFs as available
 				for _, definition in ipairs(newEDF.addedEDF) do
 					table.insert(newEDF.availEDF, definition)
@@ -284,7 +284,7 @@ function openResource( resourceName, onStart )
 				-- Un/Load the necessary definitions
 				reloadEDFDefinitions(newEDF,true)
 			end
-			local mapElement = loadMapData ( mapNode, mapContainer, false )
+			local mapElement = loadMapData ( mapNode, mapState.container, false )
 			openingMapElement = mapElement
 			-- Map may take a while to load so show loading bar
 			if (#getElementChildren(mapElement) > 500) then
@@ -303,7 +303,7 @@ function openResource( resourceName, onStart )
 			end
 			openResourceCoroutine = coroutine.create(flattenTree)
 			setTimer(handleOpenResource,50,1)
-			if ( not resumeEditorCoroutine(openResourceCoroutine, clearOpeningResourceState, mapElement,mapContainer) ) then
+			if ( not resumeEditorCoroutine(openResourceCoroutine, clearOpeningResourceState, mapElement,mapState.container) ) then
 				xmlUnloadFile(mapNode)
 				return false
 			end
@@ -367,8 +367,8 @@ local specialSyncers = {
 
 function saveResourceCoroutineFunction ( resourceName, test, theSaver, client, gamemodeName )
 	local iniTick = getTickCount()
-	if ( loadedMap ) then
-		if ( string.lower(loadedMap) == string.lower(resourceName) ) then
+	if ( mapState.name ) then
+		if ( string.lower(mapState.name) == string.lower(resourceName) ) then
 			saveResourceCoroutine = nil
 			quickSave(true, false, client)
 			return
@@ -436,17 +436,16 @@ function saveResourceCoroutineFunction ( resourceName, test, theSaver, client, g
 			return
 		end
 	end
-	if ( loadedMap ) and ( loadedMap ~= resourceName ) then
-		metaNodes = copyResourceFiles ( getResourceFromName(loadedMap), resource )
+	if ( mapState.name ) and ( mapState.name ~= resourceName ) then
+		metaNodes = copyResourceFiles ( getResourceFromName(mapState.name), resource )
 	end
 	local xmlNode = createEditorMapFile ( resource, resourceName..".map" )
-	baseElement = mapContainer
 	local elementChildren = {}
 	local rootElements = {}
 	local usedResources = {}
 	local tick = getTickCount()
 	local showSaveWarningOnce = false
-	for i, element in ipairs(getElementChildren(baseElement)) do --Find parents to start with
+	for i, element in ipairs(getElementChildren(mapState.container)) do --Find parents to start with
 		--ignore representations and destroyed elements
 		if not edf.edfIsRepresentation(element) and getElementDimension(element) ~= DESTROYED_ELEMENT_DIMENSION then
 			local parent = getElementData ( element, "me:parent" )
@@ -462,7 +461,7 @@ function saveResourceCoroutineFunction ( resourceName, test, theSaver, client, g
 			local creatorResource = getResourceName(edf.edfGetCreatorResource(element))
 			usedResources[creatorResource] = true
 		end
-		if (getTickCount() > tick + 200) or ( DEBUG_LOADSAVE and i < 40 ) then
+		if (getTickCount() > tick + 200) or ( EditorState.debugLoadSave and i < 40 ) then
 			setTimer(function()
 				local status = saveResourceCoroutine and coroutine.status(saveResourceCoroutine)
 				if ( status == "suspended" ) then
@@ -497,7 +496,7 @@ function saveResourceCoroutineFunction ( resourceName, test, theSaver, client, g
 	tick = getTickCount()
 
 	for i, element in ipairs(rootElements) do
-		if (getTickCount() > tick + 200) or ( DEBUG_LOADSAVE and i < 40 ) then
+		if (getTickCount() > tick + 200) or ( EditorState.debugLoadSave and i < 40 ) then
 			setTimer(function()
 				local status = saveResourceCoroutine and coroutine.status(saveResourceCoroutine)
 				if ( status == "suspended" ) then
@@ -529,7 +528,7 @@ function saveResourceCoroutineFunction ( resourceName, test, theSaver, client, g
 		return returnValue
 	end
 	if ( returnValue ) then
-		loadedMap = resourceName
+		mapState.name = resourceName
 		if (theSaver) then
 			editor_gui.outputMessage ( stripHexCode(getPlayerName(theSaver)).." saved to map resource \""..resourceName.."\".", root, 255, 0, 0 )
 		end
@@ -544,9 +543,7 @@ function saveResourceCoroutineFunction ( resourceName, test, theSaver, client, g
 end
 
 function quickSave(saveAs, dump, fromSaveAs)
-	if ( fromSaveAs ) then
-		client = fromSaveAs
-	end
+	local client = fromSaveAs or client
 	if ( client and not isPlayerAllowedToDoEditorAction(client, "save") ) then
 		editor_gui.outputMessage("You don't have permissions to save the map!", client, 255, 0, 0)
 		triggerClientEvent(client, "saveloadtest_return", client, "close", false)
@@ -573,44 +570,43 @@ function quickSaveCoroutineFunction(saveAs, dump, client)
 end
 
 function doQuickSaveCoroutineFunction(saveAs, dump, client)
-	if ( loadedMap ) then
+	if ( mapState.name ) then
 		if not dump then
-			backupMapFiles( loadedMap )
+			backupMapFiles( mapState.name )
 		end
 		local tick = getTickCount()
 		local iniTick = getTickCount()
-		local resourceName = tostring(dump and DUMP_RESOURCE or loadedMap)
-		local resource = getResourceFromName ( dump and DUMP_RESOURCE or loadedMap )
+		local resourceName = tostring(dump and DUMP_RESOURCE or mapState.name)
+		local resource = getResourceFromName ( dump and DUMP_RESOURCE or mapState.name )
 		local mapTable = getResourceFiles ( resource, "map" )
 		if ( not mapTable ) then
-			triggerClientEvent ( client, "saveloadtest_return", client, "save", false, loadedMap,
+			triggerClientEvent ( client, "saveloadtest_return", client, "save", false, mapState.name,
 			"Could not overwrite resource, "..resourceName.." may be corrupt, consider deleting the resource." )
 			quickSaveCoroutine = nil
 			return false
 		end
 		for key, mapPath in ipairs(mapTable) do
 			if ( not removeEditorResourceFile ( resource, mapPath, "map" ) ) then
-				triggerClientEvent ( client, "saveloadtest_return", client, "save", false, loadedMap,
+				triggerClientEvent ( client, "saveloadtest_return", client, "save", false, mapState.name,
 				"Could not overwrite resource. The "..resourceName.." may be in .zip format." )
 				quickSaveCoroutine = nil
 				return false
 			end
 		end
 		clearResourceMeta ( resource, true )
-		local xmlNode = createEditorMapFile ( resource, loadedMap..".map" )
+		local xmlNode = createEditorMapFile ( resource, mapState.name..".map" )
 		if ( not xmlNode ) then
-			triggerClientEvent ( client, "saveloadtest_return", client, "quickSave", false, loadedMap )
+			triggerClientEvent ( client, "saveloadtest_return", client, "quickSave", false, mapState.name )
 			quickSaveCoroutine = nil
 			return false
 		end
 
-		baseElement = baseElement or mapContainer
 		local elementChildren = {}
 		local rootElements = {}
 		local usedResources = {}
 		local showSaveWarningOnce = false
-		for i, element in ipairs(getElementChildren(baseElement)) do  --Find parents to start with
-			if (getTickCount() > tick + 200) or ( DEBUG_LOADSAVE and i < 40 ) then
+		for i, element in ipairs(getElementChildren(mapState.container)) do  --Find parents to start with
+			if (getTickCount() > tick + 200) or ( EditorState.debugLoadSave and i < 40 ) then
 				setTimer(function()
 					local status = quickSaveCoroutine and coroutine.status(quickSaveCoroutine)
 					if ( status == "suspended" ) then
@@ -658,7 +654,7 @@ function doQuickSaveCoroutineFunction(saveAs, dump, client)
 			xmlNodeSetAttribute(xmlNode, "edf:definitions", usedDefinitions)
 		end
 		for i, element in ipairs(rootElements) do
-			if (getTickCount() > tick + 200) or ( DEBUG_LOADSAVE and i < 40 ) then
+			if (getTickCount() > tick + 200) or ( EditorState.debugLoadSave and i < 40 ) then
 				setTimer(function()
 					local status = quickSaveCoroutine and coroutine.status(quickSaveCoroutine)
 					if ( status == "suspended" ) then
@@ -681,9 +677,9 @@ function doQuickSaveCoroutineFunction(saveAs, dump, client)
 		xmlUnloadFile(xmlNode)
 		local metaNode = xmlLoadFile ( ':' .. getResourceName(resource) .. '/' .. "meta.xml" )
 		writeCustomScriptingExtension(resource, collectUsedObjectModels())
-		dumpMeta ( metaNode, {}, resource, loadedMap..".map" )
+		dumpMeta ( metaNode, {}, resource, mapState.name..".map" )
 		xmlUnloadFile ( metaNode )
-		if ( not dump and loadedMap == DUMP_RESOURCE ) then
+		if ( not dump and mapState.name == DUMP_RESOURCE ) then
 			editor_gui.loadsave_getResources("saveAs", client)
 			quickSaveCoroutine = nil
 			return
@@ -710,7 +706,7 @@ function createElementAttributesForSaving(xmlNode, element)
 	-- Add an ID attribute first off
 	xmlNodeSetAttribute(elementNode, "id", getElementID(element))
 	-- Dump raw properties from the getters
-	local dataFields = loadedEDF[edf.edfGetCreatorResource(element)].elements[getElementType(element)].data
+	local dataFields = definitionState.loaded[edf.edfGetCreatorResource(element)].elements[getElementType(element)].data
 	for dataField, dataDefinition in pairs(dataFields) do
 		if (dataField ~= "color1" and dataField ~= "color2" and dataField ~= "color3" and dataField ~= "color4") then
 			local value
@@ -743,7 +739,7 @@ function createElementAttributesForSaving(xmlNode, element)
 				local skipConversion = getElementType(element) == "vehicle"
 				if not skipConversion then
 					local creatorResource = edf.edfGetCreatorResource(element)
-					local children = creatorResource and loadedEDF[creatorResource] and loadedEDF[creatorResource].elements[getElementType(element)].children
+					local children = creatorResource and definitionState.loaded[creatorResource] and definitionState.loaded[creatorResource].elements[getElementType(element)].children
 					if children then
 						for _, child in ipairs(children) do
 							if child.type == "vehicle" then
@@ -801,8 +797,8 @@ end
 
 function failTest(reason)
 	triggerClientEvent(root, "saveloadtest_return", resourceRoot, "test", false, false, reason)
-	if g_in_test then
-		g_in_test = "failed"
+	if mapState.testPhase then
+		mapState.testPhase = "failed"
 		stopTest()
 	end
 	return false
@@ -815,7 +811,7 @@ function (gamemodeName)
 		triggerClientEvent(client, "resumeGUI", resourceRoot)
 		return false
 	end
-	if g_in_test then
+	if mapState.testPhase then
 		return false
 	end
 	if isEditorSaving() or isEditorOpeningResource() then
@@ -830,7 +826,7 @@ function (gamemodeName)
 	end
 	g_restoreEDF = nil
 	stopTestRequested = false
-	g_in_test = "preparing"
+	mapState.testPhase = "preparing"
 	setElementData(resourceRoot, "g_in_test", true)
 	triggerClientEvent(root, "suspendGUI", resourceRoot)
 	saveResourceCoroutine = coroutine.create(saveResourceCoroutineFunction)
@@ -842,7 +838,7 @@ function beginTest(client, gamemodeName)
 	if not mapmanager.isMap(testMap) then
 		return failTest("Dummy 'editor_test' resource may be corrupted!")
 	end
-	g_in_test = "starting"
+	mapState.testPhase = "starting"
 	g_default_spawnmaponstart = get"freeroam.spawnmaponstart"
 	g_default_spawnmapondeath = get"freeroam.spawnmapondeath"
 	g_default_welcometextonstart = get"freeroam.welcometextonstart"
@@ -865,7 +861,7 @@ function beginTest(client, gamemodeName)
 
 	local function startTestResources()
 		if stopTestRequested then
-			g_in_test = "cancelled"
+			mapState.testPhase = "cancelled"
 			stopTest()
 			return
 		end
@@ -875,12 +871,12 @@ function beginTest(client, gamemodeName)
 			if not success or not started then
 				return failTest("Could not start the test gamemode. Check its map compatibility and editor_main's resource ACL permissions.")
 			end
-			g_in_test = "gamemode"
+			mapState.testPhase = "gamemode"
 		else
 			if getResourceState(testMap) ~= "running" and not startResource(testMap, true) then
 				return failTest("Could not start the test map. Check editor_main's resource ACL permissions.")
 			end
-			g_in_test = "map"
+			mapState.testPhase = "map"
 		end
 		for i, player in ipairs(getElementsByType("player")) do
 			setElementDimension(player, 0)
@@ -888,7 +884,7 @@ function beginTest(client, gamemodeName)
 	end
 
 	local gamemode = gamemodeName and getResourceFromName(gamemodeName)
-	if gamemode and getResourceState(gamemode) == "running" and loadedEDF[gamemode] then
+	if gamemode and getResourceState(gamemode) == "running" and definitionState.loaded[gamemode] then
 		g_restoreEDF = gamemode
 		if not stopResource(gamemode) then
 			g_restoreEDF = nil
@@ -908,12 +904,12 @@ function stopTest()
 		triggerClientEvent(client, "suspendGUI", resourceRoot)
 		return
 	end
-	if not g_in_test or g_in_test == "stopping" then return end
-	if g_in_test == "preparing" or g_in_test == "starting" then
+	if not mapState.testPhase or mapState.testPhase == "stopping" then return end
+	if mapState.testPhase == "preparing" or mapState.testPhase == "starting" then
 		stopTestRequested = true
 		return
 	end
-	g_in_test = "stopping"
+	mapState.testPhase = "stopping"
 	stopResource(freeroamRes)
 	if testGamemode then
 		if mapmanager.getRunningGamemode() == testGamemode then
@@ -950,8 +946,8 @@ function stopTest2()
 		spawnPlayer(player, x, y, z, 0, 0, 0, getWorkingDimension())
 	end
 	-- Sync the in-memory settings, including changes which have not been saved.
-	triggerClientEvent(root, "syncMapSettings", root, currentMapSettings)
-	g_in_test = false
+	triggerClientEvent(root, "syncMapSettings", root, mapState.settings)
+	mapState.testPhase = false
 	stopTestRequested = false
 	setElementData(resourceRoot, "g_in_test", nil)
 	triggerClientEvent(root, "resumeGUI", root)
@@ -966,7 +962,7 @@ end
 
 addEvent("onPollStart")
 addEventHandler("onPollStart", root, function()
-	if g_in_test then
+	if mapState.testPhase then
 		stopTest()
 		cancelEvent()
 	end
@@ -1028,7 +1024,7 @@ addEventHandler("onPlayerLogin", root,
 )
 
 function getCurrentMapName()
-	return loadedMap
+	return mapState.name
 end
 
 function getBool(var,default)
@@ -1050,7 +1046,7 @@ end
 
 function collectUsedObjectModels()
     local used = {}
-    for _, obj in ipairs(getElementsByType("object", mapContainer)) do
+    for _, obj in ipairs(getElementsByType("object", mapState.container)) do
         used[getElementModel(obj)] = true
     end
     return used
@@ -1060,7 +1056,7 @@ end
 function writeCustomScriptingExtension(resource, usedModels)
     local pairsOut = {}
     for model in pairs(usedModels) do
-        local lod = masterLODMap[model]
+        local lod = EditorState.lodModels[model]
         if lod then
             table.insert(pairsOut, string.format("[%d] = %d", model, lod))
         end

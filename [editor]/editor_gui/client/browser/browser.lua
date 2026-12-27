@@ -1,8 +1,11 @@
+local tutorialState = GUIState.tutorial
+local browser = GUIState.browser
+local browserGUI = GUIState.browser.gui
+local preview = GUIState.browser.preview
+
 local res = getThisResource()
-browser = {}
-browserGUI = {}
-BROWSER_DIMENSION = nil
-local screenX,screenY = guiGetScreenSize()
+local progress, dropdownArray
+local screenX, screenY = GUIState.screenX, GUIState.screenY
 local catNodes
 local cachedElements = {}
 local path = "client/browser/"
@@ -44,28 +47,26 @@ end
 function browser.initiate ( theType, initialCat, initialModel )
 	if not ( initialCat ) then initialCat = 1 end
 	browser.dropdownSelected  = initialCat
-	searchModel = initialModel
-	--note: mainElement is defined in preview element
-	if isElement ( mainElement ) then
-		destroyElement ( mainElement )
-		mainElement = nil
+	if isElement ( browser.mainElement ) then
+		destroyElement ( browser.mainElement )
+		browser.mainElement = nil
 	end
-	initiatedType = theType
+	browser.elementType = theType
 	guiSetText ( browserGUI.search, "Search..." )
 	--We need to recreate our dropdown
 	browserGUI.dropdown:destroy()
 	--
-	browserGUI.list:enable(cc.browser_up,cc.browser_down)
+	browserGUI.list:enable(GUIState.controls.browser_up,GUIState.controls.browser_down)
 	progress = 3
-	catNodes = { cachedElements[initiatedType], cachedElements["favourite"] }
+	catNodes = { cachedElements[browser.elementType], cachedElements["favourite"] }
 	dropdownArray = { "All Categories", "Favourites" }
-	createCategoriesTable ( cachedElements[initiatedType] )
+	createCategoriesTable ( cachedElements[browser.elementType] )
 	--
 	browserGUI.dropdown = editingControl.dropdown:create{["x"]=12,["y"]=25,["width"]=screenX*0.25,["height"]=20,["dropWidth"]=screenX*0.25,["dropHeight"]=200,["relative"]=false,["parent"]=browserGUI.window,["rows"]=dropdownArray}
 	browserGUI.dropdown:setValue(initialCat)
 	--
-	BROWSER_DIMENSION = editor_main.getWorkingDimension() + 3
-	setElementDimension ( localPlayer, BROWSER_DIMENSION )
+	browser.dimension = editor_main.getWorkingDimension() + 3
+	setElementDimension ( localPlayer, browser.dimension )
 	setPlayerHudComponentVisible ( "radar", false )
 	setSkyGradient(112,112,112,112,112,112)
 	setCameraInterior ( 14 )
@@ -107,14 +108,14 @@ function startBrowser ( elementType, callback, initialCat, initialModel, remembe
 	addEventHandler ( "onClientGUIWorldClick", root, browser.searchClick )
 	bindControl ( "toggle_cursor", "down", browser.toggleCursor )
 	bindControl ( "browser_confirm", "down", browser.browserSelected )
-	if tutorialVars.browserBind == elementType then
+	if tutorialState.flags.browserBind == elementType then
 		tutorialNext ()
 	end
 	guiSetVisible ( browserGUI.searchProgress,true)
 	guiSetVisible ( browserGUI.searchModel,true)
-	setCameraMatrix ( tx,ty,tz )
-	browserElementLookOptions.up = "browser_zoom_in"
-	browserElementLookOptions.down = "browser_zoom_out"
+	setCameraMatrix ( preview.x,preview.y,preview.z )
+	GUIState.browser.look.up = "browser_zoom_in"
+	GUIState.browser.look.down = "browser_zoom_out"
 
 	-- Save the initial values for if the player clicks in Cancel button
 	initialValues.initialType = elementType
@@ -173,7 +174,7 @@ function browser.gridlistSelect (cellrow)
 		return
 	end
 	local model = tonumber(browserGUI.list:getSelectedText()[2])
-	browserSetElementModel ( initiatedType, model)
+	browserSetElementModel ( browser.elementType, model)
 	setProgressText ( (cellrow) .." / "..searchMax )
 	local name = browserGUI.list:getSelectedText()[1]
 	setModelText ( name.." ["..model.."]" )
@@ -183,7 +184,7 @@ function browser.gridlistSelect (cellrow)
 		end
 		removeEventHandler ( "onClientRender", root, rotateMesh )
 	end
-	if ( tutorialVars.callBack ) then
+	if ( tutorialState.flags.callBack ) then
 		tutorialNext()
 	end
 end
@@ -278,7 +279,7 @@ addEventHandler ( "onClientDropDownSelect", root, browser.dropdownSelect )------
 
 
 function browser.toggleCursor()
-	if tutorialVars.browserDisableCursor then return end
+	if tutorialState.flags.browserDisableCursor then return end
 	if not browser.enabled then --if for some reason the bind remained after quitting,,,
 		unbindControl ( "toggle_cursor", "down", browser.toggleCursor )
 		return
@@ -290,10 +291,10 @@ function browser.toggleCursor()
 		editor_main.showCursor(true)
 		disableElementLook(true)
 		guiSetVisible ( browserGUI.window,true)
-		originalRotateTick = getTickCount() - previewTickDifference
+		browser.rotationStart = getTickCount() - browser.rotationElapsed
 		addEventHandler ( "onClientRender", root, rotateMesh )
 		local model = tonumber(browserGUI.list:getSelectedText()[2])
-		browserSetElementModel ( initiatedType, model )
+		browserSetElementModel ( browser.elementType, model )
 	else
 		editor_main.showCursor(false)
 		guiSetVisible ( browserGUI.window,false)
@@ -311,7 +312,7 @@ function browser.browserSelected(button)
 end
 
 function browser.applySelected()
-	if tutorialVars.browserDisableKeys then return end
+	if tutorialState.flags.browserDisableKeys then return end
 	local selection = browserGUI.list:getSelected()
 	if selection == 0 then return end
 
@@ -319,11 +320,11 @@ function browser.applySelected()
 	local model = browserGUI.list:getSelectedText()[2]
 	if ( model ) and ( model ~= "" ) then
 		if callbackFunction then
-			callbackFunction(initiatedType,cat,tonumber(model))
-			rememberValues[initiatedType].category = cat
-			rememberValues[initiatedType].model = tonumber(model)
+			callbackFunction(browser.elementType,cat,tonumber(model))
+			rememberValues[browser.elementType].category = cat
+			rememberValues[browser.elementType].model = tonumber(model)
 		end
-		if ( tutorialVars.browserOK == initiatedType ) then
+		if ( tutorialState.flags.browserOK == browser.elementType ) then
 			tutorialNext ()
 		end
 	end
@@ -332,7 +333,7 @@ end
 
 function browser.browserCancelled(button)
 	if button ~= "left" then return end
-	if ( tutorialVars.browserOK ) then return end
+	if ( tutorialState.flags.browserOK ) then return end
 
 	if callbackFunction then
 		callbackFunction(initialValues.initialType, initialValues.initialCat, initialValues.initialModel,true)
@@ -378,7 +379,7 @@ function toggleFavourite (gridlist)
 	if not gridlist then return end
 	if not xmlFiles["favourite"] then return end
 	if not catNodes or not catNodes[2] then return end
-	if not initiatedType or not elementCatalogs[initiatedType] then return end
+	if not browser.elementType or not elementCatalogs[browser.elementType] then return end
 	local item = guiGridListGetSelectedItem(gridlist)
 	local name = guiGridListGetItemText(gridlist, item, 1)
 	local model = guiGridListGetItemText(gridlist, item, 2)
@@ -396,16 +397,16 @@ function toggleFavourite (gridlist)
 			if not success then
 				outputDebugString("[editor_gui] ERROR: Failed to save favourites.xml after removing item", 1)
 			end
-			cachedElements["favourite"] = cacheElements(xmlFiles["favourite"], elementCatalogs[initiatedType])
+			cachedElements["favourite"] = cacheElements(xmlFiles["favourite"], elementCatalogs[browser.elementType])
 			catNodes[2] = cachedElements["favourite"]
 			if browserGUI.dropdown:getRow() == 2 then
 				browser.prepareSearch() --to force reload of 'Favourites'
 			end
-			outputMessage(elementCatalogs[initiatedType]:gsub("^%l", string.upper) .. " '" .. name .. "' removed from favourites.", 50, 255, 50)
+			outputMessage(elementCatalogs[browser.elementType]:gsub("^%l", string.upper) .. " '" .. name .. "' removed from favourites.", 50, 255, 50)
 			return
 		end
 	end
-	local node = xmlCreateChild(xmlFiles["favourite"], elementCatalogs[initiatedType])
+	local node = xmlCreateChild(xmlFiles["favourite"], elementCatalogs[browser.elementType])
 	xmlNodeSetAttribute(node, "model", model)
 	xmlNodeSetAttribute(node, "name", name)
 	xmlNodeSetAttribute(node, "keywords", "")
@@ -413,7 +414,7 @@ function toggleFavourite (gridlist)
 	if not success then
 		outputDebugString("[editor_gui] ERROR: Failed to save favourites.xml after adding item", 1)
 	end
-	cachedElements["favourite"] = cacheElements(xmlFiles["favourite"], elementCatalogs[initiatedType])
+	cachedElements["favourite"] = cacheElements(xmlFiles["favourite"], elementCatalogs[browser.elementType])
 	catNodes[2] = cachedElements["favourite"]
-	outputMessage(elementCatalogs[initiatedType]:gsub("^%l", string.upper) .. " '" .. name .. "' added to favourites.", 50, 255, 50)
+	outputMessage(elementCatalogs[browser.elementType]:gsub("^%l", string.upper) .. " '" .. name .. "' added to favourites.", 50, 255, 50)
 end

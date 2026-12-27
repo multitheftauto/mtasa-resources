@@ -1,3 +1,7 @@
+local propertyGetters = EDFProperties.getters
+local propertySetters = EDFProperties.setters
+local convert = EDFProperties.convert
+
 ---------------------------------------------------------------------
 --private variables
 ---------------------------------------------------------------------
@@ -456,7 +460,7 @@ function edfRepresentElement(theElement, resource, parentData, editorMode, restr
 		-- determine if the element children will be glued together
 		-- (always glue them if we're on editor mode)
 
-		glued = elementDefinition.glued or editorMode
+		local glued = elementDefinition.glued or editorMode
 
 		local dummyElement
 
@@ -934,6 +938,7 @@ end
 
 --Returns an element's scale, or its scale element data, or false
 function edfGetElementScale(element)
+	local scale
 	local etype = getElementType(element)
 	if etype == "object" then
 		scale = getObjectScale(element)

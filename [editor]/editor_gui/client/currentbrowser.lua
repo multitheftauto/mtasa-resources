@@ -1,5 +1,10 @@
-currentBrowserGUI = {}
-currentBrowser = {}
+local dialog = GUIState.options
+local currentBrowser = GUIState.currentElements
+local currentBrowserGUI = GUIState.currentElements.gui
+local resourceElementDefinitions = GUIState.definitions.elements
+local screenX, screenY = GUIState.screenX, GUIState.screenY
+
+local ignoreSearch = false
 local cSelectedElement,workingDimension,hiddenDimension
 local width = 0.25
 local height = 1
@@ -430,7 +435,7 @@ function showCurrentBrowser ( elementArray, ignoredElements, elementType, resour
 		guiSetText ( currentBrowserGUI.close, "Close" )
 	end
 	currentBrowser.prepareSearch()
-	currentBrowserGUI.gridlist:enable(cc.currentelements_up,cc.currentelements_down)
+	currentBrowserGUI.gridlist:enable(GUIState.controls.currentelements_up,GUIState.controls.currentelements_down)
 	local returnValue = guiSetVisible ( currentBrowserGUI.browser, true )
 	addEventHandler ( "onClientGUIWorldClick", root, currentBrowser.searchClick )
 	addEventHandler ( "onClientElementCreate",root,currentBrowser.prepareSearch )

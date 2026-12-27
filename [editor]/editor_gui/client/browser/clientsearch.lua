@@ -46,8 +46,7 @@ end
 
 
 function cacheElements ( node, elemtype )
-	newcache = recursiveLookup ( node, elemtype )
-	return newcache
+	return recursiveLookup ( node, elemtype )
 end
 
 function recursiveLookup ( node, elemtype, cache, parent )
@@ -55,7 +54,7 @@ function recursiveLookup ( node, elemtype, cache, parent )
 	for i,objectnode in ipairs(xmlNodeGetChildren(node)) do
 		if xmlNodeGetName ( objectnode ) == elemtype then
 			local model = xmlNodeGetAttribute ( objectnode, "model" )
-			key = #cache + 1
+			local key = #cache + 1
 			--Note: possibly use model as key instead of "i" so duplicate searches do not return.
 			local name = xmlNodeGetAttribute ( objectnode, "name" )
 			if ( not name ) and ( elemtype == "vehicle" ) then name = getVehicleNameFromModel ( tonumber(model)) end

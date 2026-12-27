@@ -1,8 +1,10 @@
+local screenX, screenY = GUIState.screenX, GUIState.screenY
+
 local TEST_RESOURCE = "editor_test"
 local DUMP_RESOURCE = "editor_dump"
 local mapsInfo = {}
 local resourcesInfo = {}
-saveDialog = {}
+local saveDialog = {}
 
 function createSaveDialog()
 	saveDialog.window	=	guiCreateWindow ( screenX/2 - 320, screenY/2 - 180, 640, 360, "SAVE...", false )
@@ -51,7 +53,7 @@ function closeSaveDialog()
 end
 
 function saveMap()
-	mapName = guiGetText ( saveDialog.mapName )
+	local mapName = guiGetText ( saveDialog.mapName )
 	if mapName == "" then return end
 	if mapsInfo[string.lower(mapName)] then
 		exports.dialogs:messageBox("Are you sure?", "Are you sure you want to overwrite map \""..mapName.."\"? This will cause original map data to be lost.", "saveCallback", "QUESTION", "YESNO")
@@ -106,7 +108,7 @@ function setSaveEditBoxMapName()
 	if row == -1 then
 		guiSetText ( saveDialog.mapName, "" )
 	else
-		mapName = guiGridListGetItemText ( saveDialog.mapsList, row, 1 )
+		local mapName = guiGridListGetItemText ( saveDialog.mapsList, row, 1 )
 		guiSetText ( saveDialog.mapName, mapName )
 	end
 end

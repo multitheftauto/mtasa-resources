@@ -1,3 +1,5 @@
+local dialog = GUIState.options
+
 local iconSizes = {small = 32, medium = 48, large = 64}
 
 local function applyCamera()
@@ -16,11 +18,11 @@ end)
 
 local function applyLayout(values, refresh)
 	local size = iconSizes[values.iconSize]
-	local changed = size ~= guiConfig.iconSize or values.topAlign ~= guiConfig.topMenuAlign
-		or values.bottomAlign ~= guiConfig.elementIconsAlign
-	guiConfig.iconSize = size
-	guiConfig.topMenuAlign = values.topAlign
-	guiConfig.elementIconsAlign = values.bottomAlign
+	local changed = size ~= GUIState.layout.iconSize or values.topAlign ~= GUIState.layout.topMenuAlign
+		or values.bottomAlign ~= GUIState.layout.elementIconsAlign
+	GUIState.layout.iconSize = size
+	GUIState.layout.topMenuAlign = values.topAlign
+	GUIState.layout.elementIconsAlign = values.bottomAlign
 
 	if refresh and changed then
 		destroyAllIconGUI()
@@ -31,7 +33,7 @@ local function applyLayout(values, refresh)
 end
 
 function Options.apply(values, refresh)
-	enableSound = values.enableSounds
+	GUIState.soundEnabled = values.enableSounds
 	applyLayout(values, refresh)
 	if freecam then applyCamera() end
 

@@ -18,7 +18,7 @@ addEventHandler ( "requestScriptDownloads", root,
 			if not file then
 				requiredFiles[i] = data.path --We preserve the index to maintain the order when sending to server and back to client
 			else
-				script = xmlNodeGetValue ( file )
+				local script = xmlNodeGetValue ( file )
 				if md5(script) ~= data.md5 then
 					requiredFiles[i] = data.path
 				else

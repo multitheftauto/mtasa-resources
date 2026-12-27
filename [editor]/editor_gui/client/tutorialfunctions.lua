@@ -17,10 +17,10 @@ function setTutorialPosition ( id )
 		end
 	end
 	nextTutorialID = id + 1
-	if not tutorial[id] then return end
-	local message = tutorial[id].message
+	if not GUIState.tutorial.steps[id] then return end
+	local message = GUIState.tutorial.steps[id].message
 	popup(message)
-	tutorial[id].initiate()
+	GUIState.tutorial.steps[id].initiate()
 end
 
 function tutorialNext()

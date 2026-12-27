@@ -91,7 +91,7 @@ function processClick ( clickedElement, key, keyState, lookX, lookY, lookZ )
 		end
 
 		if editor.selectedElement ~= clickedElement and isElementLocked(edf.edfGetAncestor(clickedElement)) then
-			editor_gui.outputMessage("This element is locked, Press '"..cc["lock_selected_element"]:upper().."' to unlock it.", 255,255,255)
+			editor_gui.outputMessage("This element is locked, Press '"..editor.controls["lock_selected_element"]:upper().."' to unlock it.", 255,255,255)
 			return false
 		end
 
@@ -120,7 +120,7 @@ function processDoubleClick ( clickedElement, key )
 	if not clickedElement then return end
 
 	if editor.selectedElement ~= clickedElement and isElementLocked(edf.edfGetAncestor(clickedElement)) then
-		editor_gui.outputMessage("This element is locked, Press '"..cc["lock_selected_element"]:upper().."' to unlock it.", 255,255,255)
+		editor_gui.outputMessage("This element is locked, Press '"..editor.controls["lock_selected_element"]:upper().."' to unlock it.", 255,255,255)
 		return false
 	end
 
@@ -188,8 +188,8 @@ function mouseButtonToKeyName( buttonName )
 end
 
 function getControlFromMouseKey( mouseKey )
-	if mouseKey == cc.select_target_keyboard then return "select_target_keyboard"
-	elseif mouseKey == cc.select_target_mouse then return "select_target_mouse"
+	if mouseKey == editor.controls.select_target_keyboard then return "select_target_keyboard"
+	elseif mouseKey == editor.controls.select_target_mouse then return "select_target_mouse"
 	end
 end
 

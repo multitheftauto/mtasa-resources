@@ -1,4 +1,4 @@
---This code is an exact, unmodified copy of that from the official Lua docs: https://lua-users.org/wiki/SortedIteration
+-- Based on the Lua users wiki example at https://lua-users.org/wiki/SortedIteration
 
 local sortingFunction = nil
 
@@ -13,6 +13,7 @@ function __genOrderedIndex( t )
 end
 
 function orderedNext(t, state)
+    local key
     -- Equivalent of the next function, but returns the keys in the alphabetic
     -- order. We use a temporary ordered key table that is stored in the
     -- table being iterated.
@@ -25,7 +26,6 @@ function orderedNext(t, state)
         return key, t[key]
     end
     -- fetch the next value
-    key = nil
     for i = 1,table.getn(t.__orderedIndex) do
         if t.__orderedIndex[i] == state then
             key = t.__orderedIndex[i+1]

@@ -6,6 +6,7 @@
 	<include resource="tooltip" />
 
 	<!-- Client-side logic -->
+	<script src="client/state.lua" type="client" />
 	<!-- Client utils -->
 	<script src="client/orderedPairs.lua" type="client" />
 	<script src="client/vehicleupgrades.lua" type="client" />

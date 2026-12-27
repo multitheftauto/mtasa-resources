@@ -1,3 +1,5 @@
+local definitionState = EditorState.definitions
+
 local function syncElementPosition(element, value)
 	local x, y, z = unpack(value)
 	edf.edfSetElementPosition(element, x, y, z)
@@ -58,8 +60,8 @@ local specialSyncers = {
 }
 
 local function commonSyncer(element, property, value)
-	if loadedEDF[edf.edfGetCreatorResource(element)] then
-		local datatype = loadedEDF[edf.edfGetCreatorResource(element)].elements[getElementType(element)].data[property].datatype
+	if definitionState.loaded[edf.edfGetCreatorResource(element)] then
+		local datatype = definitionState.loaded[edf.edfGetCreatorResource(element)].elements[getElementType(element)].data[property].datatype
 		if datatype == "element" then
 			local references = getElementData ( value, "me:references" ) or {}
 			references[element] = property
@@ -120,7 +122,7 @@ function syncProperties(oldProperties, newProperties, element, undoredo)
 				if specialSyncers[dataField] then
 					specialSyncers[dataField](locked, nil)
 				else
-					local datatype = loadedEDF[edf.edfGetCreatorResource(locked)].elements[getElementType(locked)].data[dataField].datatype
+					local datatype = definitionState.loaded[edf.edfGetCreatorResource(locked)].elements[getElementType(locked)].data[dataField].datatype
 					if ( datatype ~= "boolean" ) then
 						commonSyncer(locked, dataField, nil)
 					end

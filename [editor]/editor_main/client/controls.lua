@@ -73,13 +73,13 @@ local defaultControls = {
 -- {	name="clipboard_paste"			key ="v",		},
 
 }
-cc = {}
+EditorState.controls = {}
 for i,control in ipairs(defaultControls) do
-	cc[control.name] = control.key
+	EditorState.controls[control.name] = control.key
 end
 
 function getControls()
-	return cc
+	return EditorState.controls
 end
 
 --Turn all controls into commands
@@ -99,20 +99,20 @@ end
 function processControls()
 	for i,control in ipairs(defaultControls) do
 		addCommandHandler ( control.friendlyName, parseControls )
-		bindKey ( cc[control.name], "down", control.friendlyName )
-		bindKey ( cc[control.name], "up", control.friendlyName, "up" )
+		bindKey ( EditorState.controls[control.name], "down", control.friendlyName )
+		bindKey ( EditorState.controls[control.name], "up", control.friendlyName, "up" )
 	end
 end
 
 addEventHandler("onClientResourceStart", root,
 	function (resource)
 		if resource == getResourceFromName("freecam") then
-			freecam.setFreecamOption("key_fastMove", cc.mod_fast_speed)
-			freecam.setFreecamOption("key_slowMove", cc.mod_slow_speed)
-			freecam.setFreecamOption("key_forward", cc.camera_move_forwards)
-			freecam.setFreecamOption("key_backward", cc.camera_move_backwards)
-			freecam.setFreecamOption("key_left", cc.camera_move_left)
-			freecam.setFreecamOption("key_right", cc.camera_move_right)
+			freecam.setFreecamOption("key_fastMove", EditorState.controls.mod_fast_speed)
+			freecam.setFreecamOption("key_slowMove", EditorState.controls.mod_slow_speed)
+			freecam.setFreecamOption("key_forward", EditorState.controls.camera_move_forwards)
+			freecam.setFreecamOption("key_backward", EditorState.controls.camera_move_backwards)
+			freecam.setFreecamOption("key_left", EditorState.controls.camera_move_left)
+			freecam.setFreecamOption("key_right", EditorState.controls.camera_move_right)
 		elseif resource == thisResource then
 			bindKey ("lctrl","both",blockMTAControls )
 			processControls()

@@ -1,4 +1,6 @@
-definitionsDialog = {}
+local definitionsDialog = GUIState.definitions.dialog
+local screenX, screenY = GUIState.screenX, GUIState.screenY
+
 local allEDF = {}
 
 

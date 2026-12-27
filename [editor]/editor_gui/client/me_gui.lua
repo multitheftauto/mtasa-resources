@@ -1,24 +1,20 @@
-enableSound = true --this enables or disables sound.  For the options menu
-isCurrentButtonElement = false --this checks whether the currently highlighted button is an element icon, so EDF info can appear.
-currentSelectedResource = false --this defines the currently selected resource
+local currentBrowser = GUIState.currentElements
+local currentBrowserGUI = GUIState.currentElements.gui
+local resourceElementDefinitions = GUIState.definitions.elements
+local iconData = GUIState.toolbar.icons
+local topMenuClicked = GUIState.toolbar.actions
+local toolbar = GUIState.toolbar
+local screenX, screenY = GUIState.screenX, GUIState.screenY
+
+local currentSelectedResource = false --this defines the currently selected resource
 local wasCurrentBrowserShowing = false
 local bar = {}
 --These tables define the buttons that go on the top.  the names match their filename.
-menuButtons = { { ["name"]="new" },{ ["name"]="open" },{ ["name"]="save" },{ ["name"]="save as" },{ ["name"]="options" },{ ["name"]="undo" },{ ["name"]="redo" }, { ["name"]="locations" }--[[,{ ["name"]="clipboard" },{ ["name"]="exit" } ]]}
-secondMenuButtons = { { ["name"]="current elements" },{ ["name"]="map settings" },{["name"]="definitions"}, { ["name"]="test" } }
-
-resourceElementDefinitions = {} --This table stores all edf definitions of every element type according to resource.
-iconData = {} --iconData allows differentiation between different icon types, and stores the function for each icon.
-elementIcons = {} --these are the icons that go along the bottom
+local menuButtons = { { ["name"]="new" },{ ["name"]="open" },{ ["name"]="save" },{ ["name"]="save as" },{ ["name"]="options" },{ ["name"]="undo" },{ ["name"]="redo" }, { ["name"]="locations" }--[[,{ ["name"]="clipboard" },{ ["name"]="exit" } ]]}
+local secondMenuButtons = { { ["name"]="current elements" },{ ["name"]="map settings" },{["name"]="definitions"}, { ["name"]="test" } }
 
 local iconPath = "client/images/"
 local defaultElementDefinition = "editor_main"
-screenX, screenY = guiGetScreenSize() --this gets the local screen size to work out gui
-guiConfig = {
-	iconSize = 48, --this is the default icon size (width and height)
-	topMenuAlign = "center",
-	elementIconsAlign = "left"
-}
 local guiShowing = true --this is a variable used to detect if gui is hidden or shown.
 local currentHUDAlpha
 local requireBinds
@@ -31,7 +27,7 @@ end
 
 function startGUI(resource)
 	outputConsole("GUI load time measures (ms):")
-	TIME = getTickCount()
+	local TIME = getTickCount()
 	createWorldDetector()
 	---Create the other menus before creating the layout
 	outputConsole("createWorldDetector() : "..tostring(getTickCount()-TIME)); TIME = getTickCount()
@@ -58,14 +54,14 @@ function startGUI(resource)
 	outputConsole("createTestDialog() : "..tostring(getTickCount()-TIME)); TIME = getTickCount()
 	createPropertiesBox()
 	outputConsole("createPropertiesBox() : "..tostring(getTickCount()-TIME)); TIME = getTickCount()
-	isGUICreated = true
+	GUIState.ready = true
 	welcomeUser()
 	setHUDAlpha(0.2)
 end
 addEventHandler("onClientResourceStart",resourceRoot, startGUI )
 
 function scrollEDF(key,keyState)
-	if isCurrentButtonElement == false then return end
+	if toolbar.isCurrentButtonElement == false then return end
 	if key == "edf_prev" then prevEDF()
 	elseif key == "edf_next" then nextEDF()
 	end
@@ -103,21 +99,21 @@ function destroyElementIcons ( resource )
 end
 addEventHandler ( "doUnloadEDF", root, destroyElementIcons )
 
-edfResourcesNext = {}
+local edfResourcesNext = {}
 
 function refreshElementIcons()
 	currentBrowser.update()
 	currentBrowserGUI.dropdown:setValue(1)
-	for icon, Table in pairs(elementIcons) do --remove any old icons
+	for icon, Table in pairs(toolbar.elementIcons) do --remove any old icons
 		guiSetVisible ( icon, false )
 		--destroyElement ( Table["button"] )
 		destroyElement ( icon )
-		elementIcons[icon] = nil
+		toolbar.elementIcons[icon] = nil
 		iconData[icon] = nil
 	end
 	--
 	edfResourcesNext = {}
-	elementIcons = {}
+	toolbar.elementIcons = {}
 	local nameTable = {} --this is used to ensure any elements with the same name have a varied label
 	for resource,tableElements in pairs(resourceElementDefinitions) do
 		if currentSelectedResource == false then
@@ -128,24 +124,21 @@ function refreshElementIcons()
 				setSelectedResourceText ( string.upper(currentSelectedResource) )
 			end
 		end
-		local tableSize = #edfResourcesNext
-		if ( not tableSize ) then tableSize = 0 end
-		nextKey = tableSize + 1
 		--make this table into an array so its sorted nicely
 		edfResourcesNext[resource] = {}
 		--
 		--work out the offset for positioning
 		local menuButtonsOffset
-		if guiConfig.elementIconsAlign == "right" or guiConfig.elementIconsAlign == "center" then
+		if GUIState.layout.elementIconsAlign == "right" or GUIState.layout.elementIconsAlign == "center" then
 			--count the number of elements
 			local totalElements = 0
 			for k,v in pairs(tableElements) do
 				totalElements = totalElements + 1
 			end
-			if guiConfig.elementIconsAlign == "right" then
-				menuButtonsOffset = screenX - (guiConfig.iconSize * totalElements)
+			if GUIState.layout.elementIconsAlign == "right" then
+				menuButtonsOffset = screenX - (GUIState.layout.iconSize * totalElements)
 			else
-				menuButtonsOffset = ( screenX - (guiConfig.iconSize * totalElements))/2 --this works out where to start creating the top menu's gui, so it's centred.
+				menuButtonsOffset = ( screenX - (GUIState.layout.iconSize * totalElements))/2 --this works out where to start creating the top menu's gui, so it's centred.
 			end
 		else
 			menuButtonsOffset = 0
@@ -160,19 +153,19 @@ function refreshElementIcons()
 			local friendlyName = dataTable["friendlyname"]
 			if friendlyName == nil then friendlyName = elementName end
 			local theIcon
-			local posX = ((k)*guiConfig.iconSize) + menuButtonsOffset
+			local posX = ((k)*GUIState.layout.iconSize) + menuButtonsOffset
 			if not iconDir then --if edf never passed an icon
 				--create a generic one
-				theIcon = guiCreateStaticImage ( posX, screenY - guiConfig.iconSize, guiConfig.iconSize, guiConfig.iconSize, iconPath.."elementmenu/generic.png", false) --, getResourceFromName(key))
+				theIcon = guiCreateStaticImage ( posX, screenY - GUIState.layout.iconSize, GUIState.layout.iconSize, GUIState.layout.iconSize, iconPath.."elementmenu/generic.png", false) --, getResourceFromName(key))
 			else
 				--otherwise create edf's icon
 				if (getResourceFromName(resource)) then -- To prevent debug when trying to load from a not yet started resource
-					theIcon = guiCreateStaticImage ( posX, screenY - guiConfig.iconSize, guiConfig.iconSize, guiConfig.iconSize, ":"..resource.."/"..iconDir, false)
+					theIcon = guiCreateStaticImage ( posX, screenY - GUIState.layout.iconSize, GUIState.layout.iconSize, GUIState.layout.iconSize, ":"..resource.."/"..iconDir, false)
 				end
 			end
 			if not theIcon then
 				--if edf's icon was not made successfully, then create a generic one.
-				theIcon = guiCreateStaticImage ( posX, screenY - guiConfig.iconSize, guiConfig.iconSize, guiConfig.iconSize, iconPath.."elementmenu/generic.png", false)
+				theIcon = guiCreateStaticImage ( posX, screenY - GUIState.layout.iconSize, GUIState.layout.iconSize, GUIState.layout.iconSize, iconPath.."elementmenu/generic.png", false)
 			end
 			addEventHandler ( "onClientGUIMouseDown", theIcon, buttonClicked, false )
 
@@ -183,10 +176,10 @@ function refreshElementIcons()
 			iconData[theIcon]["mouseOver"] = elementIconsMouseOver
 
 			--store this under the element icons table
-			elementIcons[theIcon] = {}
-			elementIcons[theIcon]["name"] = friendlyName
-			elementIcons[theIcon]["elementName"] = elementName
-			elementIcons[theIcon]["resource"] = resource
+			toolbar.elementIcons[theIcon] = {}
+			toolbar.elementIcons[theIcon]["name"] = friendlyName
+			toolbar.elementIcons[theIcon]["elementName"] = elementName
+			toolbar.elementIcons[theIcon]["resource"] = resource
 
 
 			--check if any other elements used the name
@@ -195,9 +188,9 @@ function refreshElementIcons()
 				local oldIcon = nameTable[elementName]["icon"]
 				local oldFriendlyName = nameTable[elementName]["friendlyName"]
 				local oldResource = nameTable[elementName]["resource"]
-				elementIcons[oldIcon]["labelName"] = oldFriendlyName.." ["..oldResource.."]"
+				toolbar.elementIcons[oldIcon]["labelName"] = oldFriendlyName.." ["..oldResource.."]"
 				--set the current one with name [resource] too.
-				elementIcons[theIcon]["labelName"] = friendlyName.." ["..resource.."]"
+				toolbar.elementIcons[theIcon]["labelName"] = friendlyName.." ["..resource.."]"
 			end
 
 			nameTable[elementName] = {}
@@ -214,9 +207,9 @@ function refreshElementIcons()
 		end
 	end
 	--we move the selected highlighter to the front, so that it appears above the new GUI
-	if ( selected ) then
-		guiMoveToBack ( selected )
-		guiSetVisible ( selected, false )
+	if ( toolbar.selected ) then
+		guiMoveToBack ( toolbar.selected )
+		guiSetVisible ( toolbar.selected, false )
 	end
 	setHUDAlpha(currentHUDAlpha)
 	if getElementData ( localPlayer, "waitingToStart" ) then
@@ -226,22 +219,22 @@ end
 
 function createGUILayout()
 	---create all of our top menu
-	local gap = guiConfig.iconSize/2 --this calculates the gap in between the topMenu and the secondTopMenu
+	local gap = GUIState.layout.iconSize/2 --this calculates the gap in between the topMenu and the secondTopMenu
 	local menuButtonsOffset
-	if guiConfig.topMenuAlign == "left" then
+	if GUIState.layout.topMenuAlign == "left" then
 		menuButtonsOffset = 0
-	elseif guiConfig.topMenuAlign == "right" then
-		menuButtonsOffset = screenX - ((guiConfig.iconSize * #menuButtons) + gap + (guiConfig.iconSize * #secondMenuButtons))
+	elseif GUIState.layout.topMenuAlign == "right" then
+		menuButtonsOffset = screenX - ((GUIState.layout.iconSize * #menuButtons) + gap + (GUIState.layout.iconSize * #secondMenuButtons))
 	else
-		menuButtonsOffset = ( screenX - ( (guiConfig.iconSize * #menuButtons) + gap + (guiConfig.iconSize * #secondMenuButtons) ) )/2 --this works out where to start creating the top menu's gui, so it's centred.
+		menuButtonsOffset = ( screenX - ( (GUIState.layout.iconSize * #menuButtons) + gap + (GUIState.layout.iconSize * #secondMenuButtons) ) )/2 --this works out where to start creating the top menu's gui, so it's centred.
 	end
 
 	local x
 	for k,v in pairs(menuButtons) do --centre our top menu buttons
 		local name = v["name"]
-		x = ((k-1)*guiConfig.iconSize) + menuButtonsOffset
+		x = ((k-1)*GUIState.layout.iconSize) + menuButtonsOffset
 		local pathName = string.gsub(name, " ", "_" )
-		v["icon"] = guiCreateStaticImage ( x, 0, guiConfig.iconSize, guiConfig.iconSize, iconPath.."topmenu/"..pathName..".png", false )
+		v["icon"] = guiCreateStaticImage ( x, 0, GUIState.layout.iconSize, GUIState.layout.iconSize, iconPath.."topmenu/"..pathName..".png", false )
 
 		iconData[v["icon"]] = {}
 		iconData[v["icon"]]["type"] = "menuButtons"
@@ -254,7 +247,7 @@ function createGUILayout()
 	for k,v in pairs(secondMenuButtons) do --centre our top menu buttons
 		local name = v["name"]
 		local pathName = string.gsub(name, " ", "_" )
-		v["icon"] = guiCreateStaticImage ( ((k-1)*guiConfig.iconSize) + x + guiConfig.iconSize + gap, 0, guiConfig.iconSize, guiConfig.iconSize, iconPath.."topmenu/second/"..pathName..".png", false )
+		v["icon"] = guiCreateStaticImage ( ((k-1)*GUIState.layout.iconSize) + x + GUIState.layout.iconSize + gap, 0, GUIState.layout.iconSize, GUIState.layout.iconSize, iconPath.."topmenu/second/"..pathName..".png", false )
 		iconData[v["icon"]] = {}
 		iconData[v["icon"]]["type"] = "secondMenuButtons"
 		iconData[v["icon"]]["name"] = name --for highlighting.lua
@@ -265,21 +258,21 @@ function createGUILayout()
 	end
 
 	--create our highlighters
-	selected = guiCreateStaticImage ( 0, 0, guiConfig.iconSize, guiConfig.iconSize, iconPath.."select.png", false )
-	selectedShadow =  guiCreateLabel ( 0, 0, screenX, 16, "", false )
-	selectedText =  guiCreateLabel ( 0, 0, screenX, 16, "", false )
+	toolbar.selected = guiCreateStaticImage ( 0, 0, GUIState.layout.iconSize, GUIState.layout.iconSize, iconPath.."select.png", false )
+	toolbar.selectedShadow =  guiCreateLabel ( 0, 0, screenX, 16, "", false )
+	toolbar.selectedText =  guiCreateLabel ( 0, 0, screenX, 16, "", false )
 
 	local resourceX = ( 5/960 * screenX )
 	local resourceY = ( screenY - 85 )
-	selectedResourceShadow =  guiCreateLabel ( resourceX, resourceY, screenX, 16, "", false )
-	selectedResourceText =  guiCreateLabel ( resourceX + 1, resourceY + 1, screenX, 16, "", false )
+	toolbar.selectedResourceShadow =  guiCreateLabel ( resourceX, resourceY, screenX, 16, "", false )
+	toolbar.selectedResourceText =  guiCreateLabel ( resourceX + 1, resourceY + 1, screenX, 16, "", false )
 
-	guiLabelSetColor ( selectedResourceText, 200, 25, 25 )
-	guiLabelSetColor ( selectedText, 255, 255, 255 )
-	guiLabelSetColor ( selectedResourceShadow, 0, 0, 0 )
-	guiLabelSetColor ( selectedShadow, 0, 0, 0 )
+	guiLabelSetColor ( toolbar.selectedResourceText, 200, 25, 25 )
+	guiLabelSetColor ( toolbar.selectedText, 255, 255, 255 )
+	guiLabelSetColor ( toolbar.selectedResourceShadow, 0, 0, 0 )
+	guiLabelSetColor ( toolbar.selectedShadow, 0, 0, 0 )
 
-	guiSetVisible ( selected, false )
+	guiSetVisible ( toolbar.selected, false )
 	setHUDAlpha(currentHUDAlpha)
 	if getElementData ( localPlayer, "waitingToStart" ) then
 		setGUIShowing(false)
@@ -295,16 +288,16 @@ end
 function setGUIShowing(state)
 	for icon,data in pairs(iconData) do
 		if data.type == "elementIcons" and state then
-			if elementIcons[icon]["resource"] == currentSelectedResource then
+			if toolbar.elementIcons[icon]["resource"] == currentSelectedResource then
 				guiSetVisible ( icon,true )
 			end
 		else
 			guiSetVisible ( icon, state )
 		end
 	end
-	currentButton = false
+	toolbar.currentButton = false
 	if state == false then
-		guiSetVisible ( selected, false )
+		guiSetVisible ( toolbar.selected, false )
 		setSelectedText ( 0.5, 0.5, "" )
 		if guiGetVisible(currentBrowserGUI.browser) then
 			wasCurrentBrowserShowing = true
@@ -315,22 +308,22 @@ function setGUIShowing(state)
 			showCurrentBrowser ( false,false,false,false,false,true )
 		end
 	end
-	guiSetVisible(selectedResourceText, state )
-	guiSetVisible(selectedResourceShadow, state )
+	guiSetVisible(toolbar.selectedResourceText, state )
+	guiSetVisible(toolbar.selectedResourceShadow, state )
 	guiShowing = state
-	isCurrentButtonElement = false
+	toolbar.isCurrentButtonElement = false
 end
 
 function setHUDAlpha(level)
 	if not level then return false end
 	local isFalse
 	for icon,data in pairs(iconData) do
-		returnValue = guiSetAlpha ( icon, level )
+		local returnValue = guiSetAlpha ( icon, level )
 		if not returnValue then isFalse = true end
 	end
-	guiSetAlpha ( selected, level )
-	guiSetAlpha(selectedResourceText, level )
-	guiSetAlpha(selectedResourceShadow, level )
+	guiSetAlpha ( toolbar.selected, level )
+	guiSetAlpha(toolbar.selectedResourceText, level )
+	guiSetAlpha(toolbar.selectedResourceShadow, level )
 	currentHUDAlpha = level
 	return not isFalse
 end
@@ -342,28 +335,28 @@ addEventHandler ( "onFreecamMode", root, function() setHUDAlpha(0.2) hideHighlig
 addEventHandler ( "onCursorMode", root, function() setHUDAlpha(1) end )
 
 function destroyAllIconGUI()
-	for icon,data in pairs(iconData) do
+	for icon in pairs(iconData) do
 		guiSetVisible ( icon, false )
 		destroyElement ( icon )
+		iconData[icon] = nil
 	end
-	currentButton = false
-	guiSetVisible ( selected, false )
-	destroyElement ( selected )
+	toolbar.currentButton = false
+	guiSetVisible ( toolbar.selected, false )
+	destroyElement ( toolbar.selected )
 	setSelectedText ( 0.5, 0.5, "" )
-	destroyElement ( selectedText )
-	destroyElement ( selectedShadow )
-	guiSetVisible(selectedResourceText, false )
-	guiSetVisible(selectedResourceShadow, false )
-	destroyElement ( selectedResourceText )
-	destroyElement ( selectedResourceShadow )
-	iconData = {}
-	elementIcons = {}
-	isCurrentButtonElement = false
+	destroyElement ( toolbar.selectedText )
+	destroyElement ( toolbar.selectedShadow )
+	guiSetVisible(toolbar.selectedResourceText, false )
+	guiSetVisible(toolbar.selectedResourceShadow, false )
+	destroyElement ( toolbar.selectedResourceText )
+	destroyElement ( toolbar.selectedResourceShadow )
+	toolbar.elementIcons = {}
+	toolbar.isCurrentButtonElement = false
 	currentSelectedResource = false
 end
 
 function playEditorSound(sound)
-	if not enableSound then return false end
+	if not GUIState.soundEnabled then return false end
 	return playSoundFrontEnd(sound)
 end
 
@@ -381,7 +374,7 @@ function nextEDF ()
 	for key, icons in pairs(edfResourcesNext[currentSelectedResource]) do
 		guiSetVisible ( icons, false )
 	end
-	newKey = next ( edfResourcesNext, currentSelectedResource )
+	local newKey = next ( edfResourcesNext, currentSelectedResource )
 	if newKey == nil then
 		for key,value in pairs(edfResourcesNext) do
 			newKey = key

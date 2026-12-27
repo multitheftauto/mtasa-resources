@@ -1,3 +1,5 @@
+local resourceElementDefinitions = GUIState.definitions.elements
+
 --layout------------------------
 local scrollbarThumbSize = 20 --px
 local screenX,screenY = guiGetScreenSize()
@@ -92,6 +94,7 @@ local isPropertiesOpen
 local syncPropertiesCallback
 local propertiesChanged
 local creatingNewElement
+local btnPullout, gdlAction
 
 local addedControls = {} -- table containing all added editing-controls
 local previousValues = {} -- table containing previously applied values for all editing-controls
@@ -298,10 +301,10 @@ function createPropertiesBox()
 	guiSetVisible(btnOK, false)
 
 	--tutorial globals
-	properties_btnOK = btnOK
-	properties_btnApply = btnApply
-	properties_btnCancel = btnCancel
-	properties_btnPullout = btnPullout
+	GUIState.properties.btnOK = btnOK
+	GUIState.properties.btnApply = btnApply
+	GUIState.properties.btnCancel = btnCancel
+	GUIState.properties.btnPullout = btnPullout
 
 
 	addEventHandler("onClientControlBrowserLaunch", spnProperties,
@@ -449,11 +452,11 @@ local function addPropertyControl( controlType, controlLabelName, controlDescrip
 		if selectedElement then
 			if newControl:getLabel() == "model" and (elementType == "object" or elementType == "vehicle") then
 				local minX, minY, minZ = getElementBoundingBox(selectedElement)
-				g_minZ = minZ or 0
+				local previousMinZ = minZ or 0
 				local handlerFunction = function ()
 					local minX2, minY2, minZ2 = getElementBoundingBox(selectedElement)
 					if minX2 and minY2 and minZ2 then
-						local Zoffset = minZ2 - g_minZ
+						local Zoffset = minZ2 - previousMinZ
 						-- Search the position control
 						for k,control in ipairs(addedControls) do
 							if control:getLabel() == "position" then
@@ -463,7 +466,7 @@ local function addPropertyControl( controlType, controlLabelName, controlDescrip
 								break
 							end
 						end
-						g_minZ = minZ2
+						previousMinZ = minZ2
 					end
 				end
 				newControl:addChangeHandler(handlerFunction)
@@ -565,7 +568,7 @@ local function addEDFPropertyControlsForElement( element )
 		local dataField = v.dataField
 		local dataDefinition = v.dataDefinition
 		local syncer
-		local applier
+		local applier, initialValue
 
 		if dataField == "position" then
 			applier = commonApplier.position
@@ -774,7 +777,7 @@ function openPropertiesBox( element, resourceName, shortcut )
 
 	selectedElement = nil
 	--Tutorial hook
-	if tutorialVars.detectPropertiesBox then
+	if GUIState.tutorial.flags.detectPropertiesBox then
 		tutorialNext()
 	end
 	closeCurrentBrowser()
@@ -818,7 +821,7 @@ function openPropertiesBox( element, resourceName, shortcut )
 		-- `locked` is reserved for vehicles
 		addPropertyControl("selection", "locked-s", "Locked selection", function (control) exports.editor_main:lockSelectedElement(selectedElement, control:getValue() == "true" or false) end, {value = exports.editor_main:isElementLocked(selectedElement) and "true" or "false", validvalues = {"false","true"}, datafield = "locked"})
 
-		creatingNewElment = false
+		creatingNewElement = false
 		syncPropertiesCallback = applyPropertiesChanges
 		setPropertiesChanged(false)
 	end

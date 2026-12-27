@@ -1,5 +1,6 @@
+local definitionState = EditorState.definitions
+
 local clientGUILoaded = {} --We don't want to trigger client events if they haven't downloaded client scripts yet
-loadedEDF = {}
 
 addEventHandler("onPlayerQuit", root,
 	function()
@@ -16,8 +17,8 @@ addEventHandler ( "onResourceStart", resourceRoot,
 			end
 		end
 
-		if resource == thisResource then
-			if not hasObjectPermissionTo(thisResource, "general.ModifyOtherObjects") then
+		if resource == getThisResource() then
+			if not hasObjectPermissionTo(getThisResource(), "general.ModifyOtherObjects") then
 				outputChatBox("** WARNING: Resource editor_main hasn't access to the ModifyOtherObjects ACL right. ",
 				              root, 255, 50, 50)
 				outputChatBox("** You won't be able to work with maps or EDFs unless you change it!",
@@ -46,18 +47,18 @@ function registerEDF( resource )
 	if resource == edf.res then
 		return
 	end
-	loadedEDF[resource] = edf.edfGetDefinition(resource)
+	definitionState.loaded[resource] = edf.edfGetDefinition(resource)
 	local players = getPlayersWithGUI()
 	if #players > 0 then
-		triggerClientEvent ( players, "doLoadEDF", root, loadedEDF[resource], getResourceName ( resource ), isEditorOpeningResource() )
+		triggerClientEvent ( players, "doLoadEDF", root, definitionState.loaded[resource], getResourceName ( resource ), isEditorOpeningResource() )
 	end
 end
 addEventHandler ( "onEDFLoad", root, registerEDF)
 
 addEventHandler ( "onEDFUnload", root,
 	function ( resource )
-		if not loadedEDF[resource] then return end -- Only unload if the EDF has been loaded
-		loadedEDF[resource] = nil
+		if not definitionState.loaded[resource] then return end -- Only unload if the EDF has been loaded
+		definitionState.loaded[resource] = nil
 		local players = getPlayersWithGUI()
 		if #players > 0 then
 			triggerClientEvent ( players, "doUnloadEDF", root, getResourceName ( resource ), isEditorOpeningResource() )
@@ -67,7 +68,7 @@ addEventHandler ( "onEDFUnload", root,
 
 local function sendEDF()
 	clientGUILoaded[source] = true
-	for resource, resourceDefinition in pairs(loadedEDF) do
+	for resource, resourceDefinition in pairs(definitionState.loaded) do
 		local isMapLoading = isEditorOpeningResource()
 		triggerClientEvent ( source, "doLoadEDF", root, resourceDefinition, getResourceName ( resource ), isMapLoading )
 	end
