@@ -56,7 +56,7 @@
 	<script src="server/import.lua" type="server" />
 	<script src="server/synchronization.lua" type="server" />
 	<script src="server/locking.lua" type="server" />
-	<script src="server/mapsettingssync.lua" type="server" />
+	<script src="server/maps/settings.lua" type="server" />
 	<script src="server/definitionssync.lua" type="server" />
 
 	<!-- ID assignment handling code -->
@@ -78,11 +78,19 @@
 	<script src="server/playerblips.lua" type="server" />
 
 	<!-- Saving/loading/testing -->
-	<script src="client/saveloadtest_client.lua" type="client" />
-	<script src="server/resourcehooks.lua" type="server" />
-	<script src="server/dumpxml.lua" type="server" />
-	<script src="server/saveloadtest_server.lua" type="server" />
-	<script src="server/save_backup.lua" type="server" />
+	<script src="client/maps/requests.lua" type="client" />
+	<script src="client/maps/progress.lua" type="client" />
+	<script src="server/maps/resourcehooks.lua" type="server" />
+	<script src="server/maps/manager.lua" type="server" />
+	<script src="server/maps/serialize.lua" type="server" />
+	<script src="server/maps/metadata.lua" type="server" />
+	<script src="server/maps/scripting.lua" type="server" />
+	<script src="server/maps/load.lua" type="server" />
+	<script src="server/maps/save.lua" type="server" />
+	<script src="server/maps/test.lua" type="server" />
+	<script src="server/maps/autosave.lua" type="server" />
+	<script src="server/maps/backup.lua" type="server" />
+
 
 	<!-- Undo/redo -->
 	<script src="server/undoredo_action.lua" type="server" />

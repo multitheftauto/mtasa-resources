@@ -1,0 +1,84 @@
+local dumpTimer
+local dumpInterval = (tonumber(get("dumpSaveInterval") or 60) or 60) * 1000
+local restoreMessage = "On-Exit-Save has loaded the most recent backup of the previously loaded map. Use 'new' to start a new map."
+
+local function isEnabled()
+	local value = get("enableDumpSave")
+	return not value or value == "true"
+end
+
+function dumpSave()
+	if isEnabled() and not EditorState.map.testPhase and not isEditorOpeningResource() and not isEditorSaving() then
+		quickSave(false, true)
+	end
+end
+addCommandHandler("savedump", dumpSave)
+
+local function maybeDumpSave()
+	local lastSave = EditorState.map.lastQuickSave
+	if not lastSave or getTickCount() - lastSave >= dumpInterval * 0.9 then
+		dumpSave()
+	end
+end
+
+local function scheduleAutosave(enabled)
+	if isTimer(dumpTimer) then killTimer(dumpTimer) end
+	dumpTimer = enabled and setTimer(maybeDumpSave, dumpInterval, 0) or nil
+end
+
+local function showServerSettings(player, account)
+	if not account then return end
+	local user = "user." .. getAccountName(account)
+	for _, name in ipairs(split(get("admingroup") or "Admin", string.byte(","))) do
+		local group = aclGetGroup(name)
+		if group then
+			for _, object in ipairs(aclGroupListObjects(group)) do
+				if object == user or object == "user.*" then
+					triggerClientEvent(player, "enableServerSettings", player, isEnabled(), dumpInterval / 1000)
+					return
+				end
+			end
+		end
+	end
+end
+
+addEventHandler("onPlayerLogin", root, function(_, account)
+	showServerSettings(source, account)
+end)
+
+addEvent("dumpSaveSettings", true)
+addEventHandler("dumpSaveSettings", root, function(enabled, interval)
+	interval = tonumber(interval)
+	if type(enabled) ~= "boolean" or not interval or interval <= 0 then return end
+	if interval * 1000 == dumpInterval and enabled == isEnabled() then return end
+	set("dumpSaveInterval", tostring(interval))
+	set("enableDumpSave", tostring(enabled))
+	dumpInterval = interval * 1000
+	scheduleAutosave(enabled)
+end)
+
+local function notifyFirstPlayer()
+	editor_gui.outputMessage(restoreMessage, source, 255, 255, 0, 20000)
+	removeEventHandler("onPlayerJoin", root, notifyFirstPlayer)
+end
+
+function MapIO.onDumpLoaded()
+	if #getElementsByType("player") > 0 then
+		editor_gui.outputMessage(restoreMessage, root, 255, 255, 0, 20000)
+	else
+		addEventHandler("onPlayerJoin", root, notifyFirstPlayer)
+	end
+end
+
+function MapIO.startAutosave()
+	if isEnabled() then
+		if openResource(MapIO.dumpResource, true) == false then
+			outputConsole("No dump found. Creating new dump.")
+			saveResource(MapIO.dumpResource, false)
+		end
+		scheduleAutosave(true)
+	end
+	for _, player in ipairs(getElementsByType("player")) do
+		showServerSettings(player, getPlayerAccount(player))
+	end
+end
