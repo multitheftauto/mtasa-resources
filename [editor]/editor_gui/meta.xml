@@ -95,7 +95,10 @@
 	<export function="saveCallback" type="client" />
 
 	<!-- Browser -->
-	<script src="client/browser/browserList.lua" type="client" />
+	<script src="client/browser/list/core.lua" type="client" />
+	<script src="client/browser/list/viewport.lua" type="client" />
+	<script src="client/browser/list/keyboard.lua" type="client" />
+	<script src="client/browser/list/input.lua" type="client" />
 	<script src="client/browser/favourites.lua" type="client" />
 	<script src="client/browser/catalog.lua" type="client" />
 	<script src="client/browser/search.lua" type="client" />

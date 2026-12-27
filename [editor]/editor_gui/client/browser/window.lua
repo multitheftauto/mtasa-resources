@@ -38,6 +38,7 @@ function createElementBrowser()
 	gui.searchProgress = statusLabel()
 	gui.searchModel = statusLabel()
 
+	gui.list.rightClick = toggleFavourite
 	gui.list:addCallback(browser.gridlistSelect)
 	gui.list:addDoubleClickCallback(browser.applySelected)
 	addEventHandler("onClientGUIChanged", gui.search, browser.searchChanged, false)

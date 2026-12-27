@@ -48,6 +48,11 @@ function createCurrentBrowser()
 	end
 	guiSetAlpha(gui.search, 50)
 	guiSetVisible(gui.browser, false)
+	gui.gridlist.styleRow = function(grid, row, index)
+		if exports.editor_main:isElementLocked(browser.results[index]) then
+			guiGridListSetItemColor(grid, row, 1, 255, 255, 0)
+		end
+	end
 	browser.update()
 	addEventHandler("onClientGUIChanged", gui.search, browser.searchChanged, false)
 	addEventHandler("onClientGUIClick", gui.close, closeCurrentBrowser, false)
