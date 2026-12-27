@@ -39,7 +39,10 @@
 	<script src="client/collisions.lua" type="client" />
 	<script src="client/gridlines.lua" type="client" />
 	<script src="client/movement/movement.lua" type="client" />
-	<script src="client/movement/keyboard.lua" type="client" />
+	<script src="client/movement/keyboard/translation.lua" type="client" />
+	<script src="client/movement/keyboard/rotation.lua" type="client" />
+	<script src="client/movement/keyboard/scaling.lua" type="client" />
+	<script src="client/movement/keyboard/controls.lua" type="client" />
 	<script src="client/movement/cursor.lua" type="client" />
 	<script src="client/movement/freecam.lua" type="client" />
 	<script src="client/targeting.lua" type="client" />
