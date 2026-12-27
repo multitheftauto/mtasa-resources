@@ -438,6 +438,9 @@ end
 
 
 function destroyElementToCache(elem)
+	if not elem then
+		return false
+	end
     local etype = getElementType(elem)
     if etype == 'gui-window' then
         local itemList = getElementChildren(elem)
