@@ -1,54 +1,101 @@
-local thisResource = getThisResource()
-
---Returns a custom element's invisible handle
-function edfGetHandle( edfElement )
-	return getElementData(edfElement, "edf:handle") or false
+function edfIsRepresentation(element)
+	return getElementData(element, "edf:rep")
 end
 
---Returns whether or not an element is part of an edf element's representation
-function edfIsRepresentation( elem )
-	return getElementData(elem, "edf:rep")
+function edfSetCreatorResource(element, creator)
+	return setElementData(element, "edf:creatorResource", getResourceName(creator))
 end
 
---Returns an element's EDF parent
-function edfGetParent( repPart )
-	if getElementData(repPart, "edf:rep") then
-		return getElementParent(repPart)
-	else
-		return repPart
+function edfGetCreatorClient(element)
+	return getElementData(element, "edf:creatorClient")
+end
+
+function edfSetCreatorClient(element, creator)
+	return setElementData(element, "edf:creatorClient", creator)
+end
+
+local function changed(ancestor, property, success)
+	if not success then return false end
+	triggerEvent("onElementPropertyChanged", ancestor, property)
+	return true
+end
+
+function edfSetElementPosition(element, x, y, z)
+	local ancestor = edfGetAncestor(element) or element
+	setElementData(ancestor, "position", {x, y, z})
+	if isRotatableMarker(element) then
+		return changed(ancestor, "position", edfMoveMarker(element, x, y, z))
 	end
+	local target = edfPhysicalElement(element)
+	if target then return changed(ancestor, "position", setElementPosition(target, x, y, z)) end
+	return changed(ancestor, "position", edfStoreXYZ(element, "pos", x, y, z))
 end
 
---Returns an element's EDF ancestor
-function edfGetAncestor( repPart )
-	if getElementData(repPart, "edf:rep") then
-		return edfGetAncestor( getElementParent(repPart) )
-	else
-		return repPart
+function edfSetElementRotation(element, x, y, z, order)
+	local ancestor = edfGetAncestor(element) or element
+	if isRotatableMarker(element) then
+		return changed(ancestor, "rotation", edfSetMarkerRotation(element, x, y, z))
 	end
-end
-
---Returns a custom element's creator resource
-function edfGetCreatorResource( edfElement )
-	local resourceName = getElementData( edfElement, "edf:creatorResource" )
-	if resourceName then
-		return getResourceFromName( resourceName )
+	setElementData(ancestor, "rotation", {x, y, z, order})
+	local kind = getElementType(element)
+	if kind == "object" or kind == "vehicle" then
+		if not (x and y and z) then return false end
+	elseif kind == "player" or kind == "ped" then
+		x, y = 0, 0
 	else
-		return thisResource
+		local handle = edfGetHandle(element)
+		if not handle then return changed(ancestor, "rotation", edfStoreXYZ(element, "rot", x, y, z)) end
+		if not order or order == "default" then order = getHandleRotationOrder(handle) end
+		element = handle
 	end
+	return changed(ancestor, "rotation", setElementRotation(element, x, y, z, order))
 end
 
---Forcefully sets the creator resource
-function edfSetCreatorResource( edfElement, creator )
-	return setElementData( edfElement, "edf:creatorResource", getResourceName(creator) )
+function edfGetElementScale(element)
+	if getElementType(element) == "object" then return getObjectScale(element) or 1 end
+	local handle = edfGetHandle(element)
+	if handle then return getObjectScale(handle) or false end
+	return tonumber(getElementData(element, "scale")) or false
 end
 
---Returns a custom element's creator client
-function edfGetCreatorClient( edfElement )
-	return getElementData( edfElement, "edf:creatorClient" )
+function edfSetElementScale(element, scale)
+	local ancestor = edfGetAncestor(element) or element
+	if type(scale) == "table" then scale = scale[1] end
+	local target = getElementType(element) == "object" and element or edfGetHandle(element)
+	if target then
+		if not setObjectScale(target, scale) then return false end
+	else
+		setElementData(element, "scale", scale or 1)
+	end
+	setElementData(ancestor, "scale", scale)
+	return changed(ancestor, "scale", true)
 end
 
---Forcefully sets the creator client
-function edfSetCreatorClient( edfElement, creator )
-	return setElementData( edfElement, "edf:creatorClient", creator )
+function edfGetElementDimension(element)
+	return getElementDimension(element) or tonumber(getElementData(element, "edf:dimension")) or 0
+end
+
+function edfGetElementAlpha(element)
+	return getElementAlpha(element) or tonumber(getElementData(element, "alpha")) or 255
+end
+
+local function setRepresentationValue(element, setter, value)
+	if not setter(element, value) then return false end
+	local parent = edfGetParent(element)
+	for _, child in ipairs(getElementChildren(element)) do
+		if edfGetParent(child) == parent then setRepresentationValue(child, setter, value) end
+	end
+	return true
+end
+
+function edfSetElementInterior(element, interior)
+	return setRepresentationValue(element, setElementInterior, interior)
+end
+
+function edfSetElementDimension(element, dimension)
+	return setRepresentationValue(element, setElementDimension, dimension)
+end
+
+function edfSetElementAlpha(element, alpha)
+	return setRepresentationValue(element, setElementAlpha, alpha)
 end

@@ -1,276 +1,110 @@
 local c = {}
 EDFProperties.convert = c
 
---basic datatypes--
 c.string = tostring
-
 c.number = tonumber
+c.radius = function(value) return tonumber(value) end
 
-c.integer = function(var)
-	local nVar = c.number(var)
-	if nVar then
-		local int, frac = math.modf(nVar)
-		if frac == 0 then
-			return int
-		else
-			return nil
-		end
-	else
-		return nil
-	end
+function c.integer(value)
+	local number = tonumber(value)
+	if number and number % 1 == 0 then return number end
+	return nil
 end
 
-c.natural = function(var)
-	local nVar = c.integer(var)
-	if nVar then
-		if nVar >= 0 then
-			return nVar
-		else
-			return nil
-		end
-	else
-		return nil
-	end
+function c.natural(value)
+	local number = c.integer(value)
+	if number and number >= 0 then return number end
+	return nil
 end
 
-c.boolean = function(var)
-	if type(var) == "boolean" then
-		return var
-	elseif var == "true" then
-		return true
-	elseif var == "false" then
-		return false
-	else
-		return nil
-	end
+function c.boolean(value)
+	if type(value) == "boolean" then return value end
+	if value == "true" then return true end
+	if value == "false" then return false end
+	return nil
 end
 
-c.colour = function(var)
-	var = string.upper(c.string(var))
-	if getColorFromString(var) then
-		return var
-	else
-		var = '#'..var
-		if getColorFromString(var) then return var
-		else
-			return nil
-		end
-	end
+function c.colour(value)
+	local color = tostring(value):upper()
+	if getColorFromString(color) then return color end
+	if getColorFromString("#" .. color) then return "#" .. color end
+	return nil
 end
-
 c.color = c.colour
 
-c.element = function(ID, elementType)
-	if isElement(ID) then
-		return ID
-	end
-	if type(ID) ~= "string" then
-		return nil
-	end
-	if type(elementType) == "table" then
-		elementType = elementType[1]
-	end
-	local theElement = getElementByID(ID)
-	if theElement then
-		if elementType then
-			if getElementType(theElement) == elementType then
-				return theElement
-			end
-		else
-			return theElement
-		end
-	else
-		return nil
-	end
+function c.element(id, kind)
+	if isElement(id) then return id end
+	if type(id) ~= "string" then return nil end
+	if type(kind) == "table" then kind = kind[1] end
+	local element = getElementByID(id)
+	if element and (not kind or getElementType(element) == kind) then return element end
+	return nil
 end
 
-c.plate = function(var)
-	if var ~= nil then
-		var = c.string(var)
-	else
-		return nil
-	end
-	if #var <= 8 then
-		return string.upper(string.gsub( var, "[^%d%a]", "" ))
-	else
+function c.plate(value)
+	if value == nil then return nil end
+	local plate = tostring(value)
+	if #plate <= 8 then return plate:gsub("[^%d%a]", ""):upper() end
+	return nil
+end
+
+local function numericID(valid)
+	return function(value)
+		local id = tonumber(value)
+		if id and valid(id) then return id end
 		return nil
 	end
 end
 
-c.objectID = function(var)
-	var = c.number(var)
-	if var and ((var >= 615 and var <= 18630) or (var >= 321 and var <= 373)) then
-		return var
-	else
+c.objectID = numericID(function(id)
+	return (id >= 615 and id <= 18630) or (id >= 321 and id <= 373)
+end)
+c.blipID = numericID(function(id) return id >= 0 and id <= 63 end)
+c.vehicleID = numericID(getVehicleNameFromModel)
+c.weaponID = numericID(getWeaponNameFromID)
+
+local skins = {}
+for _, id in ipairs(getValidPedModels()) do skins[id] = true end
+c.skinID = numericID(function(id) return skins[id] end)
+
+function c.pickupType(value)
+	if value == "health" or value == "armor" then return value end
+	return c.weaponID(value)
+end
+
+local function choice(options)
+	return function(value)
+		if options[value] then return value end
 		return nil
 	end
 end
 
-c.vehicleID = function(var)
-	var = c.number(var)
-	if var and getVehicleNameFromModel(var) then
-		return var
-	else
-		return nil
-	end
+c.markerType = choice({arrow = true, checkpoint = true, corona = true, cylinder = true, ring = true})
+c.colshapeType = choice({colcircle = true, colcube = true, colrectangle = true, colsphere = true, coltube = true})
+
+function c.coord3d(value)
+	if type(value) == "string" then value = split(value, 44) end
+	if type(value) ~= "table" then return nil end
+	local x, y, z = tonumber(value[1]), tonumber(value[2]), tonumber(value[3])
+	if x and y and z then return {x, y, z} end
+	return nil
 end
 
-local skinIDs = {}
-for _, v in ipairs(getValidPedModels()) do
-	skinIDs[v] = true
+function c.camera(value)
+	if type(value) == "string" then
+		local parts = split(value, 44)
+		if #parts >= 6 then return {{parts[1], parts[2], parts[3]}, {parts[4], parts[5], parts[6]}} end
+	elseif type(value) == "table" and c.coord3d(value[1]) and c.coord3d(value[2]) then
+		return value
+	end
+	return nil
 end
 
-c.skinID = function(var)
-	var = c.number(var)
-	if skinIDs[var] then
-		return var
-	else
-		return nil
+function c.selection(value, options)
+	if not options then return value end
+	if type(value) ~= "string" then return false end
+	for _, option in ipairs(options) do
+		if option == value then return value end
 	end
+	return options[1]
 end
-
-c.blipID = function(var)
-	var = c.number(var)
-	if var ~= nil and var >= 0 and var <= 63 then
-		return var
-	else
-		return nil
-	end
-end
-
-c.weaponID = function(var)
-	var = c.number(var)
-	if var and getWeaponNameFromID(var) then
-		return var
-	else
-		return nil
-	end
-end
-
-c.pickupType = function(var)
-	if var == "health" or var == "armor" then
-		return var
-	else
-		return c.weaponID(var)
-	end
-end
-
-local markerTypes = {
-	arrow = true,
-	checkpoint = true,
-	corona = true,
-	cylinder = true,
-	ring = true,
-}
-
-c.markerType = function(var)
-	if markerTypes[var] then
-		return var
-	else
-		return nil
-	end
-end
-
-local colshapeTypes = {
-	colcircle = true,
-	colcube = true,
-	colrectangle = true,
-	colsphere = true,
-	coltube = true,
-}
-
-c.colshapeType = function(var)
-	if colshapeTypes[var] then
-		return var
-	else
-		return nil
-	end
-end
-
-c.coord3d = function(var)
-	local vType = type(var)
-	if vType == "string" then
-		local substrings = split(var, string.byte(','))
-		local coord = {}
-		for i = 1, 3 do
-			coord[i] = c.number(substrings[i])
-			if not coord[i] then
-				return nil
-			end
-		end
-		return coord
-	elseif vType == "table" then
-		local coord = {}
-		for i = 1, 3 do
-			coord[i] = c.number(var[i])
-			if not coord[i] then
-				return nil
-			end
-		end
-		return coord
-	else
-		return nil
-	end
-end
-
-c.camera = function(var)
-	local vType = type(var)
-	if vType == "string" then
-		local substrings = split(var, string.byte(','))
-		if #substrings >= 6 then
-			return {{substrings[1],substrings[2],substrings[3]},{substrings[4],substrings[5],substrings[6]} }
-		end
-		-- local coord1 = c.coord3d {substrings[1], substrings[2], substrings[3]}
-		-- local coord2 = c.coord3d {substrings[4], substrings[5], substrings[6]}
-
-		-- if coord1 and coord2 then
-			-- return {coord1, coord2}
-		-- else
-			-- return nil
-		-- end
-	elseif vType == "table" then
-		local coord1 = c.coord3d(var[1])
-		local coord2 = c.coord3d(var[2])
-
-		if coord1 and coord2 then
-			return var
-		else
-			return nil
-		end
-	else
-		return nil
-	end
-end
-
-c.selection = function(var,validTypes)
-	if not validTypes then
-		return var
-	end
-	local vType = type(var)
-	if vType ~= "string" then
-		return false
-	end
-	local found
-	for selectionKey,selectionValue in ipairs(validTypes) do
-		if selectionValue == var then
-			found = true
-			break
-		end
-	end
-	if ( found ) then
-		return var
-	else
-		return validTypes[1]
-	end
-end
-
-c.radius = function(var)
-	var = c.number(var)
-	if var then
-		return var
-	else
-		return nil
-	end
-end
-
---c.vehicleupgrades

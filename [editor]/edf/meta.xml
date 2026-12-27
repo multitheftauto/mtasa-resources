@@ -4,14 +4,12 @@
 	<min_mta_version client="1.6.0-9.22620" server="1.6.0-9.22620" />
 
 	<script src="sharedutil.lua" type="shared" />
-	<script src="interface.lua" />
 	<script src="properties.lua" type="shared" />
 	<script src="propertyaccess.lua" type="shared" />
 	<script src="datatypes.lua" />
 	<script src="server/state.lua" />
 	<script src="server/basic.lua" />
 	<script src="server/elements.lua" />
-	<script src="server/transforms.lua" />
 	<script src="server/parser.lua" />
 	<script src="server/definitions.lua" />
 	<script src="server/representation.lua" />
@@ -19,8 +17,6 @@
 	<script src="server/resources.lua" />
 	<script src="edf_client.lua" type="client" />
 	<script src="scriptreadereventhandlers.lua" type="shared" />
-	<script src="scriptreadercommandhandlers.lua" type="shared" />
-	<script src="scriptreaderkeybinds.lua" type="shared" />
 	<script src="scriptreader.lua" />
 	<script src="scriptreader_client.lua" type="client" />
 

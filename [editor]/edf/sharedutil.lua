@@ -131,3 +131,84 @@ end
 function isClient()
 	return getLocalPlayer and true
 end
+
+local clientSide = isClient()
+local thisResource = getThisResource()
+local basic = {
+	object = true, vehicle = true, pickup = true, marker = true, blip = true,
+	colshape = true, radararea = true, ped = true, water = true,
+}
+
+function edfGetHandle(element)
+	return getElementData(element, "edf:handle") or false
+end
+
+function edfGetParent(element)
+	if getElementData(element, "edf:rep") then return getElementParent(element) end
+	return element
+end
+
+function edfGetAncestor(element)
+	while getElementData(element, "edf:rep") do element = getElementParent(element) end
+	return element
+end
+
+function edfGetCreatorResource(element)
+	local name = getElementData(element, "edf:creatorResource")
+	if name then return getResourceFromName(name) end
+	return thisResource
+end
+
+-- A custom element can have a physical handle or just stored coordinates.
+function edfPhysicalElement(element)
+	local kind = getElementType(element)
+	if basic[kind] then return element end
+	return edfGetHandle(element)
+end
+
+function edfGetElementPosition(element)
+	local target = edfPhysicalElement(element)
+	local x, y, z
+	if target then
+		if clientSide and target ~= element then return getElementPosition(target) end
+		x, y, z = getElementPosition(target)
+	else
+		x = tonumber(getElementData(element, "posX"))
+		y = tonumber(getElementData(element, "posY"))
+		z = tonumber(getElementData(element, "posZ"))
+	end
+	if x and y and z then return x, y, z end
+	return false
+end
+
+function edfGetElementRotation(element)
+	if isRotatableMarker(element) then return edfGetMarkerRotation(element) end
+	local kind = getElementType(element)
+	local x, y, z
+	if kind == "object" or kind == "vehicle" or kind == "player" or kind == "ped" then
+		x, y, z = getElementRotation(element)
+	else
+		local handle = edfGetHandle(element)
+		if handle then
+			x, y, z = getElementRotation(handle, getHandleRotationOrder(handle))
+			if clientSide then return x, y, z end
+		else
+			x = tonumber(getElementData(element, "rotX"))
+			y = tonumber(getElementData(element, "rotY"))
+			-- Older race maps store a single heading.
+			z = tonumber(getElementData(element, "rotZ")) or tonumber(getElementData(element, "rotation"))
+		end
+	end
+	return x or 0, y or 0, z or 0
+end
+
+function edfGetElementInterior(element)
+	return getElementInterior(element) or tonumber(getElementData(element, "interior")) or 0
+end
+
+function edfStoreXYZ(element, prefix, x, y, z)
+	setElementData(element, prefix .. "X", x or 0)
+	setElementData(element, prefix .. "Y", y or 0)
+	setElementData(element, prefix .. "Z", z or 0)
+	return true
+end

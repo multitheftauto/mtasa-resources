@@ -4,7 +4,6 @@ EDFServer = {
 	representations = {},
 }
 
-createResourceCallInterface("mapmanager")
 addEvent("onElementPropertyChanged")
 addEvent("onEDFLoad")
 addEvent("onEDFUnload")

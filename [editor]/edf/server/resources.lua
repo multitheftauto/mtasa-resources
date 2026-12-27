@@ -9,12 +9,13 @@ addEventHandler("onResourceStart", root,
 			return
 		end
 
-		if mapmanager.isMap(resource) then
+		local manager = getResourceFromName("mapmanager")
+		if manager and getResourceState(manager) == "running" and exports.mapmanager:isMap(resource) then
 			outputDebugString('Going to represent map ' .. getResourceName(resource),0,180,180,255)
 			-- if it's a map, represent it
 			local startedResourceRoot = getResourceRootElement(resource)
 			local startedResourceMaps = getElementChildren(startedResourceRoot)
-			local gamemodes = mapmanager.getGamemodesCompatibleWithMap(resource)
+			local gamemodes = exports.mapmanager:getGamemodesCompatibleWithMap(resource)
 
 			for i,gamemode in ipairs(gamemodes) do
 				if edf[gamemode] then
