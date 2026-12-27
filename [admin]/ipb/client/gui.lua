@@ -321,7 +321,7 @@ function GuiComboBox:autoHeight()
     local itemID = self:addItem("")
     self:removeItem(itemID)
 
-    local width = self:getSize(false)
+    local width = self:getSize(false).x
     return self:setSize(width, itemID * 14 + 40, false)
 end
 
@@ -331,7 +331,7 @@ function GuiGridList:wipe()
 end
 
 function GuiGridList:clearColumns()
-    for column = self:getColumnCount(), 0, -1 do
+    for column = self:getColumnCount(), 1, -1 do
         self:removeColumn(column)
     end
 end

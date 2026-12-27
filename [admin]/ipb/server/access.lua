@@ -22,7 +22,7 @@ addEventHandler("onPlayerLogout", root,
     function ()
         if isListening(source) and not source:hasIPBAccess() then
             removeListener(source)
-            source:triggerEvent("ipb.accessControl", source, true)
+            source:triggerEvent("ipb.accessControl", source, false)
         end
     end
 )

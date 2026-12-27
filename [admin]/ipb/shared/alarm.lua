@@ -11,7 +11,7 @@ function saveHighCPUResources()
 
     for index, row in pairs(rows) do
         local usageText = row[2]:gsub("[^0-9%.]", "")
-        local usage = math.floor(tonumber(usageText) or 0)
+        local usage = tonumber(usageText) or 0
 
         if (usage > saveHighCPUResourcesAmount) then
             -- Notify IPB users if necessary
