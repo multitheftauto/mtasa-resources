@@ -13,7 +13,7 @@ local function packValues(...)
     return packed
 end
 
-local function validateSettingAccept(str, accept)
+local function validateSettingAccept(str, accept, referenceValue)
     if (accept == "positive number") then
         local number = tonumber(str)
         if (not number or number <= 0) then
@@ -60,7 +60,15 @@ local function validateSettingAccept(str, accept)
                 return true, option
             end
         end
-        return false, "must be one of: " .. table.concat(options, ", ")
+        if (referenceValue ~= nil) then
+            local lowerDefault = string.lower(tostring(referenceValue))
+            for _, option in ipairs(options) do
+                if (string.lower(option) == lowerDefault) then
+                    return false, "must be one of: " .. table.concat(options, ", ")
+                end
+            end
+        end
+        return true
     end
 
     return true
@@ -137,7 +145,7 @@ local function parseSettingValue(settingInfo, value)
     local str = tostring(value)
     if (accept ~= "") then
         str = trimSettingValue(str)
-        local valid, result = validateSettingAccept(str, accept)
+        local valid, result = validateSettingAccept(str, accept, referenceValue)
         if (not valid) then
             return nil, result
         end
