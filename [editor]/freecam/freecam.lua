@@ -115,7 +115,7 @@ local function freecamFrame ()
 			speed = speed + acceleration
 	        speedKeyPressed = true
 	    end
-		if ( getKeyState ( options.key_backward ) or getPedControlState ( options.key_backward_veh ) ) and not getKeyState("arrow_d") then
+		if ( getKeyState ( options.key_backward ) or getKeyState ( options.key_backward_veh ) ) and not getKeyState("arrow_d") then
 			speed = speed - acceleration
 	        speedKeyPressed = true
 	    end
@@ -328,6 +328,10 @@ function getFreecamOption(theOption, value)
 end
 
 function setFreecamOption(theOption, value)
+	-- Don't allow value to be nil as that would delete the option
+	if value == nil then
+		return false
+	end
 	if options[theOption] ~= nil then
 		options[theOption] = value
 		return true
@@ -344,3 +348,9 @@ addEventHandler("doSetFreecamDisabled", root, setFreecamDisabled)
 
 addEvent("doSetFreecamOption", true)
 addEventHandler("doSetFreecamOption", root, setFreecamOption)
+
+addEventHandler("onClientResourceStop", resourceRoot, function()
+	if getElementData(localPlayer, "freecam:state") then
+		setElementData(localPlayer, "freecam:state", false)
+	end
+end)
