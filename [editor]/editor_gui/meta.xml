@@ -10,7 +10,19 @@
 	<!-- Client utils -->
 	<script src="client/orderedPairs.lua" type="client" />
 	<script src="client/vehicleupgrades.lua" type="client" />
-	<script src="client/editingControls.lua" type="client" />
+	<script src="client/controls/base.lua" type="client" />
+	<script src="client/controls/numbers.lua" type="client" />
+	<script src="client/controls/inputs.lua" type="client" />
+	<script src="client/controls/element.lua" type="client" />
+	<script src="client/controls/catalog.lua" type="client" />
+	<script src="client/controls/dropdown.lua" type="client" />
+	<script src="client/controls/slider.lua" type="client" />
+	<script src="client/controls/coordinates.lua" type="client" />
+	<script src="client/controls/vehicleupgrades.lua" type="client" />
+	<script src="client/controls/blip.lua" type="client" />
+	<script src="client/controls/color.lua" type="client" />
+	<script src="client/controls/colorpicker.lua" type="client" />
+	<script src="client/controls/colorconversion.lua" type="client" />
 	<script src="client/controlinterface.lua" type="client" />
 	<script src="client/interface.lua" type="client" />
 	<script src="client/client_anim.lua" type="client" />
