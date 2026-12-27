@@ -1,251 +1,187 @@
-local cursor = Movement.cursor
+-- Mouse placement uses either the screen cursor or the freecam crosshair.
+local screenX, screenY = guiGetScreenSize()
 
--- TO DO
--- stop game physics from making OBJECTS spin and fall
--- make it possible for elements to hit surfaces properly
-
-local g_screenX,g_screenY = guiGetScreenSize()
-local SURFACE_ERROR_CORRECTION_OFFSET = .05
-
-local ignoreElementWalls = true -- 'false' not supported yet
-
-local isEnabled = false
-
-local camX, camY, camZ
-
-local selectedElement
-local centerToBaseDistance
-
-local rotationless
-local rotX, rotY, rotZ
-
-local collisionless
-local minZ
-
-local ignoreFirst
-
-local onClientMouseMove
-
-local function getCursorRotation(element, order)
-	if exports.edf:isRotatableMarker(element) then
-		return exports.edf:edfGetElementRotation(element)
-	end
-	return getElementRotation(element, order or "default")
+local function trace(element, x, y, z, tx, ty, tz)
+	return processLineOfSight(x, y, z, tx, ty, tz, true, true, true, true, true, true, false, true, element)
 end
 
-local function getCoordsWithBoundingBox(origX, origY, origZ)
-	if (not collisionless) then
-		local newX, newY, newZ = origX, origY, origZ
-		if ignoreElementWalls then
-			local surfaceFound, surfaceX, surfaceY, surfaceZ, element = processLineOfSight(origX, origY, origZ + SURFACE_ERROR_CORRECTION_OFFSET, origX, origY, origZ + (minZ or 0), true, true, true, true, true, true, false, true, selectedElement)
-			if (surfaceFound) then
-				newZ = surfaceZ + centerToBaseDistance
-			end
+local function distanceSquared(x, y, z, tx, ty, tz)
+	return (tx - x)^2 + (ty - y)^2 + (tz - z)^2
+end
+
+local function place(state, x, y, z)
+	local element = state.element
+	if state.bounds then
+		local hit, _, _, ground = trace(element, x, y, z + 0.05, x, y, z + state.minZ)
+		if hit then
+			local offset = state.base or exports.edf:edfGetElementDistanceToBase(element)
+			z = ground + offset
 		end
-		return newX, newY, newZ
+	end
+	Movement.setPosition(element, x, y, z)
+end
+
+local function aim(state, cx, cy, cz, x, y, z)
+	local cursor = state.cursor
+	-- A freecam ray ends at the zoom distance. Cursor rays extend to the
+	-- zoom limit, so their hits need a separate distance check.
+	if not cursor then
+		local length = getDistanceBetweenPoints3D(cx, cy, cz, x, y, z)
+		if length == 0 then return end
+		x = cx + (x - cx) / length * Movement.maxDistance
+		y = cy + (y - cy) / length * Movement.maxDistance
+		z = cz + (z - cz) / length * Movement.maxDistance
+	end
+
+	local surface, sx, sy, sz = trace(state.element, cx, cy, cz, x, y, z)
+	local water, wx, wy, wz = testLineAgainstWater(cx, cy, cz, x, y, z)
+	-- Freecam compares raised pickup/marker positions, cursor compares raw hits.
+	local lift = cursor and 0 or state.lift
+	local limit = cursor and Movement.maxDistance^2 or math.huge
+	local groundDistance = surface and distanceSquared(cx, cy, cz, sx, sy, sz + lift) or math.huge
+	local waterDistance = water and distanceSquared(cx, cy, cz, wx, wy, wz + lift) or math.huge
+	if surface and groundDistance <= limit and groundDistance <= waterDistance then
+		place(state, sx, sy, sz + state.lift)
+	elseif water and waterDistance <= limit then
+		place(state, wx, wy, wz + state.lift)
+	elseif cursor then
+		local length = math.sqrt(distanceSquared(cx, cy, cz, x, y, z))
+		if length == 0 then return end
+		local ratio = Movement.maxDistance / length
+		Movement.setPosition(state.element, cx + (x - cx) * ratio, cy + (y - cy) * ratio, cz + (z - cz) * ratio)
 	else
-		return false
+		Movement.setPosition(state.element, x, y, z)
 	end
 end
 
-local function processCursorMove(absoluteX, absoluteY)
-	if not absoluteX or not absoluteY then
-		local relX, relY = getCursorPosition()
-		-- brief cursor fix
-		if not (relX and relY) then return end
-		absoluteX, absoluteY = relX*g_screenX, relY*g_screenY
+local function selection(element, cursor)
+	local kind = getElementType(element)
+	local marker = exports.edf:isRotatableMarker(element)
+	if marker then clearElementQuat(element) end
+	local bounds = kind == "object" or kind == "vehicle" or kind == "ped"
+	local state = {
+		element = element, cursor = cursor, bounds = bounds, rotatable = bounds or marker,
+		lift = (kind == "pickup" or kind == "marker") and 1 or 0,
+	}
+	if cursor then state.cx, state.cy, state.cz = getCameraMatrix() end
+	if bounds then
+		local represented = kind == "object" and exports.edf:edfGetParent(element) ~= element
+		if represented then
+			state.minZ = select(3, exports.edf:edfGetElementBoundingBox(element)) or 0
+			if not cursor then state.base = exports.edf:edfGetElementDistanceToBase(element) end
+		else
+			state.minZ = select(3, getElementBoundingBox(element)) or 0
+			if not cursor then state.base = getElementDistanceFromCentreOfMassToBaseOfModel(element) end
+		end
 	end
-	-- process line, checking for water and surfaces
-	local worldX, worldY, worldZ = getWorldFromScreenPosition(absoluteX, absoluteY, Movement.zoomLimit )
-	-- make sure there is a camera position
-	if camX and camY then
-		local surfaceFound, surfaceX, surfaceY, surfaceZ, element = processLineOfSight(camX, camY, camZ, worldX, worldY, worldZ, true, true, true, true, true, true, false, true, selectedElement)
-		local waterFound, waterX, waterY, waterZ = testLineAgainstWater(camX, camY, camZ, worldX, worldY, worldZ)
+	return state
+end
 
-		-- check if surfaces are not too far
-		local surfaceDistance
-		local waterDistance
-		if (surfaceFound) then
-			surfaceDistance = math.sqrt((surfaceX - camX)^2 + (surfaceY - camY)^2 + (surfaceZ - camZ)^2)
-			if (surfaceDistance > Movement.maxDistance) then
-				surfaceFound = false
-			end
-		end
-		if (waterFound) then
-			waterDistance = math.sqrt((waterX - camX)^2 + (waterY - camY)^2 + (waterZ - camZ)^2)
-			if (waterDistance > Movement.maxDistance) then
-				waterFound = false
-			end
-		end
+local function rotateSelection(state, key)
+	local element = state.element
+	local speed = Movement.getSpeed(Movement.rotateSpeed)
+	if key == "quick_rotate_decrease" then speed = -speed end
 
-		-- raise height if pickup or a marker
-		if (getElementType(selectedElement) == "pickup") or (getElementType(selectedElement) == "marker") then
-			if (surfaceFound) then
-				surfaceZ = surfaceZ + 1
-			end
-			if (waterFound) then
-				waterZ = waterZ + 1
+	if getElementType(element) ~= "ped" then
+		local _, _, rz = applyIncrementalRotation(element, "yaw", speed)
+		-- Attached peds do not inherit their parent's rotation.
+		for _, child in ipairs(getAttachedElements(element)) do
+			if getElementType(child) == "ped" then
+				setElementRotation(child, 0, 0, -rz, "default", true)
 			end
 		end
-
-		-- check if water or surface was found
-		if (surfaceFound and waterFound) then
-			-- if both found, compare distances
-			if (waterDistance >= surfaceDistance) then
-				if (not collisionless) then
-					centerToBaseDistance = exports.edf:edfGetElementDistanceToBase(selectedElement)
-					local finalX, finalY, finalZ = getCoordsWithBoundingBox(surfaceX, surfaceY, surfaceZ)
-					Movement.setPosition(selectedElement, finalX, finalY, finalZ)
-				else
-					Movement.setPosition(selectedElement, surfaceX, surfaceY, surfaceZ)
-				end
-			else
-				if (not collisionless) then
-					centerToBaseDistance = exports.edf:edfGetElementDistanceToBase(selectedElement)
-					local finalX, finalY, finalZ = getCoordsWithBoundingBox(waterX, waterY, waterZ)
-					Movement.setPosition(selectedElement, finalX, finalY, finalZ)
-				else
-					Movement.setPosition(selectedElement, waterX, waterY, waterZ)
-				end
-			end
-		elseif (surfaceFound) then
-			if (not collisionless) then
-				centerToBaseDistance = exports.edf:edfGetElementDistanceToBase(selectedElement)
-				local finalX, finalY, finalZ = getCoordsWithBoundingBox(surfaceX, surfaceY, surfaceZ)
-				Movement.setPosition(selectedElement, finalX, finalY, finalZ)
-			else
-				Movement.setPosition(selectedElement, surfaceX, surfaceY, surfaceZ)
-			end
-		elseif (waterFound) then
-			if (not collisionless) then
-				centerToBaseDistance = exports.edf:edfGetElementDistanceToBase(selectedElement)
-				local finalX, finalY, finalZ = getCoordsWithBoundingBox(waterX, waterY, waterZ)
-				Movement.setPosition(selectedElement, finalX, finalY, finalZ)
-			else
-				Movement.setPosition(selectedElement, waterX, waterY, waterZ)
-			end
-		else -- in air
-			local tempDistance = math.sqrt((worldX - camX)^2 + (worldY - camY)^2 + (worldZ - camZ)^2)
-			local distanceRatio = Movement.maxDistance / tempDistance
-			local x = camX + (worldX - camX) * distanceRatio
-			local y = camY + (worldY - camY) * distanceRatio
-			local z = camZ + (worldZ - camZ) * distanceRatio
-			Movement.setPosition(selectedElement, x, y, z)
-		end
+	else
+		local heading = state.heading or select(3, getElementRotation(element, "default"))
+		local rz = (heading + speed) % 360
+		if not state.cursor then state.heading = rz end
+		setElementRotation(element, 0, 0, -rz % 360, "default", true)
 	end
 end
 
-local function onClientCursorMove_cursor(_, _, absoluteX, absoluteY )
-	if (selectedElement and isElement(selectedElement)) then
+local function setup(mode, cursor)
+	local event = cursor and "onClientCursorMove" or "onClientRender"
+	local state, enabled, initialMove, ignoreFirst
+
+	local function update(x, y)
+		if not state or not enabled then return end
+		if not isElement(state.element) then
+			mode.detachElement()
+			return
+		end
+		if not cursor then
+			aim(state, getCameraMatrix())
+			-- Accumulate ped wheel steps only until the next freecam frame.
+			state.heading = nil
+			return
+		end
+		if not x or not y then
+			local u, v = getCursorPosition()
+			if not u or not v then return end
+			x, y = u * screenX, v * screenY
+		end
+		aim(state, state.cx, state.cy, state.cz, getWorldFromScreenPosition(x, y, Movement.zoomLimit))
+	end
+
+	local function move(_, _, x, y)
 		if ignoreFirst then
 			ignoreFirst = false
 			return
 		end
-		processCursorMove ( absoluteX, absoluteY )
-	else
-		selectedElement = nil
-		return
+		update(x, y)
+	end
+
+	local function rotate(key)
+		if not state or not state.rotatable or not getCommandState("mod_rotate") then return end
+		if not isElement(state.element) then return end
+		rotateSelection(state, key)
+	end
+
+	local function zoom(key)
+		if Movement.zoom(key) and cursor then move() end
+	end
+
+	local function bindWheel(bind)
+		bind("quick_rotate_increase", "down", rotate)
+		bind("quick_rotate_decrease", "down", rotate)
+		bind("zoom_in", "down", zoom)
+		bind("zoom_out", "down", zoom)
+	end
+
+	function mode.enable()
+		if enabled then return cursor end
+		enabled = true
+		ignoreFirst = cursor
+		addEventHandler(event, root, move)
+		bindWheel(bindControl)
+		-- Wait for MTA to finish switching cursor modes.
+		if cursor then initialMove = setTimer(update, 50, 1) end
+		return true
+	end
+
+	function mode.disable()
+		if not enabled then return cursor end
+		enabled = false
+		if initialMove and isTimer(initialMove) then killTimer(initialMove) end
+		initialMove = nil
+		removeEventHandler(event, root, move)
+		bindWheel(unbindControl)
+		return true
+	end
+
+	function mode.attachElement(element)
+		if state or not isElement(element) or isCursorShowing() ~= cursor then return false end
+		state = selection(element, cursor)
+		mode.enable()
+		return true
+	end
+
+	function mode.detachElement()
+		if not state then return false end
+		mode.disable()
+		state = nil
+		return true
 	end
 end
 
-local function rotateWithMouseWheel(key)
-	if not isElement(selectedElement) or rotationless or not getCommandState("mod_rotate") then return end
-	rotX, rotY, rotZ = getCursorRotation(selectedElement)
-	rotX, rotY, rotZ = Movement.rotateWithMouse(selectedElement, key, rotX, rotY, rotZ)
-end
-
-local function zoomWithMouseWheel(key)
-	if Movement.zoom(key) and selectedElement then
-		onClientCursorMove_cursor(false, false, false, false)
-	end
-end
-
--- PUBLIC
-function cursor.attachElement(element)
-	if exports.edf:isRotatableMarker(element) then
-		clearElementQuat(element)
-	end
-	if selectedElement or not isCursorShowing() then
-		return false
-	end
-
-	camX, camY, camZ = getCameraMatrix()
-	-- get element info
-	selectedElement = element
-
-	-- do not attach if it's not really an element
-	if not (selectedElement and isElement(selectedElement)) then
-		selectedElement = nil
-		return false
-	end
-
-	--EDF implementation
-	if getResourceFromName"edf" and exports.edf:edfGetParent(element) ~= element then
-		if (getElementType(element) == "object") then
-			rotationless = false
-			rotX, rotY, rotZ = getCursorRotation(element)
-			collisionless = false
-			minZ = select(3, exports.edf:edfGetElementBoundingBox(element))
-		end
-	else
-		if (getElementType(element) == "vehicle") or (getElementType(element) == "object") then
-			rotationless = false
-			rotX, rotY, rotZ = getCursorRotation(element)
-			collisionless = false
-			minZ = select(3, getElementBoundingBox(element))
-		elseif exports.edf:isRotatableMarker(element) then
-			rotationless = false
-			collisionless = true
-			rotX, rotY, rotZ = getCursorRotation(element)
-		elseif (getElementType(element) == "ped") then
-			rotationless = false
-			rotZ = select(3, getCursorRotation(element))
-			collisionless = false
-			minZ = select(3, getElementBoundingBox(element))
-		else
-			rotationless = true
-			collisionless = true
-		end
-	end
-
-	cursor.enable()
-
-	return true
-end
-
-function cursor.detachElement()
-	if not selectedElement then return false end
-	cursor.disable()
-	camX, camY, camZ = nil, nil, nil
-	rotationless, collisionless = nil, nil
-	minZ, centerToBaseDistance = nil, nil
-	rotX, rotY, rotZ = nil, nil, nil
-	selectedElement = nil
-	return true
-end
-
-function cursor.disable()
-	if isEnabled then
-		removeEventHandler("onClientCursorMove", root, onClientCursorMove_cursor)
-		unbindControl("quick_rotate_increase", "down", rotateWithMouseWheel)
-		unbindControl("quick_rotate_decrease", "down", rotateWithMouseWheel)
-		unbindControl("zoom_in", "down", zoomWithMouseWheel)
-		unbindControl("zoom_out", "down", zoomWithMouseWheel)
-		isEnabled = false
-	end
-	return true
-end
-
-function cursor.enable()
-	if not isEnabled then
-		ignoreFirst = true
-		addEventHandler("onClientCursorMove", root, onClientCursorMove_cursor)
-		bindControl("quick_rotate_increase", "down", rotateWithMouseWheel)
-		bindControl("quick_rotate_decrease", "down", rotateWithMouseWheel)
-		bindControl("zoom_in", "down", zoomWithMouseWheel)
-		bindControl("zoom_out", "down", zoomWithMouseWheel)
-		setTimer(processCursorMove, 50, 1) --Lazy but we have to wait for MTA to switch modes
-		isEnabled = true
-	end
-	return true
-end
+setup(Movement.cursor, true)
+setup(Movement.freecam, false)

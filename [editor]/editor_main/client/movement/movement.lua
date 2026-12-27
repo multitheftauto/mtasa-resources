@@ -55,26 +55,6 @@ function Movement.setPosition(element, x, y, z)
 	return setElementPosition(element, x, y, z)
 end
 
-function Movement.rotateWithMouse(element, key, rx, ry, rz)
-	local speed = Movement.getSpeed(Movement.rotateSpeed)
-	if key == "quick_rotate_decrease" then speed = -speed end
-
-	local elementType = getElementType(element)
-	if elementType == "vehicle" or elementType == "object" or exports.edf:isRotatableMarker(element) then
-		rx, ry, rz = applyIncrementalRotation(element, "yaw", speed)
-		-- Attached peds do not inherit their parent's rotation.
-		for _, child in ipairs(getAttachedElements(element)) do
-			if getElementType(child) == "ped" then
-				setElementRotation(child, 0, 0, -rz, "default", true)
-			end
-		end
-	elseif elementType == "ped" then
-		rz = (rz + speed) % 360
-		setElementRotation(element, 0, 0, -rz % 360, "default", true)
-	end
-	return rx, ry, rz
-end
-
 -- Track the physical handle, but send changes against its selected EDF owner.
 local previous
 
