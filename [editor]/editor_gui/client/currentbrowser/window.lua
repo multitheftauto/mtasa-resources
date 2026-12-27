@@ -59,6 +59,6 @@ function createCurrentBrowser()
 	addEventHandler("onClientGUIClick", gui.isolate, browser.isolateClick, false)
 	addEventHandler("onClientGUIClick", gui.restore, restoreSelectedElement, false)
 	addEventHandler("onClientGUISize", gui.browser, resized, false)
-	gui.gridlist:addCallback(browser.gridlistClick)
-	gui.gridlist:addDoubleClickCallback(browser.doubleClick)
+	gui.gridlist.callback = browser.gridlistClick
+	gui.gridlist.doubleClickCallback = browser.doubleClick
 end

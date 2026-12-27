@@ -53,8 +53,9 @@ editingControl.register("catalogID", {
 			end
 		end
 		self.cancelled = nil
-		startBrowser( self.IDType, callback, self.category, tonumber(self:getValue()), autoSet )
-		triggerEvent( "onClientControlBrowserLaunch", self.GUI.launchBrowserButton )
+		if startBrowser(self.IDType, callback, self.category, tonumber(self:getValue()), autoSet) then
+			triggerEvent("onClientControlBrowserLaunch", self.GUI.launchBrowserButton)
+		end
 	end,
 	focus = function(self)
 		self:launchCatalogBrowser(true)

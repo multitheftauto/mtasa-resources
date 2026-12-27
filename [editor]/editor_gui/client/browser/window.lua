@@ -38,11 +38,11 @@ function createElementBrowser()
 	gui.searchProgress = statusLabel()
 	gui.searchModel = statusLabel()
 
-	gui.list.rightClick = toggleFavourite
-	gui.list:addCallback(browser.gridlistSelect)
-	gui.list:addDoubleClickCallback(browser.applySelected)
+	gui.list.rightClick = browser.toggleFavourite
+	gui.list.callback = browser.gridlistSelect
+	gui.list.doubleClickCallback = browser.applySelected
 	addEventHandler("onClientGUIChanged", gui.search, browser.searchChanged, false)
-	addEventHandler("onClientGUIClick", gui.ok, browser.browserSelected, false)
-	addEventHandler("onClientGUIClick", gui.cancel, browser.browserCancelled, false)
+	addEventHandler("onClientGUIClick", gui.ok, browser.applySelected, false)
+	addEventHandler("onClientGUIClick", gui.cancel, browser.cancel, false)
 	addEventHandler("onClientGUIClick", gui.doubleside, browser.setDoublesided, false)
 end

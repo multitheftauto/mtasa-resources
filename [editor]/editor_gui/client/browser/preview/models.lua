@@ -19,6 +19,13 @@ function update.vehicleID(vehicle, z, reused)
 	if reused then fixVehicle(vehicle) end
 	if getVehicleType(vehicle) == "Train" then setTrainDerailed(vehicle, true) end
 	setElementPosition(vehicle, preview.x, preview.y, z)
+	local radius = getElementRadius(vehicle)
+	local distance = radius * 2.4
+	local elevation = radius * 0.6
+	local offset = radius * 0.2
+	browser.look.distance = radius * 2
+	setCameraMatrix(preview.x - distance, preview.y, z + elevation,
+		preview.x, preview.y + offset, z)
 end
 
 function create.objectID(model)
@@ -28,6 +35,13 @@ end
 function update.objectID(object, z)
 	setElementDoubleSided(object, guiCheckBoxGetSelected(browser.gui.doubleside))
 	setElementPosition(object, preview.x, preview.y, z)
+	local _, _, minZ, _, _, maxZ = getElementBoundingBox(object)
+	local vertical = math.sqrt(minZ * minZ + maxZ * maxZ) * 2
+	local radius = math.max(7, getElementRadius(object) * 2.1, vertical)
+	local offset = radius * 0.2
+	browser.look.distance = radius
+	setCameraMatrix(preview.x - radius - offset, preview.y + offset, z + radius * 0.25,
+		preview.x - offset, preview.y + offset, z)
 end
 
 function create.skinID(model, z)
@@ -41,13 +55,15 @@ local function cancelPedRotation()
 	pedTimer = nil
 end
 
-function update.skinID(ped)
+function update.skinID(ped, z)
 	cancelPedRotation()
 	local angle = preview.angle
 	pedTimer = setTimer(function()
 		pedTimer = nil
 		if isElement(ped) then setElementRotation(ped, 0, 0, angle, "default", true) end
 	end, 50, 1)
+	browser.look.distance = 3
+	setCameraMatrix(preview.x - 5, preview.y, z, preview.x, preview.y, z)
 end
 
 function preview.clearModel()
@@ -80,6 +96,5 @@ function preview.setModel(model)
 	end
 	update[kind](element, z, reused)
 	setElementAlpha(element, 255)
-	preview.frame[kind](element, z)
 	return true
 end

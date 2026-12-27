@@ -88,20 +88,14 @@
 
 	<!-- Browser -->
 	<script src="client/browser/list/core.lua" type="client" />
-	<script src="client/browser/list/viewport.lua" type="client" />
-	<script src="client/browser/list/keyboard.lua" type="client" />
 	<script src="client/browser/list/input.lua" type="client" />
-	<script src="client/browser/favourites.lua" type="client" />
 	<script src="client/browser/catalog.lua" type="client" />
 	<script src="client/browser/search.lua" type="client" />
-	<script src="client/browser/selection.lua" type="client" />
 	<script src="client/browser/session.lua" type="client" />
 	<script src="client/browser/window.lua" type="client" />
-	<script src="client/browser/preview/camera.lua" type="client" />
 	<script src="client/browser/preview/rotation.lua" type="client" />
 	<script src="client/browser/preview/models.lua" type="client" />
 	<script src="client/browser/freelook/camera.lua" type="client" /> <!-- Credits to norby89 -->
-	<script src="client/browser/freelook/controls.lua" type="client" />
 	<config src="client/browser/objects.xml" type="client" /> <!-- Credits to Fusion and the rest of the alw crew for new categories -->
 	<config src="client/browser/skins.xml" type="client" /> <!-- Credits to Slothman -->
 	<config src="client/browser/vehicles.xml" type="client" />

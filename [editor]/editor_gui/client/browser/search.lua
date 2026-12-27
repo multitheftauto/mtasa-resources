@@ -21,7 +21,7 @@ local function setupSearch(browser, filter)
 	end
 
 	function browser.searchChanged()
-		if changing or not (browser.enabled or browser.showing) then return end
+		if changing or not (browser.session or browser.showing) then return end
 		local text = guiGetText(gui.search)
 		if text == "Search..." then return end
 		if filter then
@@ -53,37 +53,22 @@ local gui = browser.gui
 setupSearch(browser, "[^%w^_^%s]")
 setupSearch(GUIState.currentElements)
 
-local function matches(item, query, number)
-	if query == "" or item.name:lower():find(query) then return true end
-	for _, keyword in ipairs(item.keywords) do
-		if keyword:lower():find(query) then return true end
-	end
-	return number and string.find(tonumber(item.model), number)
-end
-
 function browser.prepareSearch(initialModel)
 	browser.cancelSearch()
-	if not browser.enabled then return end
+	if not browser.session then return end
 	local query = guiGetText(gui.search)
 	query = query == "Search..." and "" or query:lower()
 	local number = tonumber(query)
 	local rows, seen, selected = {}, {}, nil
-
-	local function visit(group)
-		for key, item in pairs(group) do
-			if type(key) == "string" then
-				visit(item)
-			else
-				local model = tonumber(item.model)
-				if not seen[model] and matches(item, query, number) then
-					seen[model] = true
-					table.insert(rows, {item.name, item.model})
-					if model == initialModel then selected = #rows end
-				end
-			end
+	for _, item in ipairs(browser.categories[gui.dropdown:getRow()]) do
+		local model = tonumber(item[2])
+		if not seen[model] and (query == "" or item.search:find(query, 1, true)
+			or (number and string.find(model, number, 1, true))) then
+			seen[model] = true
+			rows[#rows + 1] = item
+			if model == initialModel then selected = #rows end
 		end
 	end
-	visit(browser.categories[gui.dropdown:getRow()])
 	gui.list:setRows(rows)
 	if selected then
 		gui.list:setSelected(selected)
