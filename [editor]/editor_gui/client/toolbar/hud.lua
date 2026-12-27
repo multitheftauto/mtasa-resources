@@ -13,9 +13,8 @@ function setGUIShowing(state)
 	toolbar.visible = state
 	if not toolbar.selected then return end
 
-	for icon in pairs(toolbar.icons) do
-		local item = toolbar.elementIcons[icon]
-		guiSetVisible(icon, state and (not item or item.resource == toolbar.resource))
+	for icon, item in pairs(toolbar.icons) do
+		guiSetVisible(icon, state and (not item.resource or item.resource == toolbar.resource))
 	end
 	guiSetVisible(toolbar.selectedResourceText, state)
 	guiSetVisible(toolbar.selectedResourceShadow, state)

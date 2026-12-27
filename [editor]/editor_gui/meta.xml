@@ -26,7 +26,6 @@
 	<script src="client/interface.lua" type="client" />
 	<script src="client/guihelpers.lua" type="client" />
 	<script src="client/toolbar/layout.lua" type="client" />
-	<script src="client/toolbar/navigation.lua" type="client" />
 	<script src="client/toolbar/elements.lua" type="client" />
 	<script src="client/toolbar/hud.lua" type="client" />
 	<script src="client/startup.lua" type="client" />

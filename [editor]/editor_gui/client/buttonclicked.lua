@@ -1,113 +1,66 @@
-local resourceElementDefinitions = GUIState.definitions.elements
-local iconData = GUIState.toolbar.icons
-local topMenuClicked = GUIState.toolbar.actions
 local toolbar = GUIState.toolbar
 
-local mainRes = getResourceFromName"editor_main"
-
--- The highlighter redirects clicks to the toolbar icon underneath it.
-function buttonClicked(mouseButton, state)
-	local icon = toolbar.currentButton
-	if state ~= "up" or not icon or source ~= guiGetMouseOverElement() then return end
-	local tutorial = GUIState.tutorial
-	if tutorial.block and (icon ~= tutorial.block or mouseButton ~= "left") then return end
-	local item = iconData[icon]
-	playEditorSound(41)
-	if item.name == "save" or item.name == "save as" then exports.editor_main:dropElement() end
-	item.clicked(icon, mouseButton)
-	if tutorial.block then tutorial.advance(item.name) end
-end
-
----This is for when one of the element icons is clicked
-function elementIcons_Clicked ( source, mouseButton )
-	if mouseButton == "left" then
-		local elementType = toolbar.elementIcons[source]["elementName"]
-		local resourceName = toolbar.elementIcons[source]["resource"]
-		--triggerServerEvent ( "edfCreateElement", root, elementType, resourceName )
-		local shortcut = resourceElementDefinitions[resourceName][elementType].shortcut -- E.g. immediately open model browser
-		call(getResourceFromName("editor_main"),"doCreateElement", elementType, resourceName, false, true, shortcut )
-	elseif mouseButton == "middle" then
-		local elementType = toolbar.elementIcons[source]["elementName"]
-		local resourceName = toolbar.elementIcons[source]["resource"]
-		--triggerServerEvent ( "edfCreateElement", root, elementType, resourceName )
-		call(getResourceFromName("editor_main"),"doCreateElement", elementType, resourceName )
-	elseif mouseButton == "right" then
-		local showing = isCurrentBrowserShowing()
-		if not showing then
-			local elementType = toolbar.elementIcons[source]["elementName"]
-			local resourceName = toolbar.elementIcons[source]["resource"]
-			showCurrentBrowser ( false, false, elementType, resourceName )
-		else
-			closeCurrentBrowser()
-		end
+local function toggleBrowser(element, resource)
+	if isCurrentBrowserShowing() then
+		closeCurrentBrowser()
+	elseif element then
+		showCurrentBrowser(false, false, element, resource)
+	else
+		showCurrentBrowser()
 	end
 end
 
-function newCallback(callbackResult)
-	if callbackResult == "YES" then
-		editor_main.newResource()
+local function clickElement(item, button)
+	if button == "left" then
+		exports.editor_main:doCreateElement(item.elementName, item.resource, false, true, item.shortcut)
+	elseif button == "middle" then
+		exports.editor_main:doCreateElement(item.elementName, item.resource)
+	elseif button == "right" then
+		toggleBrowser(item.elementName, item.resource)
 	end
+end
 
+function newCallback(result)
+	if result == "YES" then editor_main.newResource() end
 	guiSetInputEnabled(false)
 end
 
---These are individual functions for each topmenu button
-function topMenuClicked.new ()
-	editor_main.dropElement ()
-	guiSetInputEnabled(true)
-	exports.dialogs:messageBox("New", "Are you sure you want to create a new map? Any unsaved data will be lost.", "newCallback", "QUESTION", "YESNO")
+local function history(event)
+	if editor_main.getSelectedElement() then return playEditorSound(32) end
+	triggerServerEvent(event, localPlayer)
 end
 
-function topMenuClicked.open ()
-	editor_main.dropElement ()
-	triggerServerEvent ( "loadsave_getResources", localPlayer, "open" )
-end
+local actions = {
+	new = function()
+		guiSetInputEnabled(true)
+		exports.dialogs:messageBox("New", "Are you sure you want to create a new map? Any unsaved data will be lost.", "newCallback", "QUESTION", "YESNO")
+	end,
+	open = function() triggerServerEvent("loadsave_getResources", localPlayer, "open") end,
+	save = function() triggerServerEvent("quickSaveResource", localPlayer) end,
+	["save as"] = function() triggerServerEvent("loadsave_getResources", localPlayer, "saveAs") end,
+	options = function() Options.open() end,
+	undo = function() history("doUndo") end,
+	redo = function() history("doRedo") end,
+	locations = function()
+		guiSetInputEnabled(true)
+		guiSetVisible(GUIState.locationsWindow, true)
+	end,
+	["current elements"] = toggleBrowser,
+	["map settings"] = function() showMapSettings() end,
+	definitions = function() showDefinitionsDialog() end,
+	test = function() testShowDialog() end,
+}
 
-function topMenuClicked.save ()
-	triggerServerEvent ( "quickSaveResource", localPlayer )
-end
+function buttonClicked(button, state)
+	if state ~= "up" or source ~= toolbar.currentButton or source ~= guiGetMouseOverElement() then return end
+	local tutorial = GUIState.tutorial
+	if tutorial.block and (source ~= tutorial.block or button ~= "left") then return end
+	local item = toolbar.icons[source]
+	playEditorSound(41)
+	if item.resource then return clickElement(item, button) end
 
-function topMenuClicked.options ()
-	Options.open()
-end
-
-function topMenuClicked.locations()
-	guiSetInputEnabled ( true )
-	guiSetVisible ( GUIState.locationsWindow, true )
-end
-
-function topMenuClicked.undo ()
-	if ( editor_main.getSelectedElement() ) then playEditorSound(32) return end
-	triggerServerEvent ( "doUndo", localPlayer )
-end
-
-function topMenuClicked.redo ()
-	if ( editor_main.getSelectedElement() ) then playEditorSound(32) return end
-	triggerServerEvent ( "doRedo", localPlayer )
-end
-
-
-function topMenuClicked.test ()
-	testShowDialog()
-end
-
-topMenuClicked["map settings"] = function()
-	showMapSettings()
-end
-
-topMenuClicked["current elements"] = function ()
-	local showing = isCurrentBrowserShowing()
-	if not showing then
-		showCurrentBrowser ()
-	else
-		closeCurrentBrowser()
-	end
-end
-
-topMenuClicked.definitions = function()
-	showDefinitionsDialog()
-end
-
-topMenuClicked["save as"] = function ()
-	triggerServerEvent ( "loadsave_getResources", localPlayer, "saveAs" )
+	local name = item.name
+	if name == "new" or name == "open" or name == "save" or name == "save as" then editor_main.dropElement() end
+	actions[name]()
+	if tutorial.block then tutorial.advance(name) end
 end

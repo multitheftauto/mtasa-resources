@@ -19,16 +19,13 @@ function toolbar.addIcon(x, y, path, data)
 	toolbar.icons[icon] = data
 	addEventHandler("onClientGUIMouseDown", icon, buttonClicked, false)
 	guiSetAlpha(icon, toolbar.alpha)
-	guiSetVisible(icon, toolbar.visible)
-	return icon
+	guiSetVisible(icon, toolbar.visible and (not data.resource or data.resource == toolbar.resource))
 end
 
-local function addGroup(names, kind, directory, x)
+local function addGroup(names, directory, x)
 	for _, name in ipairs(names) do
 		local path = "client/images/topmenu/" .. directory .. name:gsub(" ", "_") .. ".png"
-		toolbar.addIcon(x, 0, path, {
-			type = kind, name = name, clicked = toolbar.actions[name], mouseOver = topMenuMouseOver,
-		})
+		toolbar.addIcon(x, 0, path, {name = name})
 		x = x + layout.iconSize
 	end
 	return x
@@ -53,7 +50,6 @@ local function destroyLayout()
 	toolbar.isCurrentButtonElement = false
 	for icon in pairs(toolbar.icons) do
 		toolbar.icons[icon] = nil
-		toolbar.elementIcons[icon] = nil
 		destroyElement(icon)
 	end
 	for _, key in ipairs({"selected", "selectedShadow", "selectedText", "selectedResourceShadow", "selectedResourceText"}) do
@@ -67,8 +63,8 @@ function toolbar.rebuild()
 	local gap = layout.iconSize / 2
 	local width = (#primary + #secondary) * layout.iconSize + gap
 	local x = toolbar.offset(layout.topMenuAlign, width)
-	x = addGroup(primary, "menuButtons", "", x)
-	addGroup(secondary, "secondMenuButtons", "second/", x + gap)
+	x = addGroup(primary, "", x)
+	addGroup(secondary, "second/", x + gap)
 	createHighlighter()
 	toolbar.refreshElements()
 	setHUDAlpha(toolbar.alpha)

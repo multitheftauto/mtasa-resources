@@ -1,91 +1,53 @@
-local iconData = GUIState.toolbar.icons
 local toolbar = GUIState.toolbar
-local screenX, screenY = GUIState.screenX, GUIState.screenY
+local layout = GUIState.layout
 
---this script does most of the work where a highlighter appears when you mouse over an icon
-local textOffsetY = 2
-local textOffsetX = 5
-local resourceTextOffsetY = 37
-local resourceTextOffsetX = 5
+local function placeLabel(label, shadow, text, x, y, width, align)
+	guiSetText(label, text)
+	guiSetText(shadow, text)
+	local length = guiLabelGetTextExtent(label)
+	if align == "right" then
+		x = x + width - length
+	elseif align ~= "left" then
+		x = x + (width - length) / 2
+	end
+	guiSetPosition(label, x, y, false)
+	guiSetPosition(shadow, x + 1, y + 1, false)
+	guiSetSize(label, length, 16, false)
+	guiSetSize(shadow, length, 16, false)
+end
 
-function showHighlighter( source )
-	if source == toolbar.currentButton then return end
-	if iconData[source] == nil then return end
-	if toolbar.currentButton ~= source then playEditorSound ( 42 ) toolbar.currentButton = source end
-	iconData[source]["mouseOver"]( source )
+function setSelectedResourceText(text)
+	local y = GUIState.screenY - layout.iconSize - 37
+	placeLabel(toolbar.selectedResourceText, toolbar.selectedResourceShadow, text, 5, y,
+		GUIState.screenX - 10, layout.elementIconsAlign)
+	guiSetVisible(toolbar.selected, false)
+	guiSetText(toolbar.selectedText, "")
+	guiSetText(toolbar.selectedShadow, "")
 end
 
 function hideHighlighter()
 	if not toolbar.currentButton and not toolbar.isCurrentButtonElement then return end
-	toolbar.isCurrentButtonElement = false
-	setSelectedText ( 0, 0, "" )
-	guiSetVisible ( toolbar.selected, false )
 	toolbar.currentButton = false
+	toolbar.isCurrentButtonElement = false
 	toolbar.updateResourceLabel(false)
 end
 
-function topMenuMouseOver ( source )
-	toolbar.isCurrentButtonElement = false
-	local name = iconData[source]["name"]
-	local iconX, iconY = guiGetPosition ( source, false )
-	local textY = iconY + GUIState.layout.iconSize + textOffsetY
-	setSelectedText ( iconX, textY, name, GUIState.layout.topMenuAlign )
-	guiSetVisible ( toolbar.selected, true )
-	guiSetPosition ( toolbar.selected, iconX, iconY, false )
-	guiMoveToBack ( toolbar.selected )
----------------------------------------------------------------------------------------------------
-end
-
-function elementIconsMouseOver ( source )
-	toolbar.isCurrentButtonElement = true
-	toolbar.updateResourceLabel(true)
-	local name = toolbar.elementIcons[source]["name"]
-	if toolbar.elementIcons[source]["labelName"] ~= nil then name = toolbar.elementIcons[source]["labelName"] end
-	local iconX, iconY = guiGetPosition ( source, false )
-	local textY = iconY - 20
-	setSelectedText ( iconX, textY, name, GUIState.layout.elementIconsAlign )
-	guiSetVisible ( toolbar.selected, true )
-	guiSetPosition ( toolbar.selected, iconX, iconY, false )
-	guiMoveToBack ( toolbar.selected )
-end
-
-function setSelectedText ( x, y, text, align )
-	guiSetText ( toolbar.selectedText, text )
-	guiSetText ( toolbar.selectedShadow, text )
-	--
-	local textX
-	local length = guiLabelGetTextExtent ( toolbar.selectedText )
-	if align == "left" then
-		textX = x + 2
-	elseif align == "right" then
-		textX = x - length + GUIState.layout.iconSize
-	else
-		textX = x - ((length - GUIState.layout.iconSize)/2)
+function showHighlighter(icon)
+	local item = toolbar.icons[icon]
+	if not item or icon == toolbar.currentButton then return end
+	playEditorSound(42)
+	toolbar.currentButton = icon
+	local element = item.resource ~= nil
+	if element ~= toolbar.isCurrentButtonElement then
+		toolbar.isCurrentButtonElement = element
+		toolbar.updateResourceLabel(element)
 	end
-	guiSetPosition ( toolbar.selectedText, textX, y, false )
-	guiSetPosition ( toolbar.selectedShadow, textX  + 1, y + 1, false )
-	guiSetSize ( toolbar.selectedText, length, 16, false )
-	guiSetSize ( toolbar.selectedShadow, length, 16, false )
-end
-
-function setSelectedResourceText ( text )
-	guiSetText ( toolbar.selectedResourceText, text )
-	guiSetText ( toolbar.selectedResourceShadow, text )
-	guiSetVisible ( toolbar.selected, false )
-	local textX
-	local y = screenY - GUIState.layout.iconSize - resourceTextOffsetY
-	local length = guiLabelGetTextExtent ( toolbar.selectedResourceText )
-	local align = GUIState.layout.elementIconsAlign
-	if align == "left" then
-		textX = resourceTextOffsetX
-	elseif align == "right" then
-		textX = screenX - resourceTextOffsetX - length
-	else
-		textX = (screenX/2) - (length/2)
-	end
-	guiSetPosition ( toolbar.selectedResourceText, textX, y, false )
-	guiSetPosition ( toolbar.selectedResourceShadow, textX  + 1, y + 1, false )
-	guiSetSize ( toolbar.selectedResourceText, length, 16, false )
-	guiSetSize ( toolbar.selectedResourceShadow, length, 16, false )
-	setSelectedText ( 0.5, 0.5, "" )
+	local x, y = guiGetPosition(icon, false)
+	local align = element and layout.elementIconsAlign or layout.topMenuAlign
+	local textY = element and y - 20 or y + layout.iconSize + 2
+	placeLabel(toolbar.selectedText, toolbar.selectedShadow, item.labelName or item.label or item.name,
+		align == "left" and x + 2 or x, textY, layout.iconSize, align)
+	guiSetVisible(toolbar.selected, true)
+	guiSetPosition(toolbar.selected, x, y, false)
+	guiMoveToBack(toolbar.selected)
 end

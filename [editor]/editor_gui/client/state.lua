@@ -3,7 +3,7 @@ GUIState = {
 	soundEnabled = true,
 	layout = {iconSize = 48, topMenuAlign = "center", elementIconsAlign = "left"},
 	toolbar = {
-		icons = {}, actions = {}, elementIcons = {},
+		icons = {},
 		visible = true, alpha = 1, currentButton = false, isCurrentButtonElement = false,
 	},
 	definitions = {elements = {}},

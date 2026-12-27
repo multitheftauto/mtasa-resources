@@ -48,24 +48,20 @@ local function render()
 	end
 end
 
-local function highlight(step)
+function tutorial.refreshHighlights()
+	if not index then return end
+	local step = tutorial.step
 	highlights = {}
 	tutorial.block = ""
-	if step.element then
-		for icon, item in pairs(toolbar.elementIcons) do
-			if item.resource == "editor_main" and item.elementName == step.element then
-				tutorial.block, highlights[1] = icon, icon
-				return
-			end
+	for icon, item in pairs(toolbar.icons) do
+		if (step.element and item.resource == "editor_main" and item.elementName == step.element)
+			or (step.button and item.name == step.button) then
+			tutorial.block, highlights[1] = icon, icon
+			return
 		end
-	elseif step.button or step.highlight then
-		local names = step.highlight or {step.button}
-		for icon, item in pairs(toolbar.icons) do
-			for _, name in ipairs(names) do
-				if item.name == name then
-					highlights[#highlights + 1] = icon
-					if step.button then tutorial.block = icon end
-				end
+		if step.highlight and item.name then
+			for _, name in ipairs(step.highlight) do
+				if item.name == name then highlights[#highlights + 1] = icon end
 			end
 		end
 	end
@@ -119,7 +115,7 @@ function showStep(position)
 	previous = message
 	message = {text = step.message, width = dxGetTextWidth(step.message, 1, "default"),
 		start = started + (previous and FADE + 200 or 0)}
-	highlight(step)
+	tutorial.refreshHighlights()
 	setStepActive(step, true)
 	if step.delay then
 		timer = setTimer(function()
