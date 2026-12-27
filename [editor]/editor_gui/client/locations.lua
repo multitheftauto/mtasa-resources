@@ -1,236 +1,148 @@
-local screenX, screenY = GUIState.screenX, GUIState.screenY
+local window, nameField, worldField, bookmarkList, bookmarksXML
+local coordinates = {}
+local axes = {"x", "y", "z"}
 
-local locations = {}
-local interiorsTable, bookmarksTable
-local bookmarksXML
---functions
-local addToGridlist,addBookmark,removeBookmark,listClick,listDoubleClick,getLocationsTable
-local dumpPosition,bestInterior,pestInterior,setLocation,getLocation,close
-
-function createLocationsMenu()
-	locations.window = guiCreateWindow ( screenX/2 - 320, screenY/2 - 180, 640, 360, "LOCATIONS", false )
-	guiSetVisible ( locations.window, false )
-	GUIState.locationsWindow = locations.window
-	guiWindowSetSizable ( locations.window, false )
-	local tabpanel = guiCreateTabPanel ( 0.02388, 0.09444, 0.36, 0.81389, true, locations.window )
-	locations.presetTab = guiCreateTab("Preset",tabpanel)
-	locations.bookmarksTab = guiCreateTab("Bookmarks",tabpanel)
-	locations.close = guiCreateButton ( 0.780357142, 0.919444, 0.22857142, 0.05555555, "Close", true, locations.window )
-	--
-	locations.plist = guiCreateGridList ( 0.02, 0.02, 0.96, 0.96, true, locations.presetTab )
-	guiGridListAddColumn ( locations.plist, "Location names", 0.85 )
-
-	guiCreateLabel ( 276, 85, 70, 17, "name:", false, locations.window )
-	locations.name = guiCreateEdit ( 353, 75, 245, 30, "", false, locations.window )
-
-	guiCreateLabel ( 276, 140, 70, 17, "x position:", false, locations.window )
-	guiCreateLabel ( 276, 170, 70, 17, "y position:", false, locations.window )
-	guiCreateLabel ( 276, 200, 70, 17, "z position:", false, locations.window )
-	locations.x = editingControl.number:create{["x"]=353,["y"]=129,["width"]=245,["height"]=30,["relative"]=false,["maxLength"]=30,["parent"]=locations.window }
-	locations.y = editingControl.number:create{["x"]=353,["y"]=159,["width"]=245,["height"]=30,["relative"]=false,["maxLength"]=30,["parent"]=locations.window }
-	locations.z = editingControl.number:create{["x"]=353,["y"]=189,["width"]=245,["height"]=30,["relative"]=false,["maxLength"]=30,["parent"]=locations.window }
-	guiCreateLabel ( 276, 246, 85, 17, "interior world:", false, locations.window )
-
-	locations.world = editingControl.natural:create{["x"]=386,["y"]=237,["width"]=61,["height"]=30,["relative"]=false,["parent"]=locations.window }
-	locations.go = guiCreateButton ( 352, 290, 122, 26, "Go!", false, locations.window )
-	locations.dump = guiCreateButton ( 457, 237, 142, 30, "Dump current position", false, locations.window )
-	-------------------------------------------------------
-	locations.blist = guiCreateGridList ( 0.02, 0.02, 0.96, 0.85, true, locations.bookmarksTab )
-	guiGridListAddColumn ( locations.blist, "Location names", 0.85 )
-	locations.badd = guiCreateButton ( 0.02, 0.87, 0.47, 0.12, "Add", true, locations.bookmarksTab )
-	locations.brem = guiCreateButton ( 0.49, 0.87, 0.47, 0.12, "Remove", true, locations.bookmarksTab )
-
-	---
-	addEventHandler ( "onClientGUIClick", locations.badd, addBookmark, false )
-	addEventHandler ( "onClientGUIClick", locations.brem, removeBookmark, false )
-	addEventHandler ( "onClientGUIClick", locations.blist, listClick,false )
-	addEventHandler ( "onClientGUIClick", locations.plist, listClick,false )
-	addEventHandler ( "onClientGUIDoubleClick", locations.blist, listDoubleClick,false )
-	addEventHandler ( "onClientGUIDoubleClick", locations.plist, listDoubleClick,false )
-	addEventHandler ( "onClientGUIClick", locations.go, setInterior,false )
-	addEventHandler ( "onClientGUIClick", locations.dump, dumpPosition,false )
-	addEventHandler ( "onClientGUIClick", locations.close, close,false )
-	---
-	--adding stuff
-	local interiorsXML = getResourceConfig ( "client/presets.xml" )
-	interiorsTable = getLocationsTable ( interiorsXML, "location" )
-	local newTable = {}
-	for k,v in orderedPairs(interiorsTable) do
-		table.insert ( newTable, k )
-	end
-	addToGridlist ( locations.plist, newTable )
-	--
-	if bookmarksXML then
-		xmlUnloadFile ( bookmarksXML )
-	end
-	bookmarksXML = xmlLoadFile ( "bookmarks.xml" )
-	if not bookmarksXML then
-		bookmarksXML = xmlCreateFile ( "bookmarks.xml","bookmarks")
-		local newNode = xmlCreateChild ( bookmarksXML, "location" )
-		xmlNodeSetAttribute ( newNode, "id", "Grove Street" )
-		xmlNodeSetAttribute ( newNode, "posX", 2483 )
-		xmlNodeSetAttribute ( newNode, "posY", -1666 )
-		xmlNodeSetAttribute ( newNode, "posZ", 21 )
-		xmlNodeSetAttribute ( newNode, "world", 0 )
-	end
-	bookmarksTable = getLocationsTable ( bookmarksXML, "location" )
-
-	newTable = {}
-	for k,v in orderedPairs(bookmarksTable) do
-		table.insert ( newTable, k )
-	end
-	addToGridlist ( locations.blist, newTable )
+local function invalid(message)
+	exports.dialogs:messageBox("Bad value", message, false, "ERROR", "OK")
 end
 
-local speed = 3 --how many to do
-local addTime = 50 --how often to do it
-function addToGridlist ( gridlist, table, key )
-	if not key then key = 1 end
-	if ( table[key] ) then
-		local row = guiGridListAddRow ( gridlist )
-		guiGridListSetItemText ( gridlist, row, 1, table[key], false, false )
-		if math.mod ( key, speed ) == 0 then
-			setTimer ( addToGridlist, addTime, 1, gridlist, table, key + 1 )
-		else
-			addToGridlist ( gridlist, table, key + 1 )
+local function showPosition(x, y, z, world)
+	coordinates[1]:setValue(x)
+	coordinates[2]:setValue(y)
+	coordinates[3]:setValue(z)
+	worldField:setValue(world or 0)
+end
+
+local function readPosition()
+	local position = {}
+	for i, axis in ipairs(axes) do
+		local value = coordinates[i]:getValue()
+		if not value then return invalid('Invalid "' .. axis .. ' position" specified') end
+		position[i] = value
+	end
+	position[4] = worldField:getValue() or 0
+	worldField:setValue(position[4])
+	return unpack(position)
+end
+
+local function go()
+	local x, y, z, world = readPosition()
+	if not x then return end
+	local cx, cy, cz, lx, ly, lz = getCameraMatrix()
+	editor_main.setWorkingInterior(world)
+	-- Translate the camera and its target together to preserve the view direction.
+	setCameraMatrix(x, y, z, x + (lx - cx), y + (ly - cy), z + (lz - cz))
+end
+
+local function dumpPosition()
+	local x, y, z = getCameraMatrix()
+	showPosition(x, y, z, editor_main.getWorkingInterior())
+end
+
+local function addRow(list, name)
+	guiGridListSetItemText(list.grid, guiGridListAddRow(list.grid), 1, name, false, false)
+end
+
+local function selectedLocation(list)
+	local row = guiGridListGetSelectedItem(list.grid)
+	if row == -1 then return end
+	local name = guiGridListGetItemText(list.grid, row, 1)
+	return list.nodes[name], name, row
+end
+
+local function createList(tab, height, xml)
+	local list = {grid = guiCreateGridList(0.02, 0.02, 0.96, height, true, tab), nodes = {}}
+	guiGridListAddColumn(list.grid, "Location names", 0.85)
+	local names = {}
+	for _, node in ipairs(xmlNodeGetChildren(xml)) do
+		if xmlNodeGetName(node) == "location" then
+			local name = xmlNodeGetAttribute(node, "id")
+			if name and not list.nodes[name] then names[#names + 1] = name end
+			if name then list.nodes[name] = node end
 		end
 	end
-end
+	table.sort(names)
+	for _, name in ipairs(names) do addRow(list, name) end
 
-function addBookmark ()
-	local name = guiGetText ( locations.name )
-	local x = locations.x:getValue()
-	local y = locations.y:getValue()
-	local z = locations.z:getValue()
-	local world = locations.world:getValue()
-	if name == "" then
-		exports.dialogs:messageBox("Bad value", "No location name was specified!", false, "ERROR", "OK")
-		return
+	local function selectLocation()
+		local node, name = selectedLocation(list)
+		if not node then return end
+		local data = xmlNodeGetAttributes(node)
+		guiSetText(nameField, name)
+		showPosition(data.posX, data.posY, data.posZ, data.world)
+		return true
 	end
-	if bookmarksTable[name] then
-		exports.dialogs:messageBox("Bad value", "A location of name \"" .. name .."\" already exists!", false, "ERROR", "OK")
-		return
+	addEventHandler("onClientGUIClick", list.grid, selectLocation, false)
+	addEventHandler("onClientGUIDoubleClick", list.grid, function()
+		if selectLocation() then go() end
+	end, false)
+	return list
+end
+
+local function writeBookmark(name, x, y, z, world)
+	local node = xmlCreateChild(bookmarksXML, "location")
+	for key, value in pairs({id = name, posX = x, posY = y, posZ = z, world = world}) do
+		xmlNodeSetAttribute(node, key, tostring(value))
 	end
-	bookmarksTable[name] = {}
-	bookmarksTable[name].posX = x
-	bookmarksTable[name].posY = y
-	bookmarksTable[name].posZ = z
-	bookmarksTable[name].interior = world
-	local newNode = xmlCreateChild ( bookmarksXML, "location" )
-	xmlNodeSetAttribute ( newNode, "id", name )
-	xmlNodeSetAttribute ( newNode, "posX", x )
-	xmlNodeSetAttribute ( newNode, "posY", y )
-	xmlNodeSetAttribute ( newNode, "posZ", z )
-	xmlNodeSetAttribute ( newNode, "world", world )
-	bookmarksTable[name].node = newNode
-	local row = guiGridListAddRow ( locations.blist )
-	guiGridListSetItemText ( locations.blist, row, 1, name, false, false )
+	return node
 end
 
-function removeBookmark ()
-	local row = guiGridListGetSelectedItem ( locations.blist )
-	local name = guiGridListGetItemText ( locations.blist, row, 1 )
-	if not bookmarksTable[name] then return end
-	xmlDestroyNode ( bookmarksTable[name].node )
-	bookmarksTable[name] = nil
-	guiGridListRemoveRow ( locations.blist, row )
+local function addBookmark()
+	local name = guiGetText(nameField)
+	if name == "" then return invalid("No location name was specified!") end
+	if bookmarkList.nodes[name] then return invalid('A location named "' .. name .. '" already exists!') end
+	local x, y, z, world = readPosition()
+	if not x then return end
+	bookmarkList.nodes[name] = writeBookmark(name, x, y, z, world)
+	addRow(bookmarkList, name)
 end
 
-function listClick()
-	local row = guiGridListGetSelectedItem ( source )
-	if row == -1 then return end
-	local id = guiGridListGetItemText ( source, row, 1 )
-	local info = interiorsTable[id] or bookmarksTable[id]
-	guiSetText ( locations.name, id )
-	locations.x:setValue(info.posX)
-	locations.y:setValue(info.posY)
-	locations.z:setValue(info.posZ)
-	locations.world:setValue(info.interior)
+local function removeBookmark()
+	local node, name, row = selectedLocation(bookmarkList)
+	if not node then return end
+	xmlDestroyNode(node)
+	bookmarkList.nodes[name] = nil
+	guiGridListRemoveRow(bookmarkList.grid, row)
 end
 
-function listDoubleClick()
-	local row = guiGridListGetSelectedItem ( source )
-	if row == -1 then return end
-	setInterior()
-end
+function createLocationsMenu()
+	window = guiCreateWindow(GUIState.screenX / 2 - 320, GUIState.screenY / 2 - 180, 640, 360, "LOCATIONS", false)
+	GUIState.locationsWindow = window
+	guiSetVisible(window, false)
+	guiWindowSetSizable(window, false)
+	local tabs = guiCreateTabPanel(0.02388, 0.09444, 0.36, 0.81389, true, window)
+	local presets = guiCreateTab("Preset", tabs)
+	local bookmarks = guiCreateTab("Bookmarks", tabs)
 
-function getLocationsTable ( interiorsXML, nodeName )
-	local xmlInteriorID = 0
-	local interiors = {}
-	while xmlFindChild ( interiorsXML, nodeName, xmlInteriorID ) ~= false do
-		local node = xmlFindChild ( interiorsXML, nodeName, xmlInteriorID )
-		local id = xmlNodeGetAttribute ( node, "id" )
-		interiors[id] = {}
-		interiors[id]["posX"] = xmlNodeGetAttribute ( node, "posX" )
-		interiors[id]["posY"] = xmlNodeGetAttribute ( node, "posY" )
-		interiors[id]["posZ"] = xmlNodeGetAttribute ( node, "posZ" )
-		interiors[id]["interior"] = xmlNodeGetAttribute ( node, "world" )
-		interiors[id]["node"] = node
-		xmlInteriorID = xmlInteriorID + 1
+	guiCreateLabel(276, 85, 70, 17, "name:", false, window)
+	nameField = guiCreateEdit(353, 75, 245, 30, "", false, window)
+	for i, axis in ipairs(axes) do
+		local y = 99 + 30 * i
+		guiCreateLabel(276, y + 11, 70, 17, axis .. " position:", false, window)
+		coordinates[i] = editingControl.number:create{x = 353, y = y, width = 245, height = 30, maxLength = 30, parent = window}
 	end
-	return interiors
-end
+	guiCreateLabel(276, 246, 85, 17, "interior world:", false, window)
+	worldField = editingControl.natural:create{x = 386, y = 237, width = 61, height = 30, parent = window}
 
-function dumpPosition()
-	local x,y,z,world = getLocation()
-	locations.x:setValue(x)
-	locations.y:setValue(y)
-	locations.z:setValue(z)
-	locations.world:setValue(world)
-	-- Whatever bname is it was never implemented
-	-- local name = guiGetText(locations.bname)
-	-- if bookmarksTable[name] or interiorsTable[name] then
-		-- guiSetText ( locations.bname, "" )
-	-- end
-end
-
-function setInterior()
-	local x = tonumber(locations.x:getValue())
-	local y = tonumber(locations.y:getValue())
-	local z = tonumber(locations.z:getValue())
-	local world = tonumber(locations.world:getValue())
-	setLocation ( x,y,z,world )
-end
-
-function setLocation ( x,y,z,world )
-	if not x then
-		exports.dialogs:messageBox("Bad value", "Invalid \"x position\" specified", false, "ERROR", "OK")
-		return
+	bookmarksXML = xmlLoadFile("bookmarks.xml")
+	if not bookmarksXML then
+		bookmarksXML = xmlCreateFile("bookmarks.xml", "bookmarks")
+		writeBookmark("Grove Street", 2483, -1666, 21, 0)
 	end
-	if not y then
-		exports.dialogs:messageBox("Bad value", "Invalid \"y position\" specified", false, "ERROR", "OK")
-		return
-	end
-	if not z then
-		exports.dialogs:messageBox("Bad value", "Invalid \"z position\" specified", false, "ERROR", "OK")
-		return
-	end
-	if not world then
-		locations.world:setValue(0)
-		world = 0
-	end
-	local camX,camY,camZ,cameraLookX,cameraLookY,cameraLookZ = getCameraMatrix()
-	--we move backwards from the camera angle, invert the vector
-	local vectorX = cameraLookX - camX
-	local vectorY = cameraLookY - camY
-	local vectorZ = cameraLookZ - camZ
-	-- calculate a camera position based on the current position and an offset based on the new vector
-	local lookX = x + vectorX
-	local lookY = y + vectorY
-	local lookZ = z + vectorZ
+	createList(presets, 0.96, getResourceConfig("client/presets.xml"))
+	bookmarkList = createList(bookmarks, 0.85, bookmarksXML)
 
-	editor_main.setWorkingInterior (world)
-	return setCameraMatrix ( x,y,z, lookX, lookY, lookZ )
-end
-
-function getLocation()
-	local x,y,z = getCameraMatrix()
-	local world = editor_main.getWorkingInterior()
-	return x,y,z,world
-end
-
-function close()
-	guiSetInputEnabled ( false )
-	guiSetVisible ( locations.window, false )
-	xmlSaveFile ( bookmarksXML )
+	local function button(label, handler, x, y, width, height, relative, parent)
+		local control = guiCreateButton(x, y, width, height, label, relative, parent or window)
+		addEventHandler("onClientGUIClick", control, handler, false)
+	end
+	button("Add", addBookmark, 0.02, 0.87, 0.47, 0.12, true, bookmarks)
+	button("Remove", removeBookmark, 0.49, 0.87, 0.47, 0.12, true, bookmarks)
+	button("Go!", go, 352, 290, 122, 26, false)
+	button("Dump current position", dumpPosition, 457, 237, 142, 30, false)
+	button("Close", function()
+		guiSetInputEnabled(false)
+		guiSetVisible(window, false)
+		xmlSaveFile(bookmarksXML)
+	end, 0.780357142, 0.919444, 0.22857142, 0.05555555, true)
 end
