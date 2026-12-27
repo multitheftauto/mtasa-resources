@@ -1,4 +1,87 @@
 local ui = GUIState.properties
+-- Dropdown menus need space below the last field.
+local dropdown = {markerType = true, colshapeType = true, weaponID = true, pickupType = true, selection = true}
+
+local nextY, contentHeight = ui.firstFieldY, 0
+ui.controls = {}
+
+local function findField(name)
+	for _, control in ipairs(ui.controls) do
+		if control:getDataField() == name then return control end
+	end
+end
+
+local function linkUpgrades(upgrades)
+	local model = findField("model")
+	if not model then return end
+	model:addChangeHandler(function()
+		local value = model:getValue()
+		if value ~= upgrades:getCurrentModel() then
+			upgrades:addCompatibleUpgrades(value)
+		end
+	end)
+end
+
+-- Keep the bottom of the model at the same height when its bounds change.
+local function adjustModelHeight(control, element)
+	local previous = select(3, getElementBoundingBox(element)) or 0
+	control:addChangeHandler(function()
+		local minZ = select(3, getElementBoundingBox(element))
+		if not minZ then return end
+		local position = findField("position")
+		if position then
+			local value = position:getValue()
+			position:setValue({value[1], value[2], value[3] - (minZ - previous)})
+		end
+		previous = minZ
+	end)
+end
+
+local function changed()
+	ui.setChanged(true)
+	editor_main.updateArrowMarker()
+end
+
+local function addControl(field, definition, value, preview)
+	local kind = definition.datatype
+	local prototype = editingControl[kind]
+	if not prototype then
+		outputDebugString("Unknown editing control: " .. tostring(kind), 2)
+		return
+	end
+
+	local label = definition.friendlyname or field
+	local parameters = ui.fieldOptions(nextY)
+	parameters.window, parameters.dropHeight = ui.window, 200
+	parameters.label, parameters.datafield = label, field
+	parameters.validvalues, parameters.value = definition.validvalues, value
+	if prototype == editingControl.vehicleupgrades then parameters.vehicle = ui.element end
+
+	local control = prototype:create(parameters)
+	control:addChangeHandler(changed)
+	if preview then control:addChangeHandler(preview) end
+	if prototype == editingControl.vehicleupgrades then linkUpgrades(control) end
+	if field == "model" and ui.element and (ui.elementType == "object" or ui.elementType == "vehicle") then
+		adjustModelHeight(control, ui.element)
+	end
+
+	table.insert(ui.controls, control)
+	control.originalValue = control:getValue()
+	local height = prototype.default.height
+	control.caption = ui.caption(label, nextY, height)
+	ui.describeControl(control, control.caption, definition.description)
+	nextY = nextY + height + 5
+	contentHeight = math.max(contentHeight, nextY + (dropdown[kind] and 205 or 0))
+end
+
+function ui.clearControls()
+	for _, control in ipairs(ui.controls) do
+		destroyElement(control.caption)
+		control:destroy()
+	end
+	ui.controls = {}
+	nextY, contentHeight = ui.firstFieldY, 0
+end
 
 local definitions = GUIState.definitions.elements
 
@@ -11,16 +94,19 @@ local function collectChildren(element, base, ignored)
 	end
 end
 
+function ui.getParent(element)
+	local parent = getElementData(element, "me:parent")
+	if parent and getElementType(parent) ~= "map" then return parent end
+end
+
 local function setupParent(element, definition)
 	ui.parent:setTypes(definition.parents)
 	local ignored = {element}
 	collectChildren(element, getResourceRootElement(getResourceFromName("editor_main")), ignored)
 	ui.parent:setIgnoredElements(ignored)
-	local parent = getElementData(element, "me:parent")
-	if not parent or getElementType(parent) == "map" then parent = nil end
-	ui.parent:setValue(parent)
+	ui.parent:setValue(ui.getParent(element))
 	guiSetText(ui.parentLabel, definition.parentName or "parent")
-	ui.describeParent(definition.parentDescription)
+	ui.describeControl(ui.parent, ui.parentLabel, definition.parentDescription or "This element's parent for the map tree structure")
 end
 
 local function supportsModel(element, models)
@@ -67,7 +153,7 @@ end
 local function addSelectionLock(element)
 	-- "locked" is also a vehicle property. This control only affects the editor.
 	local locked = exports.editor_main:isElementLocked(element)
-	ui.addControl("locked", {
+	addControl("locked", {
 		datatype = "selection", friendlyname = "locked-s",
 		description = "Locked selection", validvalues = {"false", "true"},
 	}, locked and "true" or "false", function(control)
@@ -89,9 +175,9 @@ function ui.buildFields(elementType, resourceName)
 		if supportsModel(element, field.validModels) then
 			local value, preview
 			if element then value, preview = editField(element, name, field.datatype) end
-			ui.addControl(name, field, value, preview)
+			addControl(name, field, value, preview)
 		end
 	end
 	if element then addSelectionLock(element) end
-	ui.sizeContent()
+	ui.sizeContent(math.max(nextY, contentHeight))
 end

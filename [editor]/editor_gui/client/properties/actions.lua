@@ -1,5 +1,5 @@
 local ui = GUIState.properties
-local layout = ui.layout
+local menuWidth, menuHeight = 120, 70
 
 local menu
 local actions = {}
@@ -48,13 +48,13 @@ local function open()
 	addEventHandler("onClientGUIWorldClick", root, click)
 	local x, y = guiGetPosition(ui.window, false)
 	local width, height = guiGetSize(ui.window, false)
-	guiSetPosition(menu, x + width, y + height - layout.pullout.height, false)
+	guiSetPosition(menu, x + width, y + height - menuHeight, false)
 end
 
 function ui.createActions()
-	menu = guiCreateGridList(0, 0, layout.pullout.width, layout.pullout.height, false)
+	menu = guiCreateGridList(0, 0, menuWidth, menuHeight, false)
 	guiGridListAddColumn(menu, "", 0.85)
-	for _, text in ipairs(layout.pullout.items) do
+	for _, text in ipairs({"Clone", "Delete", "CopyPOS"}) do
 		guiGridListSetItemText(menu, guiGridListAddRow(menu), 1, text, false, false)
 	end
 	guiSetVisible(menu, false)

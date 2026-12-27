@@ -14,7 +14,7 @@ end
 
 function ui.cancel()
 	for _, control in ipairs(ui.controls) do
-		local previous = ui.previous[control]
+		local previous = control.originalValue
 		if not equal(control:getValue(), previous) then
 			control:setValue(previous)
 		end
@@ -43,17 +43,10 @@ local function readHeader(element, before, after)
 		guiSetText(ui.window, "PROPERTIES: " .. id)
 	end
 
-	local parent = getElementData(element, "me:parent")
-	if not parent or getElementType(parent) == "map" then parent = nil end
+	local parent = ui.getParent(element)
 	local newParent = ui.parent:getValue()
 	if newParent ~= parent then
 		before.parent, after.parent = parent, newParent
-	end
-end
-
-local function setSyncing(active)
-	for _, widget in ipairs({ui.btnOK, ui.btnCancel, ui.btnApply, ui.pane}) do
-		guiSetProperty(widget, "Disabled", active and "True" or "False")
 	end
 end
 
@@ -62,11 +55,10 @@ function ui.apply()
 	local element = ui.element
 	local before, after = {}, {}
 	readHeader(element, before, after)
-	setSyncing(true)
 	for _, control in ipairs(ui.controls) do
 		local field = control:getDataField()
 		local value = control:getValue()
-		local previous = ui.previous[control]
+		local previous = control.originalValue
 		if field ~= "locked" and not equal(value, previous) then
 			before[field], after[field] = previous, value
 		end
@@ -78,6 +70,5 @@ function ui.apply()
 	else
 		outputDebugString("Cannot sync properties for local element.")
 	end
-	setSyncing(false)
 	ui.toggle()
 end

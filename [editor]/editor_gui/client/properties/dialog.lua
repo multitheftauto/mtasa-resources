@@ -14,7 +14,11 @@ local function enableOK(button, state)
 	if button ~= "left" or state ~= "up" then return end
 	removeEventHandler("onClientClick", root, enableOK)
 	waitingForRelease = false
-	addEventHandler("onClientGUIClick", ui.btnOK, ui.toggle, false)
+end
+
+function ui.confirm()
+	if waitingForRelease or not ui.open then return end
+	if ui.changed then ui.apply() else ui.close() end
 end
 
 function ui.close()
@@ -25,11 +29,7 @@ function ui.close()
 	if waitingForRelease then
 		removeEventHandler("onClientClick", root, enableOK)
 		waitingForRelease = false
-	else
-		removeEventHandler("onClientGUIClick", ui.btnOK, ui.toggle)
 	end
-	removeEventHandler("onClientGUIClick", ui.btnCancel, ui.cancel)
-	removeEventHandler("onClientGUIClick", ui.btnApply, ui.apply)
 	if isElement(ui.element) then
 		removeEventHandler("onClientElementDataChange", ui.element, updateID)
 	end
@@ -101,11 +101,7 @@ function openPropertiesBox(element, resourceName, shortcut)
 	waitingForRelease = getKeyState("mouse1")
 	if waitingForRelease then
 		addEventHandler("onClientClick", root, enableOK)
-	else
-		addEventHandler("onClientGUIClick", ui.btnOK, ui.toggle, false)
 	end
-	addEventHandler("onClientGUIClick", ui.btnCancel, ui.cancel, false)
-	addEventHandler("onClientGUIClick", ui.btnApply, ui.apply, false)
 	ui.startTooltips()
 	guiSetInputEnabled(true)
 	guiSetVisible(ui.window, true)

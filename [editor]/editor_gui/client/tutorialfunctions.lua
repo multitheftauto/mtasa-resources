@@ -138,7 +138,7 @@ local function startTutorial()
 	buttons = {
 		browser = {browser.ok, browser.cancel},
 		cancel = {browser.cancel},
-		properties = {properties.btnApply, properties.btnCancel, properties.btnOK},
+		properties = {properties.btnCancel, properties.btnOK},
 		current = {GUIState.currentElements.gui.close},
 	}
 	guiSetEnabled(properties.btnPullout, false)

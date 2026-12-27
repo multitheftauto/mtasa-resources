@@ -32,10 +32,8 @@
 	<script src="client/buttonclicked.lua" type="client" />
 	<script src="client/highlighting.lua" type="client" />
 	<script src="client/guiGetMouseOverElement.lua" type="client" />
-	<script src="client/properties/layout.lua" type="client" />
 	<script src="client/properties/window.lua" type="client" />
 	<script src="client/properties/tooltips.lua" type="client" />
-	<script src="client/properties/controls.lua" type="client" />
 	<script src="client/properties/fields.lua" type="client" />
 	<script src="client/properties/changes.lua" type="client" />
 	<script src="client/properties/actions.lua" type="client" />

@@ -1,31 +1,45 @@
 local ui = GUIState.properties
-local layout = ui.layout
+local width, height = 330, 450
+local left, top, bottom = 10, 25, 30
+local labelWidth, labelHeight = 80, 23
+local buttonWidth, buttonHeight, pulloutWidth = 80, 20, 27
+local scrollbar = 20
+local paneWidth = width - scrollbar
+local fieldX = left + labelWidth
+local fieldWidth = paneWidth - fieldX - scrollbar
+local parentY = top + labelHeight * 2
+
+ui.firstFieldY = parentY + editingControl.element.default.height
 
 local function resize()
-	local width, height = guiGetSize(ui.window, false)
-	local bottom = height - layout.padding.bottom
-	local paneWidth = guiGetSize(ui.pane, false)
-	guiSetSize(ui.pane, paneWidth, bottom - layout.button.height - layout.scrollbarThumbSize + 2, false)
-	guiSetPosition(ui.line, layout.padding.left, bottom - 8, false)
-	guiSetPosition(ui.btnApply, layout.padding.left, bottom, false)
-	guiSetPosition(ui.btnOK, layout.padding.left, bottom, false)
-	guiSetPosition(ui.btnCancel, layout.padding.left + layout.button.width + 10, bottom, false)
-	guiSetPosition(ui.btnPullout, width - layout.pulloutButton.width - layout.padding.right, bottom, false)
+	local w, h = guiGetSize(ui.window, false)
+	local y = h - bottom
+	guiSetSize(ui.pane, paneWidth, y - buttonHeight - scrollbar + 2, false)
+	guiSetPosition(ui.line, left, y - 8, false)
+	guiSetPosition(ui.btnOK, left, y, false)
+	guiSetPosition(ui.btnCancel, left + buttonWidth + 10, y, false)
+	guiSetPosition(ui.btnPullout, w - pulloutWidth, y, false)
 end
 
-function ui.caption(text, y, height)
-	local label = guiCreateLabel(layout.padding.left, y, layout.label.width, height, text, false, ui.pane)
+function ui.caption(text, y, h)
+	local label = guiCreateLabel(left, y, labelWidth, h, text, false, ui.pane)
 	guiLabelSetVerticalAlign(label, "center")
-	guiLabelSetColor(label, layout.label.R, layout.label.G, layout.label.B)
 	return label
+end
+
+function ui.fieldOptions(y)
+	return {x = fieldX, y = y, width = fieldWidth, relative = false, parent = ui.pane}
+end
+
+function ui.sizeContent(contentHeight)
+	guiSetProperty(ui.pane, "ContentArea", string.format("l:%.06f t:%.06f r:%.06f b:%.06f",
+		left, top, paneWidth, contentHeight))
 end
 
 function ui.setChanged(changed)
 	if ui.changed == changed then return end
 	ui.changed = changed
-	guiSetVisible(ui.btnApply, changed)
 	guiSetVisible(ui.btnCancel, changed and not ui.creating)
-	guiSetVisible(ui.btnOK, not changed)
 end
 
 local function markChanged()
@@ -33,52 +47,34 @@ local function markChanged()
 end
 
 local function createHeader()
-	local top = layout.padding.top
-	local height = layout.label.height
-	local x, width = layout.control.x, layout.control.width
-	ui.caption("type", top, height)
-	ui.typeLabel = guiCreateLabel(x, top, width, height, "", false, ui.pane)
+	ui.caption("type", top, labelHeight)
+	ui.typeLabel = guiCreateLabel(fieldX, top, fieldWidth, labelHeight, "", false, ui.pane)
 	guiLabelSetVerticalAlign(ui.typeLabel, "center")
-
-	ui.idLabel = ui.caption("ID", top + height, height)
-	ui.id = guiCreateEdit(x, top + height, width, height, "", false, ui.pane)
+	ui.idLabel = ui.caption("ID", top + labelHeight, labelHeight)
+	ui.id = guiCreateEdit(fieldX, top + labelHeight, fieldWidth, labelHeight, "", false, ui.pane)
 	addEventHandler("onClientGUIChanged", ui.id, markChanged, false)
-
-	local parentY = top + height * 2
 	ui.parentLabel = ui.caption("parent", parentY, editingControl.element.default.height)
-	ui.parent = editingControl.element:create{
-		x = x, y = parentY, width = width, relative = false, parent = ui.pane,
-	}
+	ui.parent = editingControl.element:create(ui.fieldOptions(parentY))
 	ui.parent:addChangeHandler(markChanged)
-	ui.createTooltips()
 end
 
 local function createFooter()
-	local line = layout.line
-	ui.line = guiCreateStaticImage(line.x, line.y, line.width, line.height, "client/images/line.png", false, ui.window)
-
-	local left = layout.padding.left
-	local bottom = layout.window.height - layout.padding.bottom
-	local button = layout.button
-	local pullout = layout.pulloutButton
-	-- The tutorial uses these button handles directly.
-	ui.btnApply = guiCreateButton(left, bottom, button.width, button.height, "OK", false, ui.window)
-	ui.btnOK = guiCreateButton(left, bottom, button.width, button.height, "OK", false, ui.window)
-	ui.btnCancel = guiCreateButton(left + button.width + 10, bottom, button.width, button.height, "Cancel", false, ui.window)
-	ui.btnPullout = guiCreateButton(layout.window.width - pullout.width - layout.padding.right, bottom,
-		pullout.width, pullout.height, ">", false, ui.window)
+	ui.line = guiCreateStaticImage(0, 0, width - left / 2, 1, "client/images/line.png", false, ui.window)
+	ui.btnOK = guiCreateButton(0, 0, buttonWidth, buttonHeight, "OK", false, ui.window)
+	ui.btnCancel = guiCreateButton(0, 0, buttonWidth, buttonHeight, "Cancel", false, ui.window)
+	ui.btnPullout = guiCreateButton(0, 0, pulloutWidth, buttonHeight, ">", false, ui.window)
+	addEventHandler("onClientGUIClick", ui.btnOK, ui.confirm, false)
+	addEventHandler("onClientGUIClick", ui.btnCancel, ui.cancel, false)
 	ui.createActions()
+	resize()
 end
 
 function createPropertiesBox()
-	local window, pane = layout.window, layout.pane
-	local _, screenHeight = guiGetScreenSize()
-	ui.window = guiCreateWindow(window.x, window.y, window.width, window.height, "PROPERTIES", false)
-	guiSetProperty(ui.window, "AbsoluteMinSize", "w:" .. window.width .. " h:" .. window.height)
-	guiSetProperty(ui.window, "AbsoluteMaxSize", "w:" .. window.width .. " h:" .. screenHeight)
+	ui.window = guiCreateWindow(50, 100, width, height, "PROPERTIES", false)
+	guiSetProperty(ui.window, "AbsoluteMinSize", "w:" .. width .. " h:" .. height)
+	guiSetProperty(ui.window, "AbsoluteMaxSize", "w:" .. width .. " h:" .. GUIState.screenY)
 	guiSetVisible(ui.window, false)
-
-	ui.pane = guiCreateScrollPane(pane.x, pane.y, pane.width, pane.height, false, ui.window)
+	ui.pane = guiCreateScrollPane(0, scrollbar, paneWidth, height, false, ui.window)
 	guiScrollPaneSetScrollBars(ui.pane, false, true)
 	guiSetProperty(ui.pane, "ContentPaneAutoSized", "False")
 	guiSetProperty(ui.pane, "VertStepSize", "0.15")
