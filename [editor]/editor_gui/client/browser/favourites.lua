@@ -12,7 +12,7 @@ local function save()
 end
 
 function browser.loadFavourites()
-	return file and cacheElements(file, browser.kind) or {}
+	return file and browser.cacheElements(file, browser.kind) or {}
 end
 
 local function findFavourite(model)

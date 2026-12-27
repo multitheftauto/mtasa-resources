@@ -37,7 +37,7 @@ local function mouseMove()
 	local tip = descriptions[source]
 	if source == ui.idLabel or source == ui.id then
 		tip = idTip
-	elseif source == ui.parentLabel or table.find(ui.parent.GUI, source) then
+	elseif source == ui.parentLabel or GUIState.findKey(ui.parent.GUI, source) then
 		tip = parentTip
 	end
 	if not tip then return end

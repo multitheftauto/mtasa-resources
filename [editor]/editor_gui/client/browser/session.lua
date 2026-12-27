@@ -61,7 +61,7 @@ end
 function browser.close()
 	if not browser.enabled then return end
 	browser.enabled = false
-	browser.cancelSearch()
+	browser.stopSearch()
 	unbindControl("toggle_cursor", "down", browser.toggleCursor)
 	unbindControl("browser_confirm", "down", browser.browserSelected)
 	removeEventHandler("onClientGUIWorldClick", root, browser.searchClick)

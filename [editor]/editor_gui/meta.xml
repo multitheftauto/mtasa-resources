@@ -25,7 +25,6 @@
 	<script src="client/controls/colorconversion.lua" type="client" />
 	<script src="client/controlinterface.lua" type="client" />
 	<script src="client/interface.lua" type="client" />
-	<script src="client/client_anim.lua" type="client" />
 	<script src="client/guihelpers.lua" type="client" />
 	<script src="client/toolbar/layout.lua" type="client" />
 	<script src="client/toolbar/navigation.lua" type="client" />
@@ -59,7 +58,6 @@
 	<script src="client/autosnap.lua" type="client" />
 	<script src="client/currentbrowser/results.lua" type="client" />
 	<script src="client/currentbrowser/types.lua" type="client" />
-	<script src="client/currentbrowser/search.lua" type="client" />
 	<script src="client/currentbrowser/selection.lua" type="client" />
 	<script src="client/currentbrowser/session.lua" type="client" />
 	<script src="client/currentbrowser/window.lua" type="client" />
@@ -108,7 +106,6 @@
 	<script src="client/browser/preview/camera.lua" type="client" />
 	<script src="client/browser/preview/rotation.lua" type="client" />
 	<script src="client/browser/preview/models.lua" type="client" />
-	<script src="client/browser/clientsearch.lua" type="client" />
 	<script src="client/browser/freelook/camera.lua" type="client" /> <!-- Credits to norby89 -->
 	<script src="client/browser/freelook/controls.lua" type="client" />
 	<config src="client/browser/objects.xml" type="client" /> <!-- Credits to Fusion and the rest of the alw crew for new categories -->

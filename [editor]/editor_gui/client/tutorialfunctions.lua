@@ -1,21 +1,14 @@
 local screenX,screenY = guiGetScreenSize()
 local BOX_COLOR,BOX_HEIGHT = -1358954496, 19
 local FADE_TIME = 300
-local TEXT_FONT,TEXT_COLOR = "default",{255,255,255}
+local TEXT_FONT = "default"
 local MOVE_DELAY,MOVE_SPEED = 1700,0.05--pixels/ms
-local fontSize
+local fontSize = 1
 local g_inTutorial = false
 local nextTutorialID = 1
 
 function setTutorialPosition ( id )
 	if not g_inTutorial then return false end
-	if not fontSize then
-		if screenY <= 768 then --Use the small font for small resolutions
-			fontSize = 1
-		else
-			fontSize = 1
-		end
-	end
 	nextTutorialID = id + 1
 	if not GUIState.tutorial.steps[id] then return end
 	local message = GUIState.tutorial.steps[id].message
@@ -114,43 +107,23 @@ function isInTutorial()
 	return g_inTutorial
 end
 
-local glow = { color = tocolor(255,0,0,112) }
-function glowButton ( currentButton )
-	if not isElement(currentButton) and type(currentButton) ~= "table" then
-		glow.show = nil
-		glow.animation:remove()
-		return
-	end
-	glow.animation = Animation.createAndPlay(
-		dxPulse,
-	  {
-		{ from = 120, to = 0, time = 500, fn = dxPulse },
-		{ from = 0, to = 120, time = 500, fn = dxPulse },
-		repeats = 0,
-	  }
-	)
-	glow.show = true
-	glow.element = currentButton
+local glowElements, glowStart
+
+function glowButton(button)
+	if isElement(button) then button = {button} end
+	glowElements = type(button) == "table" and button or nil
+	glowStart = getTickCount()
 end
 
 function drawGlow()
-	if not glow.show then return end
-	if type(glow.element) == "table" then
-		for k,element in ipairs(glow.element) do
-			if guiGetVisible ( element ) then
-				local x,y = guiGetPosition ( element, false )
-				local width,height = guiGetSize ( element, false )
-				dxDrawRectangle ( x + 1, y + 1, width - 1, height - 1, glow.color, true )
-			end
+	if not glowElements then return end
+	local elapsed = (getTickCount() - glowStart) % 1000
+	local color = tocolor(255, 0, 0, 120 * math.abs(elapsed - 500) / 500)
+	for _, element in ipairs(glowElements) do
+		if isElement(element) and guiGetVisible(element) then
+			local x, y = guiGetPosition(element, false)
+			local width, height = guiGetSize(element, false)
+			dxDrawRectangle(x + 1, y + 1, width - 1, height - 1, color, true)
 		end
-	else
-		if not guiGetVisible ( glow.element ) then return end
-		local x,y = guiGetPosition ( glow.element, false )
-		local width,height = guiGetSize ( glow.element, false )
-		dxDrawRectangle ( x + 1, y + 1, width - 1, height - 1, glow.color, true )
 	end
-end
-
-function dxPulse(f,alpha)
-	glow.color = tocolor(255,0,0,alpha)
 end

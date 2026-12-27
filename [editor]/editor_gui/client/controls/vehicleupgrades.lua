@@ -134,7 +134,7 @@ editingControl.register("vehicleupgrades", {
 		if not upgradeID then return end
 
 		local buttonCaption
-		if table.find(self.selectedUpgrades, upgradeID) then
+		if GUIState.findKey(self.selectedUpgrades, upgradeID) then
 			buttonCaption = "Remove"
 		else
 			buttonCaption = "Add"
@@ -149,7 +149,7 @@ editingControl.register("vehicleupgrades", {
 		if not upgradeID then return end
 
 		local buttonCaption
-		local pos = table.find(self.selectedUpgrades, upgradeID)
+		local pos = GUIState.findKey(self.selectedUpgrades, upgradeID)
 		if pos then
 			table.remove(self.selectedUpgrades, pos)
 			guiGridListSetItemText(self.GUI.list, self.upgradeItemRows[upgradeID], 2, " ", false, false)

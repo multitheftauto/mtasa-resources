@@ -121,7 +121,7 @@ editingControl.register("dropdown", {
 
 		self.row = info.rows.initial or info.value
 		if (self.weaponType) then
-			self.row = table.find ( nameToID, self.row )
+			self.row = GUIState.findKey ( nameToID, self.row )
 		end
 		if type(self.row) == "string" then
 			self.row = self:getRowsFromName(self.row)[1]

@@ -7,6 +7,24 @@ local catalogs = {
 	vehicleID = {kind = "vehicle", file = getResourceConfig("client/browser/vehicles.xml")},
 }
 
+function browser.cacheElements(node, kind)
+	local items = {}
+	for _, child in ipairs(xmlNodeGetChildren(node)) do
+		local tag = xmlNodeGetName(child)
+		local name = xmlNodeGetAttribute(child, "name")
+		if tag == kind then
+			local model = xmlNodeGetAttribute(child, "model")
+			if not name and kind == "vehicle" then name = getVehicleNameFromModel(tonumber(model)) end
+			table.insert(items, {
+				model = model, name = name, keywords = split(xmlNodeGetAttribute(child, "keywords") or "", 44),
+			})
+		elseif tag == "group" then
+			items[name] = browser.cacheElements(child, kind)
+		end
+	end
+	return items
+end
+
 local function appendGroups(node, labels, categories, depth)
 	for name, group in pairs(node) do
 		if type(name) == "string" then
@@ -20,7 +38,7 @@ end
 function browser.loadCatalog(elementType, category)
 	local catalog = catalogs[elementType]
 	if not catalog or not catalog.file then return false end
-	catalog.items = catalog.items or cacheElements(catalog.file, catalog.kind)
+	catalog.items = catalog.items or browser.cacheElements(catalog.file, catalog.kind)
 	browser.elementType = elementType
 	browser.kind = catalog.kind
 	browser.categories = {catalog.items, browser.loadFavourites()}
