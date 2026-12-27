@@ -9,7 +9,6 @@ local MOUSE_SUBMODE = 1
 local KEYBOARD_SUBMODE = 2
 local g_submode = MOUSE_SUBMODE
 local g_maxSelectDistance = 155 --units
-local g_moveDistance = 100 --move_cursor/freecam
 
 g_workingInterior = 0
 
@@ -735,6 +734,15 @@ function disableGameHUD()
 	setPlayerHudComponentVisible("weapon", false)
 end
 
+local function getMovement(submode)
+	if submode == KEYBOARD_SUBMODE then
+		return Movement.keyboard
+	elseif submode == MOUSE_SUBMODE then
+		return g_mode == CAMERA_MODE and Movement.freecam or Movement.cursor
+	end
+	error("Element selection submode is invalid", 2)
+end
+
 -- PUBLIC
 function selectElement(element, submode, shortcut, dropreleaseLock, dropclonedrop, ignoreProperties)
 	local openProperties
@@ -778,23 +786,13 @@ function selectElement(element, submode, shortcut, dropreleaseLock, dropclonedro
 
 	-- if we can position this element, grab it and add the markers
 	if handle then
-		local move_resource
-		if (submode == MOUSE_SUBMODE) then
-			if (g_mode == CAMERA_MODE) then
-				move_resource = move_freecam
-			elseif (g_mode == CURSOR_MODE) then
-				move_resource = move_cursor
-			end
-			move_resource.setMaxMoveDistance(g_moveDistance)
-			-- if we're dragging the object, disable collisions for all parts so the cursor can point through it
+		local movement = getMovement(submode)
+		if submode == MOUSE_SUBMODE then
+			-- Allow the cursor to point through the dragged element.
 			setRepresentationCollisionsEnabled(element, false)
-		elseif (submode == KEYBOARD_SUBMODE) then
-			move_resource = move_keyboard
-		else
-			error("Element selection submode is invalid",2)
 		end
 
-		assert(move_resource.attachElement(handle), "move resource call failed when attaching element: " .. tostring(getElementType(element)))
+		assert(movement.attachElement(handle), "movement failed when attaching element: " .. tostring(getElementType(element)))
 	end
 
 	g_submode = submode
@@ -857,19 +855,7 @@ function dropElement(releaseLock,clonedrop)
 	setRepresentationCollisionsEnabled(g_selectedElement, true)
 
 	if g_selectedPart then
-		local move_resource
-		if (g_submode == MOUSE_SUBMODE) then
-			if (g_mode == CAMERA_MODE) then
-				move_resource = move_freecam
-			elseif (g_mode == CURSOR_MODE) then
-				move_resource = move_cursor
-			end
-			g_moveDistance = move_resource.getMaxMoveDistance()
-		elseif (g_submode == KEYBOARD_SUBMODE) then
-			move_resource = move_keyboard
-		end
-
-		assert(move_resource.detachElement(), "move resource call failed when detaching element: " .. tostring(getElementType(g_selectedElement)))
+		assert(getMovement(g_submode).detachElement(), "movement failed when detaching element: " .. tostring(getElementType(g_selectedElement)))
 
 		--destroy the editor blip and keyboard arrow pointing to the handle
 		destroyElement(g_editorBlip)
@@ -921,11 +907,9 @@ function setMode(newMode)
 
 	if newMode == CAMERA_MODE then
 		if (g_selectedElement and g_submode == MOUSE_SUBMODE) then
-			move_cursor.detachElement()
-			g_moveDistance = move_cursor.getMaxMoveDistance()
+			Movement.cursor.detachElement()
 			showCursor(false)
-			move_freecam.attachElement(edf.edfGetHandle(g_selectedElement) or g_selectedElement)
-			move_freecam.setMaxMoveDistance(g_moveDistance)
+			Movement.freecam.attachElement(edf.edfGetHandle(g_selectedElement) or g_selectedElement)
 		else
 			showCursor(false)
 		end
@@ -947,11 +931,9 @@ function setMode(newMode)
 		return true
 	elseif newMode == CURSOR_MODE then
 		if (g_selectedElement and g_submode == MOUSE_SUBMODE) then
-			move_freecam.detachElement()
-			g_moveDistance = move_freecam.getMaxMoveDistance()
+			Movement.freecam.detachElement()
 			showCursor(true)
-			move_cursor.attachElement(edf.edfGetHandle(g_selectedElement) or g_selectedElement)
-			move_cursor.setMaxMoveDistance(g_moveDistance)
+			Movement.cursor.attachElement(edf.edfGetHandle(g_selectedElement) or g_selectedElement)
 		else
 			showCursor(true)
 		end
@@ -1085,18 +1067,7 @@ function suspend(leavePlayersAttached)
 
 	outputConsole("Suspending editor_main.")
 
-	local move_resource
-	if (g_submode == MOUSE_SUBMODE) then
-		if (g_mode == CAMERA_MODE) then
-			move_resource = move_freecam
-		elseif (g_mode == CURSOR_MODE) then
-			move_resource = move_cursor
-		end
-	elseif (g_submode == KEYBOARD_SUBMODE) then
-		move_resource = move_keyboard
-	end
-
-	move_resource.disable()
+	getMovement(g_submode).disable()
 	unbindInput(true)
 	triggerEvent("onEditorSuspended",root)
 	editor_gui.setGUIShowing(false)
@@ -1122,21 +1093,13 @@ function resume(dontEnableMove)
 
 	outputConsole("Resuming editor_main.")
 
-	local move_resource
-	if (g_submode == MOUSE_SUBMODE) then
-		if (g_mode == CAMERA_MODE) then
-			move_resource = move_freecam
-			bindControl("select_target_mouse", "both", processFreecamClick)
-			bindControl("select_target_keyboard", "both", processFreecamClick)
-		elseif (g_mode == CURSOR_MODE) then
-			move_resource = move_cursor
-		end
-	elseif (g_submode == KEYBOARD_SUBMODE) then
-		move_resource = move_keyboard
+	if g_submode == MOUSE_SUBMODE and g_mode == CAMERA_MODE then
+		bindControl("select_target_mouse", "both", processFreecamClick)
+		bindControl("select_target_keyboard", "both", processFreecamClick)
 	end
 
-	if not dontEnableMove then
-		move_resource.enable()
+	if g_selectedPart and not dontEnableMove then
+		getMovement(g_submode).enable()
 	end
 	bindInput(true)
 	triggerEvent("onEditorResumed",root)
@@ -1338,7 +1301,7 @@ function toggleSensitivityMode ()
 end
 
 function toggleLocalMoveSpaceMode()
-	exports.move_keyboard:toggleLocalMoveSpace()
+	Movement.keyboard.toggleLocalMoveSpace()
 end
 
 function streamInCollessObjects()

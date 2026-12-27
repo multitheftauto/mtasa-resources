@@ -4,9 +4,6 @@ local interface = {
 	edf = REQUIRED,
 	editor_gui = NOT_REQUIRED,
 	freecam = REQUIRED,
-	move_cursor = REQUIRED,
-	move_freecam = REQUIRED,
-	move_keyboard = REQUIRED,
 }
 
 local interface_mt = {

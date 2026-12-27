@@ -131,60 +131,14 @@ function updateGUI()
 		nextEDF()
 	end
 end
-   -- void setRotateSpeeds(num slow, num medium, num fast)
-      -- void setMoveSpeeds(num slow, num medium, num fast)
-	     -- void setRotateSpeeds(num slow, num medium, num fast)
----Movement action
- -- move_cursor
-   -- num num num getRotateSpeeds()
-	-- Command executed! Results: 0.25 [number], 2 [number], 10 [number]
- -- move_freecam
-   -- num num num getRotateSpeeds()
-	-- Command executed! Results: 1 [number], 8 [number], 40 [number]
- -- move_keyboard
-   -- num num num getMoveSpeeds()
-	-- Command executed! Results: 0.025 [number], 0.25 [number], 2 [number]
-   -- num num num getRotateSpeeds()
-	-- Command executed! Results: 0.25 [number], 2 [number], 10 [number]
 
-
-function optionsActions.normalElemMove (value)
-	local slow, normal, fast = move_keyboard.getMoveSpeeds ()
-	if getResourceFromName("move_keyboard") then
-		setEditorMoveSpeeds()
-	else
-		addEventHandler ( "onClientResourceStart", root, waitForResources )
-	end
-end
-
-local res1,res2,res3
-function waitForResources(resource)
-	if getResourceName(resource) == "move_keyboard" then
-		res1 = true
-	elseif getResourceName(resource) == "move_cursor" then
-		res2 = true
-	elseif getResourceName(resource) == "move_freecam" then
-		res3 = true
-	end
-	if ( res1 ) and ( res2 ) and ( res3 ) then
-		setEditorMoveSpeeds()
-	end
-end
-
-function setEditorMoveSpeeds()
-	local kbRes = getResourceFromName("move_keyboard")
-	local cRes = getResourceFromName("move_cursor")
-	local fRes = getResourceFromName("move_freecam")
-
-	move_keyboard.setMoveSpeeds ( dialog.slowElemMove:getValue(), dialog.normalElemMove:getValue(), dialog.fastElemMove:getValue())
-	--
-	move_keyboard.setRotateSpeeds ( dialog.slowElemRotate:getValue(), dialog.normalElemRotate:getValue(), dialog.fastElemRotate:getValue() )
-	move_cursor.setRotateSpeeds ( dialog.slowElemRotate:getValue(), dialog.normalElemRotate:getValue(), dialog.fastElemRotate:getValue() )
-	move_freecam.setRotateSpeeds ( dialog.slowElemRotate:getValue(), dialog.normalElemRotate:getValue(), dialog.fastElemRotate:getValue() )
-
-	move_keyboard.setScalingSpeeds ( dialog.slowElemScale:getValue(), dialog.normalElemScale:getValue(), dialog.fastElemScale:getValue() )
-
-	move_keyboard.toggleAxesLock ( dialog.lockToAxes:getValue() )
+function optionsActions.normalElemMove()
+	editor_main.setMovementOptions(
+		{dialog.slowElemMove:getValue(), dialog.normalElemMove:getValue(), dialog.fastElemMove:getValue()},
+		{dialog.slowElemRotate:getValue(), dialog.normalElemRotate:getValue(), dialog.fastElemRotate:getValue()},
+		{dialog.slowElemScale:getValue(), dialog.normalElemScale:getValue(), dialog.fastElemScale:getValue()},
+		dialog.lockToAxes:getValue()
+	)
 end
 
 function optionsActions.enableDumpSave(value)

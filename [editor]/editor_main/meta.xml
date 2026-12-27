@@ -8,9 +8,6 @@
 
 	<!-- Required resources -->
 	<include resource="freecam" />
-	<include resource="move_freecam" />
-	<include resource="move_cursor" />
-	<include resource="move_keyboard" />
 
 	<!-- Added events -->
 	<script src="client/clientevents.lua" type="client" />
@@ -43,6 +40,10 @@
 	<!-- Client-side element manipulation code -->
 	<script src="client/collisions.lua" type="client" />
 	<script src="client/gridlines.lua" type="client" />
+	<script src="client/movement/movement.lua" type="client" />
+	<script src="client/movement/keyboard.lua" type="client" />
+	<script src="client/movement/cursor.lua" type="client" />
+	<script src="client/movement/freecam.lua" type="client" />
 	<script src="client/main.lua" type="client" />
 	<script src="client/editorelements.lua" type="client" />
 	<script src="server/createdestroy.lua" type="server" />
@@ -88,7 +89,7 @@
 	<!-- Collision patches -->
 	<script src="client/colpatch.lua" type="client" />
 
-	<!-- Incremental rotation with quaternions used by move_freecam, move_cursor, move_keyboard -->
+	<!-- Incremental rotation with quaternions -->
 	<script src="client/rotation.lua" type="client" />
 
 	<!-- Exported server functions -->
@@ -129,6 +130,7 @@
 	<export function="isEditorElement" type="client" />
 	<export function="registerEditorElements" type="client" />
 	<export function="updateArrowMarker" type="client" />
+	<export function="setMovementOptions" type="client" />
 	<export function="setMovementType" type="client" />
 	<export function="enableMouseOver" type="client" />
 	<export function="import" type="server" />
