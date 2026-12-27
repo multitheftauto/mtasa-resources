@@ -2,7 +2,10 @@
 GUIState = {
 	soundEnabled = true,
 	layout = {iconSize = 48, topMenuAlign = "center", elementIconsAlign = "left"},
-	toolbar = {icons = {}, actions = {}, elementIcons = {}, isCurrentButtonElement = false},
+	toolbar = {
+		icons = {}, actions = {}, elementIcons = {},
+		visible = true, alpha = 1, currentButton = false, isCurrentButtonElement = false,
+	},
 	definitions = {elements = {}, dialog = {}},
 	options = {},
 	properties = {},

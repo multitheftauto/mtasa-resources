@@ -16,15 +16,12 @@ function showHighlighter( source )
 end
 
 function hideHighlighter()
-	if toolbar.currentButton == false then return end
+	if not toolbar.currentButton and not toolbar.isCurrentButtonElement then return end
 	toolbar.isCurrentButtonElement = false
 	setSelectedText ( 0, 0, "" )
 	guiSetVisible ( toolbar.selected, false )
 	toolbar.currentButton = false
-	local resourceText = guiGetText ( toolbar.selectedResourceText )
-	if ( string.find( resourceText, "%)", -1) ) and ( string.find( resourceText, "%(", -29) ) then--this check should not be required, but just in case
-		setSelectedResourceText ( string.sub ( resourceText, 1, -31 ) )
-	end
+	toolbar.updateResourceLabel(false)
 end
 
 function topMenuMouseOver ( source )
@@ -41,10 +38,7 @@ end
 
 function elementIconsMouseOver ( source )
 	toolbar.isCurrentButtonElement = true
-	local resourceText = guiGetText ( toolbar.selectedResourceText )
-	if ( not string.find( resourceText, "%)", -1) ) and ( not string.find( resourceText, "%(", -29) ) then--this check should not be required, but just in case
-		setSelectedResourceText ( resourceText.." (Scroll to change definition)" )
-	end
+	toolbar.updateResourceLabel(true)
 	local name = toolbar.elementIcons[source]["name"]
 	if toolbar.elementIcons[source]["labelName"] ~= nil then name = toolbar.elementIcons[source]["labelName"] end
 	local iconX, iconY = guiGetPosition ( source, false )

@@ -25,10 +25,7 @@ local function applyLayout(values, refresh)
 	GUIState.layout.elementIconsAlign = values.bottomAlign
 
 	if refresh and changed then
-		destroyAllIconGUI()
-		createGUILayout()
-		refreshElementIcons()
-		nextEDF()
+		GUIState.toolbar.rebuild()
 	end
 end
 

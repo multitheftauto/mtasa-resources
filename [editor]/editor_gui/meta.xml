@@ -26,7 +26,12 @@
 	<script src="client/controlinterface.lua" type="client" />
 	<script src="client/interface.lua" type="client" />
 	<script src="client/client_anim.lua" type="client" />
-	<script src="client/me_gui.lua" type="client" />
+	<script src="client/guihelpers.lua" type="client" />
+	<script src="client/toolbar/layout.lua" type="client" />
+	<script src="client/toolbar/navigation.lua" type="client" />
+	<script src="client/toolbar/elements.lua" type="client" />
+	<script src="client/toolbar/hud.lua" type="client" />
+	<script src="client/startup.lua" type="client" />
 	<script src="client/buttonclicked.lua" type="client" />
 	<script src="client/highlighting.lua" type="client" />
 	<script src="client/guiGetMouseOverElement.lua" type="client" />
