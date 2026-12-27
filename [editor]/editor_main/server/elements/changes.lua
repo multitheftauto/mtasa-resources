@@ -1,0 +1,224 @@
+local definitionState = EditorState.definitions
+
+local function syncElementPosition(element, value)
+	local x, y, z = unpack(value)
+	return edf.edfSetElementPosition(element, x, y, z)
+end
+
+local function syncElementRotation(element, value)
+	local rx, ry, rz
+	if type(value) == "number" then --Z rotation
+		rx, ry, rz = 0, 0, value
+	else --XYZ rotation
+		rx, ry, rz = unpack(value)
+	end
+	return edf.edfSetElementRotation(element, rx, ry, rz, "ZYX")
+end
+
+local function syncElementScale(element, scale)
+	return edf.edfSetElementScale(element, scale)
+end
+
+local function syncElementDimension(element, dim)
+	return setElementData(element, "me:dimension", dim)
+end
+
+local function syncElementInterior(element, int)
+	return edf.edfSetElementInterior(element, int)
+end
+
+local function syncElementAlpha(element, alpha)
+	return edf.edfSetElementAlpha(element, alpha)
+end
+
+local function syncParent(element, parent)
+	return setElementData(element, "me:parent", parent)
+end
+
+local function syncID(element, id)
+	if id == "" then
+		--force a reassign. blank the ID first to avoid ID number changing
+		setElementID(element, "")
+		assignID(element)
+	else
+		setElementID(element, id)
+		setElementData(element, "me:ID", id)
+		setElementData(element, "id", id)
+		removeElementData(element, "me:autoID")
+	end
+end
+
+local specialSyncers = {
+	position = syncElementPosition,
+	rotation = syncElementRotation,
+	scale = syncElementScale,
+	dimension = syncElementDimension,
+	interior = syncElementInterior,
+	alpha = syncElementAlpha,
+	parent = syncParent,
+	id = syncID,
+}
+
+local history = EditorState.history
+
+local function syncField(element, property, value)
+	if specialSyncers[property] then
+		return specialSyncers[property](element, value) ~= false
+	end
+
+	local definition = definitionState.loaded[edf.edfGetCreatorResource(element)]
+	local elementType = definition and definition.elements[getElementType(element)]
+	local field = elementType and elementType.data[property]
+	local reference = field and field.datatype == "element"
+	local previous = reference and edf.edfGetElementProperty(element, property)
+	if not edf.edfSetElementProperty(element, property, value) then return false end
+	if reference then
+		if isElement(previous) then
+			local refs = getElementData(previous, "me:references") or {}
+			if refs[element] == property then
+				refs[element] = nil
+				setElementData(previous, "me:references", refs)
+			end
+		end
+		if isElement(value) then
+			local refs = getElementData(value, "me:references") or {}
+			refs[element] = property
+			setElementData(value, "me:references", refs)
+		end
+	end
+
+	if getElementData(element, "me:autoID") then
+		setElementID(element, "")
+		assignID(element)
+	end
+	return true
+end
+
+local function finite(value)
+	return type(value) == "number" and math.abs(value) < math.huge
+end
+
+function ElementEdit.isVector(value)
+	return type(value) == "table" and #value == 3 and finite(value[1]) and finite(value[2]) and finite(value[3])
+end
+
+local movementFields = {"position", "rotation", "scale", "target", "size"}
+local movementKeys = {}
+for _, name in ipairs(movementFields) do movementKeys[name] = true end
+
+local function validMovement(element, changes)
+	for name in pairs(changes) do
+		if not movementKeys[name] then return false end
+	end
+	local kind = getElementType(edf.edfGetHandle(element) or element)
+	if changes.position ~= nil and not ElementEdit.isVector(changes.position) then return false end
+	if changes.rotation ~= nil then
+		if kind ~= "object" and kind ~= "vehicle" and kind ~= "ped" and kind ~= "player" then return false end
+		if not ElementEdit.isVector(changes.rotation) then return false end
+	end
+	if changes.scale ~= nil and (kind ~= "object" or not finite(changes.scale)) then return false end
+	if changes.size ~= nil and (kind ~= "marker" or not finite(changes.size)) then return false end
+	if changes.target ~= nil and (not edf.isRotatableMarker(element) or type(changes.target) ~= "string") then return false end
+	return true
+end
+
+function ElementEdit.move(player, element, changes)
+	if not ElementEdit.canEdit(player, "move", element) then return false end
+	if type(changes) ~= "table" or not validMovement(element, changes) then return false end
+
+	-- Camera switches and the final drop share a single selection snapshot.
+	-- A direct edit outside a selection is a complete move on its own.
+	local standalone = not history.selected[element]
+	local before = history.captureMovement(element)
+	if standalone then history.beginMovement(element, before) end
+	-- Apply position before marker targets and roll back failed batches.
+	for _, field in ipairs(movementFields) do
+		if changes[field] ~= nil and not syncField(element, field, changes[field]) then
+			history.restoreMovement(element, before)
+			if standalone then history.selected[element] = nil end
+			return false
+		end
+	end
+	if standalone then history.finishMovement(element, player) end
+	return true
+end
+
+-- Keep the field list separately because nil means a property was removed.
+local function apply(action, forward)
+	local from = forward and action.before or action.after
+	local to = forward and action.after or action.before
+	for index, field in ipairs(action.fields) do
+		if not syncField(action.element, field, to[field]) then
+			for i = index - 1, 1, -1 do
+				local previous = action.fields[i]
+				syncField(action.element, previous, from[previous])
+			end
+			return false
+		end
+	end
+	history.refreshSelection(action.element)
+	return true
+end
+
+local function validProperty(field, value)
+	if not ElementEdit.isPropertyName(field) then return false end
+	if field == "position" then return ElementEdit.isVector(value) end
+	if field == "rotation" then return finite(value) or ElementEdit.isVector(value) end
+	if field == "id" then return type(value) == "string" end
+	return true
+end
+
+local function previousValue(element, field)
+	if field == "position" then return {edf.edfGetElementPosition(element)} end
+	if field == "rotation" then
+		local handle = edf.edfGetHandle(element) or element
+		local kind = getElementType(handle)
+		if kind == "object" or kind == "vehicle" then return {getElementRotation(handle, "ZYX")} end
+		return {edf.edfGetElementRotation(element)}
+	end
+	if field == "scale" then return edf.edfGetElementScale(element) end
+	if field == "alpha" then return edf.edfGetElementAlpha(element) end
+	if field == "interior" then return edf.edfGetElementInterior(element) end
+	if field == "dimension" then return getElementData(element, "me:dimension") or 0 end
+	if field == "parent" then return getElementData(element, "me:parent") or nil end
+	if field == "id" then return getElementID(element) end
+	local value = edf.edfGetElementProperty(element, field)
+	if type(value) == "table" and field:match("^color[1-4]$") and getElementType(element) == "vehicle" then
+		return string.format("#%02X%02X%02X", unpack(value))
+	end
+	return value
+end
+
+-- Live GUI previews supply the original values. A direct server edit can
+-- omit them and capture the current values before applying the patch.
+function ElementEdit.setProperties(player, element, values, previous)
+	if not ElementEdit.canEdit(player, "properties", element) then return false end
+	if type(values) ~= "table" or (previous ~= nil and type(previous) ~= "table") then return false end
+
+	local fields, before, after = {}, {}, {}
+	for field, value in pairs(values) do
+		if not validProperty(field, value) then return false end
+		local old
+		if previous then old = previous[field] else old = previousValue(element, field) end
+		if old ~= value then
+			table.insert(fields, field)
+			before[field], after[field] = old, value
+		end
+	end
+	for field, value in pairs(previous or {}) do
+		if not validProperty(field, value) then return false end
+		if values[field] == nil then
+			table.insert(fields, field)
+			before[field] = value
+		end
+	end
+	if #fields == 0 then return true end
+
+	local action = {
+		kind = "properties", element = element, apply = apply,
+		before = before, after = after, fields = fields,
+	}
+	if not apply(action, true) then return false end
+	history.record(action)
+	return true
+end

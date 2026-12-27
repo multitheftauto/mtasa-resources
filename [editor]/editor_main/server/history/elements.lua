@@ -58,9 +58,6 @@ function history.created(element, placing)
 end
 
 function history.delete(element)
-	if getElementParent(element) ~= EditorState.map.container or getElementDimension(element) ~= getWorkingDimension() then
-		return false
-	end
 	local action = { kind = "delete", element = element, apply = apply }
 	if not hide(action) then return false end
 	history.record(action)

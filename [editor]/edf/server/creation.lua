@@ -101,12 +101,12 @@ function edfCreateElement(elementType, creatorClient, fromResource, parametersTa
 	return theElement
 end
 
-function edfCloneElement(theElement, editorMode )
+function edfCloneElement(theElement, editorMode, definitionResource)
 	if not isElement(theElement) then
 		outputDebugString("edfCloneElement: Invalid element specified.",1)
 		return false
 	end
-	local creatorResource = edfGetCreatorResource(theElement)
+	local creatorResource = definitionResource or edfGetCreatorResource(theElement)
 	local creatorClient = edfGetCreatorClient(theElement)
 	local elementType = getElementType(theElement)
 

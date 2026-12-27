@@ -1,6 +1,6 @@
 local history = EditorState.history
 
-local function snapshot(element)
+function history.captureMovement(element)
 	local x, y, z = edf.edfGetElementPosition(element)
 	local rx, ry, rz = edf.edfGetElementRotation(element)
 	return {
@@ -11,7 +11,7 @@ local function snapshot(element)
 	}
 end
 
-local function restore(element, state)
+function history.restoreMovement(element, state)
 	if state.x and state.y and state.z then
 		if not edf.edfSetElementPosition(element, state.x, state.y, state.z) then return false end
 	end
@@ -28,8 +28,8 @@ end
 
 local function apply(action, forward)
 	local target = forward and action.after or action.before
-	if restore(action.element, target) then return true end
-	restore(action.element, forward and action.before or action.after)
+	if history.restoreMovement(action.element, target) then return true end
+	history.restoreMovement(action.element, forward and action.before or action.after)
 	return false
 end
 
@@ -39,13 +39,13 @@ local function moved(before, after)
 		or before.scale ~= after.scale or before.size ~= after.size or before.target ~= after.target
 end
 
-function history.beginMovement(element)
-	history.selected[element] = snapshot(element)
+function history.beginMovement(element, before)
+	history.selected[element] = before or history.captureMovement(element)
 end
 
 -- Property edits have their own history entry even when applied during selection.
 function history.refreshSelection(element)
-	if history.selected[element] then history.selected[element] = snapshot(element) end
+	if history.selected[element] then history.selected[element] = history.captureMovement(element) end
 end
 
 function history.finishMovement(element, player)
@@ -53,10 +53,10 @@ function history.finishMovement(element, player)
 	local placing = history.justCreated[element]
 	history.selected[element], history.justCreated[element] = nil, nil
 	if not before then return end
-	local after = snapshot(element)
+	local after = history.captureMovement(element)
 	if not moved(before, after) then return end
-	if not history.allowed(player, "move", element) then
-		restore(element, before)
+	if not ElementEdit.allowed(player, "move", element) then
+		history.restoreMovement(element, before)
 	elseif not placing then
 		history.record({ kind = "move", element = element, before = before, after = after, apply = apply })
 	end

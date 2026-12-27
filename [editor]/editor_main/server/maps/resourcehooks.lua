@@ -204,7 +204,7 @@ function flattenTree ( baseElement, newParent, newEditorParent, resourceTable )
 			assignID(editorElement)
 			setElementParent(editorElement, newParent)
 			recursiveDimensionSet(editorElement, getWorkingDimension())
-			makeElementStatic(editorElement)
+			ElementEdit.makeStatic(editorElement)
 
 			setElementData(editorElement, "me:dimension", elementDimension)
 

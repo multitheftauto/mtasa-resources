@@ -1,4 +1,5 @@
 function import ( resource, cmd, resourceString )
+	local player = isElement(resource) and getElementType(resource) == "player" and resource or nil
 	if type(resource) == "string" then
 		resource = getResourceFromName(resource)
 	end
@@ -25,10 +26,12 @@ function import ( resource, cmd, resourceString )
 		return false
 	end
 
+	if not ElementEdit.canEdit(player, "create") then return false end
+
 	for creatorResource, dataTable in pairs(EditorState.definitions.loaded) do
 		for elementType in pairs(dataTable.elements) do
 			for i,element in ipairs(getElementsByType(elementType,rootElement)) do
-				triggerEvent( "doCloneElement", element, false, creatorResource)
+				ElementEdit.importElement(player, element, creatorResource)
 			end
 		end
 	end

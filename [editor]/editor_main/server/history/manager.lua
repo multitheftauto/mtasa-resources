@@ -29,21 +29,6 @@ function history.record(action)
 	table.insert(undoStack, action)
 end
 
-local permissions = {
-	create = { "createElement" },
-	delete = { "deleteElement", "deleteOtherElement" },
-	move = { "moveElement", "moveOtherElement" },
-	properties = { "editElementProperties", "editOtherElementProperties" },
-}
-
-function history.allowed(player, kind, element)
-	if not player then return true end
-	local rules = permissions[kind]
-	return isPlayerAllowedToDoEditorAction(player, rules[1])
-		and (not rules[2] or player == edf.edfGetCreatorClient(element)
-			or isPlayerAllowedToDoEditorAction(player, rules[2]))
-end
-
 local function replay(player, from, to, forward)
 	if replaying or isEditorOpeningResource() or isEditorSaving() or EditorState.map.testPhase then
 		return false
@@ -59,7 +44,7 @@ local function replay(player, from, to, forward)
 		if kind == "create" then kind = "delete"
 		elseif kind == "delete" then kind = "create" end
 	end
-	if not history.allowed(player, kind, action.element) then
+	if not ElementEdit.allowed(player, kind, action.element) then
 		editor_gui.outputMessage("You don't have permission to perform this edit.", player, 255, 0, 0)
 		return false
 	end

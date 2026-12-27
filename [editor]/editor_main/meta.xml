@@ -50,10 +50,14 @@
 	<script src="client/camera.lua" type="client" />
 	<script src="client/main.lua" type="client" />
 	<script src="client/editorelements.lua" type="client" />
-	<script src="server/createdestroy.lua" type="server" />
+
+	<!-- Server element editing API and client event adapters -->
+	<script src="server/elements/api.lua" type="server" />
+	<script src="server/elements/creation.lua" type="server" />
+	<script src="server/elements/changes.lua" type="server" />
+	<script src="server/elements/events.lua" type="server" />
 	<script src="server/import.lua" type="server" />
-	<script src="server/synchronization.lua" type="server" />
-	<script src="server/locking.lua" type="server" />
+
 	<script src="server/maps/settings.lua" type="server" />
 	<script src="server/definitionssync.lua" type="server" />
 
