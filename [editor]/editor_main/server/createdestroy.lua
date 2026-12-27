@@ -18,11 +18,10 @@ function setupNewElement(element, creatorResource, creatorClient, attachLater,sh
 	setElementDimension ( element, getWorkingDimension() )
 	makeElementStatic( element )
 	assignID ( element )
-	triggerEvent ( "onElementCreate_undoredo", element )
+	EditorState.history.created(element, attachLater and creatorClient ~= nil)
 	if attachLater and creatorClient then
 		setTimer(triggerClientEvent, WAIT_LOAD_INTERVAL, 1, creatorClient, "doSelectElement", element, selectionSubmode, shortcut )
 	end
-	EditorState.history.justCreated[element] = true --mark it so undoredo ignores first placement
 
 	triggerEvent("onElementCreate", element)
 	triggerClientEvent(root, "onClientElementCreate", element)
@@ -94,16 +93,12 @@ addEventHandler ( "doDestroyElement", root,
 
 		local locked = getLockedElement(client)
 		if forced or locked == source then
-			outputConsole ( "Deleted '"..getElementType(source).."'." )
-
-			if locked then
-				setLockedElement(client, nil)
+			if locked == source then setLockedElement(client, nil) end
+			if EditorState.history.delete(source) then
+				outputConsole("Deleted '" .. getElementType(source) .. "'.")
+			elseif client then
+				editor_gui.outputMessage("Unable to delete this element.", client, 255, 0, 0)
 			end
-
-			triggerEvent("onElementDestroy", source)
-			triggerClientEvent(root, "onClientElementDestroyed", source)
-
-			triggerEvent ( "onElementDestroy_undoredo", source )
 		end
 	end
 )

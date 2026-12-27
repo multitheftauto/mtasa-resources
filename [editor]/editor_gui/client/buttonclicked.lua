@@ -96,12 +96,12 @@ end
 
 function topMenuClicked.undo ()
 	if ( editor_main.getSelectedElement() ) then playEditorSound(32) return end
-	triggerServerEvent ( "callServerside", localPlayer, "editor_main", "undo" )
+	triggerServerEvent ( "doUndo", localPlayer )
 end
 
 function topMenuClicked.redo ()
 	if ( editor_main.getSelectedElement() ) then playEditorSound(32) return end
-	triggerServerEvent ( "callServerside", localPlayer, "editor_main", "redo" )
+	triggerServerEvent ( "doRedo", localPlayer )
 end
 
 

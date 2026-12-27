@@ -59,7 +59,6 @@ local function finishOpen(job)
 	for _, object in ipairs(getElementsByType("object")) do
 		setElementCollisionsEnabled(object, true)
 	end
-	resetEditorHistory()
 	mapState.lastTestGamemodeName = nil
 	triggerEvent("onMapOpened", mapState.container, job.resource)
 	if job.onStart then MapIO.onDumpLoaded() end
@@ -115,6 +114,7 @@ function openResource(resourceName, onStart)
 		player = client or source, onStart = onStart, started = getTickCount(),
 	}
 	opening = true
+	resetEditorHistory()
 	for _, child in ipairs(getElementChildren(mapState.container)) do
 		destroyElement(child)
 	end

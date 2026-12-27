@@ -93,9 +93,9 @@
 
 
 	<!-- Undo/redo -->
-	<script src="server/undoredo_action.lua" type="server" />
-	<script src="server/undoredo_main.lua" type="server" />
-	<script src="server/undoredo_move.lua" type="server" />
+	<script src="server/history/manager.lua" type="server" />
+	<script src="server/history/elements.lua" type="server" />
+	<script src="server/history/movement.lua" type="server" />
 
 	<!-- World object remover -->
 	<script src="server/removeWorldObject.lua" type="server" />

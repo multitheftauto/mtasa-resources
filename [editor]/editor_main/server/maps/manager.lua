@@ -61,6 +61,7 @@ addEventHandler("newResource", root,
 				mapState.name = MapIO.dumpResource
 			end
 		end
+		resetEditorHistory()
 		for index, child in ipairs(getElementChildren(mapState.container)) do
 			destroyElement(child)
 		end
@@ -70,8 +71,6 @@ addEventHandler("newResource", root,
 		triggerEvent("onNewMap", resourceRoot)
 		dumpSave()
 		editor_gui.outputMessage(stripHexCode(getPlayerName(client)).." started a new map.", root, 255, 0, 0)
-
-		resetEditorHistory()
 
 		mapState.lastTestGamemodeName = nil
 	end

@@ -19,11 +19,6 @@ addEvent ( "syncProperties", true )
 -- undo/redo requests
 addEvent ( "doUndo", true )
 addEvent ( "doRedo", true )
--- undo/redo events
-addEvent "onElementCreate_undoredo"
-addEvent "onElementMove_undoredo"
-addEvent "onElementDestroy_undoredo"
-addEvent "onElementPropertiesChange_undoredo"
 -- map settings sync
 addEvent ( "doSaveMapSettings", true )
 -- client-start events

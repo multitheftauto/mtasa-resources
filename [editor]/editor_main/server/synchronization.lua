@@ -2,7 +2,7 @@ local definitionState = EditorState.definitions
 
 local function syncElementPosition(element, value)
 	local x, y, z = unpack(value)
-	edf.edfSetElementPosition(element, x, y, z)
+	return edf.edfSetElementPosition(element, x, y, z)
 end
 
 local function syncElementRotation(element, value)
@@ -12,27 +12,27 @@ local function syncElementRotation(element, value)
 	else --XYZ rotation
 		rx, ry, rz = unpack(value)
 	end
-	edf.edfSetElementRotation(element, rx, ry, rz, "ZYX")
+	return edf.edfSetElementRotation(element, rx, ry, rz, "ZYX")
 end
 
 local function syncElementScale(element, scale)
-	edf.edfSetElementScale(element, scale)
+	return edf.edfSetElementScale(element, scale)
 end
 
 local function syncElementDimension(element, dim)
-	setElementData(element, "me:dimension", dim)
+	return setElementData(element, "me:dimension", dim)
 end
 
 local function syncElementInterior(element, int)
-	edf.edfSetElementInterior(element, int)
+	return edf.edfSetElementInterior(element, int)
 end
 
 local function syncElementAlpha(element, alpha)
-	edf.edfSetElementAlpha(element, alpha)
+	return edf.edfSetElementAlpha(element, alpha)
 end
 
 local function syncParent(element, parent)
-	setElementData(element, "me:parent", parent)
+	return setElementData(element, "me:parent", parent)
 end
 
 local function syncID(element, id)
@@ -59,79 +59,89 @@ local specialSyncers = {
 	id = syncID,
 }
 
-local function commonSyncer(element, property, value)
-	if definitionState.loaded[edf.edfGetCreatorResource(element)] then
-		local datatype = definitionState.loaded[edf.edfGetCreatorResource(element)].elements[getElementType(element)].data[property].datatype
-		if datatype == "element" then
-			local references = getElementData ( value, "me:references" ) or {}
-			references[element] = property
-			setElementData ( value, "me:references", references )
+local history = EditorState.history
+
+local function syncField(element, property, value)
+	if specialSyncers[property] then
+		return specialSyncers[property](element, value) ~= false
+	end
+
+	local definition = definitionState.loaded[edf.edfGetCreatorResource(element)]
+	local elementType = definition and definition.elements[getElementType(element)]
+	local field = elementType and elementType.data[property]
+	local reference = field and field.datatype == "element"
+	local previous = reference and edf.edfGetElementProperty(element, property)
+	if not edf.edfSetElementProperty(element, property, value) then return false end
+	if reference then
+		if isElement(previous) then
+			local refs = getElementData(previous, "me:references") or {}
+			if refs[element] == property then
+				refs[element] = nil
+				setElementData(previous, "me:references", refs)
+			end
+		end
+		if isElement(value) then
+			local refs = getElementData(value, "me:references") or {}
+			refs[element] = property
+			setElementData(value, "me:references", refs)
 		end
 	end
-	edf.edfSetElementProperty(element, property, value)
 
 	if getElementData(element, "me:autoID") then
-		--force a reassign. blank the ID first to avoid ID number changing
 		setElementID(element, "")
 		assignID(element)
 	end
+	return true
 end
 
-function syncProperty(property, value, element)
-	local locked = element or getLockedElement(client)
-	if element or (locked and (source == locked or edf.edfGetParent(source) == locked)) then
-		if specialSyncers[property] then
-			specialSyncers[property](locked, value)
-		else
-			commonSyncer(locked, property, value)
+local function getSyncElement(element)
+	if element then return element end
+	local locked = getLockedElement(client)
+	if locked and (source == locked or edf.edfGetParent(source) == locked) then return locked end
+end
+
+-- Movement sends individual fields. The drop event commits the whole gesture.
+addEventHandler("syncProperty", root, function(property, value, element)
+	local target = getSyncElement(element)
+	if isElement(target) then syncField(target, property, value) end
+end)
+
+-- Keep the field list separately because nil means a property was removed.
+local function apply(action, forward)
+	local from = forward and action.before or action.after
+	local to = forward and action.after or action.before
+	for index, field in ipairs(action.fields) do
+		if not syncField(action.element, field, to[field]) then
+			for i = index - 1, 1, -1 do
+				local previous = action.fields[i]
+				syncField(action.element, previous, from[previous])
+			end
+			return false
 		end
 	end
+	history.refreshSelection(action.element)
+	return true
 end
-addEventHandler("syncProperty", root, syncProperty)
 
-function syncProperties(oldProperties, newProperties, element, undoredo)
-	local locked = element or getLockedElement(client)
-
-	if (client and not isPlayerAllowedToDoEditorAction(client,"editElementProperties")) or (client and client ~= edf.edfGetCreatorClient(element) and not isPlayerAllowedToDoEditorAction(client,"editOtherElementProperties")) then
-		editor_gui.outputMessage ("You don't have permissions to edit element properties!", client,255,0,0)
-
-		for dataField, value in pairs(oldProperties) do
-			if newProperties[dataField] ~= value then
-				if specialSyncers[dataField] then
-					specialSyncers[dataField](locked, value)
-				else
-					commonSyncer(locked, dataField, value)
-				end
-			end
-		end
-
+addEventHandler("syncProperties", root, function(before, after, element)
+	local target = getSyncElement(element)
+	if not isElement(target) or type(before) ~= "table" or type(after) ~= "table" then return end
+	if not history.allowed(client, "properties", target) then
+		editor_gui.outputMessage("You don't have permissions to edit element properties!", client, 255, 0, 0)
 		return
 	end
 
-	if element or (locked and (source == locked or edf.edfGetParent(source) == locked)) then
-		for dataField, value in pairs(newProperties) do
-			if specialSyncers[dataField] then
-				specialSyncers[dataField](locked, value)
-			else
-				commonSyncer(locked, dataField, value)
-			end
-		end
-
-		for dataField, value in pairs(oldProperties) do
-			if ( not newProperties[dataField] ) then
-				if specialSyncers[dataField] then
-					specialSyncers[dataField](locked, nil)
-				else
-					local datatype = definitionState.loaded[edf.edfGetCreatorResource(locked)].elements[getElementType(locked)].data[dataField].datatype
-					if ( datatype ~= "boolean" ) then
-						commonSyncer(locked, dataField, nil)
-					end
-				end
-			end
-		end
-		if not undoredo then
-			triggerEvent("onElementPropertiesChange_undoredo", locked, oldProperties, newProperties)
-		end
+	local fields = {}
+	for field, value in pairs(after) do
+		if before[field] ~= value then table.insert(fields, field) end
 	end
-end
-addEventHandler("syncProperties", root, syncProperties)
+	for field in pairs(before) do
+		if after[field] == nil then table.insert(fields, field) end
+	end
+	if #fields == 0 then return end
+	local action = {
+		kind = "properties", element = target, apply = apply,
+		before = before, after = after, fields = fields,
+	}
+	if apply(action, true) then history.record(action) end
+end)

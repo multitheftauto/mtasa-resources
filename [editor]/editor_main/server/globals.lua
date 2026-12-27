@@ -11,6 +11,7 @@ EditorState = {
 	},
 	history = {
 		justCreated = {},
+		selected = {},
 	},
 	debugLoadSave = false,
 }
