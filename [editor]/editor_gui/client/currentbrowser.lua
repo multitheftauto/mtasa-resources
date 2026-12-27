@@ -463,8 +463,7 @@ function closeCurrentBrowser()
         dimensionElement = false
     end
     guiSetVisible(currentBrowserGUI.browser, false)
-    dumpSettings()
-    xmlSaveFile(settingsXML)
+    Options.saveControl("autosnap")
     removeEventHandler("onClientGUIWorldClick", root, currentBrowser.searchClick)
     removeEventHandler("onClientElementCreate", root, currentBrowser.prepareSearch)
     removeEventHandler("onClientElementDestroyed", root, currentBrowser.prepareSearch)

@@ -172,24 +172,15 @@ function testHideDialog()
 	setTestControl(quickTest)
 end
 
+-- Testing temporarily changes the active patch, never the saved preference.
 function disableColPatchInTesting()
-	-- Store the current setting
 	g_colPatchSetting = sx_getOptionData("enableColPatch")
-	-- Already disabled?
-	if not g_colPatchSetting then return end
-
-	-- Disable
-	guiCheckBoxSetSelected(dialog.enableColPatch.GUI.checkbox, false)
-	doActions()
+	if g_colPatchSetting then editor_main.toggleColPatch(false) end
 end
 
 function enableColPatchAfterTesting()
-	-- Wasn't enabled?
-	if not g_colPatchSetting then return end
-
-	-- Enable
-	guiCheckBoxSetSelected(dialog.enableColPatch.GUI.checkbox, true)
-	confirmSettings()
+	if g_colPatchSetting then editor_main.toggleColPatch(true) end
+	g_colPatchSetting = nil
 end
 
 function testStart()

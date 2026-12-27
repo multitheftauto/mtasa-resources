@@ -55,8 +55,7 @@ end
 
 function skipTutorial()
 	dialog.tutorialOnStart:setValue(false)
-	dumpSettings()
-	xmlSaveFile ( settingsXML )
+	Options.saveControl("tutorialOnStart")
 	editor_main.setMode (1)
 	tutorialBlock = nil
 	destroyElement ( welcomeWindow )

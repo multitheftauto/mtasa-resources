@@ -358,8 +358,7 @@ tutorial = {
 	initiate = function()
 		guiSetEnabled(properties_btnPullout,true)
 		dialog.tutorialOnStart:setValue(false)
-		dumpSettings()
-		xmlSaveFile ( settingsXML )
+		Options.saveControl("tutorialOnStart")
 		tutorialVars = {}
 		tutorialBlock = nil
 		tutorialID = nil

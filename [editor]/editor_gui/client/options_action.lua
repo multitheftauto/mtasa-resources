@@ -1,130 +1,28 @@
-optionsActions = {}
-optionsData = {}
-function sx_getOptionData(var)
-	return (optionsData[var] or false)
-end
-function optionsActions.enableSounds (value)
-	enableSound = value
-end
+local iconSizes = {small = 32, medium = 48, large = 64}
 
-function optionsActions.enableBox(value)
-	optionsData.enableBox = value
-end
-
-function optionsActions.enableHoverBoundingBox(value)
-	optionsData.enableHoverBoundingBox = value
-end
-
-function optionsActions.enableXYZlines(value)
-	optionsData.enableXYZlines = value
-end
-
-function optionsActions.enablePrecisionRotation(value)
-	optionsData.enablePrecisionRotation = value
-end
-
-function optionsActions.enablePrecisionSnap(value)
-	optionsData.enablePrecisionSnap = value
-end
-
-function optionsActions.precisionLevel(value)
-	optionsData.precisionLevel = tonumber(value)
-end
-
-function optionsActions.precisionRotLevel(value)
-	optionsData.precisionRotLevel = tonumber(value)
-end
-
-function optionsActions.elemScalingSnap(value)
-	optionsData.elemScalingSnap = tonumber(value)
-end
-
-function optionsActions.randomizeRotation(value)
-	optionsData.randomizeRotation = value
-end
-
-function optionsActions.randomizeRotationAxis(value)
-	optionsData.randomizeRotationAxis = value
-end
-
-function optionsActions.enableColPatch(value)
-	local success, isLoaded = editor_main.toggleColPatch(value)
-	if success then
-		optionsData.enableColPatch = value
-	else
-		-- Set checkbox state to loaded state
-		optionsData.enableColPatch = isLoaded
-		guiCheckBoxSetSelected(dialog.enableColPatch.GUI.checkbox, isLoaded)
-		-- Save settings again
-		dumpSettings()
+local function applyCamera()
+	for name, option in pairs(Options.definitions) do
+		if option.freecam then
+			freecam.setFreecamOption(option.freecam, sx_getOptionData(name))
+		end
 	end
 end
 
-function optionsActions.enableRotPatch(value)
-	optionsData.enableRotPatch = value
-end
-
-function optionsActions.smoothCamMove (value)
-	local loaded = 	freecam.setFreecamOption ( "smoothMovement", value )
-	if ( loaded ) then
-		setFreecamSpeeds()
-	else
-		addEventHandler ( "onClientResourceStart", root, waitForFreecam )
+addEventHandler("onClientResourceStart", root, function(resource)
+	if resource == getResourceFromName("freecam") and dialog.window then
+		applyCamera()
 	end
-end
+end)
 
-function waitForFreecam(resource)
-	if resource ~= getResourceFromName("freecam") then return end
-	freecam.setFreecamOption ( "smoothMovement", dialog.smoothCamMove:getValue() )
-	setFreecamSpeeds()
-	removeEventHandler ( "onClientResourceStart", root, waitForFreecam )
-end
+local function applyLayout(values, refresh)
+	local size = iconSizes[values.iconSize]
+	local changed = size ~= guiConfig.iconSize or values.topAlign ~= guiConfig.topMenuAlign
+		or values.bottomAlign ~= guiConfig.elementIconsAlign
+	guiConfig.iconSize = size
+	guiConfig.topMenuAlign = values.topAlign
+	guiConfig.elementIconsAlign = values.bottomAlign
 
-function setFreecamSpeeds()
-	local freecamRes = getResourceFromName("freecam")
-
-	freecam.setFreecamOption ( "invertMouseLook", dialog.invertMouseLook:getValue() )
-	freecam.setFreecamOption ( "normalMaxSpeed", dialog.normalMove:getValue() )
-	freecam.setFreecamOption ( "fastMaxSpeed", dialog.fastMove:getValue() )
-	freecam.setFreecamOption ( "slowMaxSpeed", dialog.slowMove:getValue() )
-	freecam.setFreecamOption ( "mouseSensitivity", dialog.mouseSensitivity:getValue() )
-	freecam.setFreecamOption ( "fov", dialog.fov:getValue() )
-end
-
----This part decides whether gui should be refreshed or not
-local iconSize,topmenuAlign,bottommenuAlign
-local doesGUINeedRefreshing = false
-function dumpGUISettings()
-	doesGUINeedRefreshing = false
-	iconSize = dialog.iconSize:getRow()
-	topmenuAlign = dialog.topAlign:getRow()
-	bottommenuAlign = dialog.bottomAlign:getRow()
-end
-
-local iconSizes = { small = 32, medium = 48, large = 64 }
-function optionsActions.iconSize (value)
-	guiConfig.iconSize = iconSizes[value]
-	if value ~= iconSize then
-		doesGUINeedRefreshing = true
-	end
-end
-
-function optionsActions.topAlign (value)
-	guiConfig.topMenuAlign = value
-	if value ~= topmenuAlign then
-		doesGUINeedRefreshing = true
-	end
-end
-
-function optionsActions.bottomAlign (value)
-	guiConfig.elementIconsAlign = value
-	if value ~= bottommenuAlign then
-		doesGUINeedRefreshing = true
-	end
-end
-
-function updateGUI()
-	if doesGUINeedRefreshing then
+	if refresh and changed then
 		destroyAllIconGUI()
 		createGUILayout()
 		refreshElementIcons()
@@ -132,15 +30,21 @@ function updateGUI()
 	end
 end
 
-function optionsActions.normalElemMove()
-	editor_main.setMovementOptions(
-		{dialog.slowElemMove:getValue(), dialog.normalElemMove:getValue(), dialog.fastElemMove:getValue()},
-		{dialog.slowElemRotate:getValue(), dialog.normalElemRotate:getValue(), dialog.fastElemRotate:getValue()},
-		{dialog.slowElemScale:getValue(), dialog.normalElemScale:getValue(), dialog.fastElemScale:getValue()},
-		dialog.lockToAxes:getValue()
-	)
-end
+function Options.apply(values, refresh)
+	enableSound = values.enableSounds
+	applyLayout(values, refresh)
+	if freecam then applyCamera() end
 
-function optionsActions.enableDumpSave(value)
-	triggerServerEvent("dumpSaveSettings", root, value, dialog.dumpSaveInterval:getValue())
+	editor_main.setMovementOptions(
+		{values.slowElemMove, values.normalElemMove, values.fastElemMove},
+		{values.slowElemRotate, values.normalElemRotate, values.fastElemRotate},
+		{values.slowElemScale, values.normalElemScale, values.fastElemScale},
+		values.lockToAxes
+	)
+
+	local success, loaded = editor_main.toggleColPatch(values.enableColPatch)
+	if not success and loaded ~= nil then
+		values.enableColPatch = loaded
+		dialog.enableColPatch:setValue(loaded)
+	end
 end

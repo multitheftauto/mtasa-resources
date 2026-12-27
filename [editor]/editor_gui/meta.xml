@@ -18,6 +18,7 @@
 	<script src="client/highlighting.lua" type="client" />
 	<script src="client/guiGetMouseOverElement.lua" type="client" />
 	<script src="client/elementproperties.lua" type="client" />
+	<script src="client/options_definitions.lua" type="client" />
 	<script src="client/options_gui.lua" type="client" />
 	<script src="client/options_backend.lua" type="client" />
 	<script src="client/options_action.lua" type="client" />

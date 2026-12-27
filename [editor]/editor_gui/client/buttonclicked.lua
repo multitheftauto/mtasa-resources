@@ -80,12 +80,7 @@ function topMenuClicked.save ()
 end
 
 function topMenuClicked.options ()
-	dumpGUISettings()
-	guiSetVisible(dialog.window, true )
-	setGUIShowing(false)
-	guiSetInputEnabled ( true )
-	setWorldClickEnabled ( false )
-	inputSettings ( optionsSettings )
+	Options.open()
 end
 
 function topMenuClicked.locations()
