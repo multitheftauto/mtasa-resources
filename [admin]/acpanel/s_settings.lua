@@ -20,7 +20,11 @@ function sendAllSettingsToClient()
 			admins[#admins + 1] = playerElement
 		end
 	end
-	triggerClientEvent(admins, "onAcpClientSettingsChanged", resourceRoot, aSettings.Cache)
+	sendPanelSettings(admins)
+end
+
+function sendPanelSettings(recipients)
+	triggerClientEvent(recipients, "onAcpClientSettingsChanged", resourceRoot, aSettings.Cache)
 end
 
 

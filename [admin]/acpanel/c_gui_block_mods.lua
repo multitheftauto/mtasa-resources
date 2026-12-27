@@ -87,7 +87,7 @@ function aBlockModsTab.onClientGUIClick()
 
 	local typeNew = aBlockModsTab.getTypeFromGui()
 	local typeCurrent = getPanelSetting( "blockmods.type" )
-	if typeNew ~= typeCurrent then
+	if typeNew and typeNew ~= typeCurrent then
 		setPanelSetting( "blockmods.type", typeNew )
 		aBlockModsTab.Refresh()
 	end
@@ -117,9 +117,10 @@ function aBlockModsTab.Refresh()
 	end
 
 	local info = aBlockModsTab.getInfoForType(type)
+	if not info then return end
 	guiRadioButtonSetSelected( info.button, true )
 	if info.custom then
-		local customText = getPanelSetting( "blockmods.customText" )
+		local customText = getPanelSetting( "blockmods.customText" ) or ""
 		guiSetText( aBlockModsTab.memoDefinition, customText )
 		guiMemoSetReadOnly( aBlockModsTab.memoDefinition, false )
 		guiSetAlpha ( aBlockModsTab.memoDefinition, 1 )

@@ -48,9 +48,6 @@ function updatePlayer(player)
 	if newAllowed and not oldAllowed then
 		bindKey( player, "o", "down", "Show_AC_Panel" )
 		outputChatBox ( "Press 'o' to open AC panel", player )
-		if not bAllowGui then return end
-		sendAllSettingsToClient()
-		triggerClientEvent(player, 'onAcpClientInitialSettings', resourceRoot, getServerConfigSettingsToTransfer() )
 	elseif not newAllowed and oldAllowed then
 		triggerClientEvent(player, 'aClientAcMenu', resourceRoot, "close" )
 		unbindKey( player, "o", "down", "Show_AC_Panel" )
@@ -60,6 +57,8 @@ end
 function showACPanel(player)
 	if not isPlayerAllowedHere(player) then return false end
 	if not doesResourceHasPermissions() then return end
+	sendPanelSettings(player)
+	triggerClientEvent(player, 'onAcpClientInitialSettings', resourceRoot, getServerConfigSettingsToTransfer() )
 	triggerClientEvent(player, 'aClientAcMenu', resourceRoot, "toggle" )
 end
 addCommandHandler('acp',showACPanel)

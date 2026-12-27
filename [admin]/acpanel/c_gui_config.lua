@@ -76,7 +76,7 @@ function aServerConfigTab.onClientGUIClick()
 
 	local typeNew = aServerConfigTab.getTypeFromGui()
 	local typeCurrent = getPanelSetting( "minclientconfig.type" )
-	if typeNew ~= typeCurrent then
+	if typeNew and typeNew ~= typeCurrent then
 		setPanelSetting( "minclientconfig.type", typeNew )
 		aServerConfigTab.Refresh()
 	end
@@ -101,14 +101,15 @@ function aServerConfigTab.Refresh()
 
 
 	local info = aServerConfigTab.getInfoForType("release")
-	info.text = getPanelSetting( "lastFetchedReleaseVersion" )
+	info.text = getPanelSetting( "lastFetchedReleaseVersion" ) or ""
 	local info2 = aServerConfigTab.getInfoForType("latest")
-	info2.text = getPanelSetting( "lastFetchedLatestVersion" )
+	info2.text = getPanelSetting( "lastFetchedLatestVersion" ) or ""
 
 	local info3 = aServerConfigTab.getInfoForType(type)
+	if not info3 then return end
 	guiRadioButtonSetSelected( info3.button, true )
 	if info3.custom then
-		local customText = getPanelSetting( "minclientconfig.customText" )
+		local customText = getPanelSetting( "minclientconfig.customText" ) or ""
 		guiSetText( aServerConfigTab.memoDefinition, customText )
 		guiEditSetReadOnly( aServerConfigTab.memoDefinition, false )
 		guiSetAlpha ( aServerConfigTab.memoDefinition, 1 )
