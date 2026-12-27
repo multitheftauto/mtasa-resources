@@ -2167,7 +2167,6 @@ function onExitVehicle(vehicle,seat)
 		setControlText(wndMain, 'curvehicle', 'On foot')
 		hideControls(wndMain, 'repair', 'flip', 'upgrades', 'color', 'paintjob', 'lightson', 'lightsoff')
 		closeWindow(wndUpgrades)
-		closeWindow(wndColor)
 	end
 
 	if vehicle and seat == 0 then
