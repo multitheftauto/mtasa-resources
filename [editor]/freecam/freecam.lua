@@ -53,8 +53,7 @@ local function getFrameFactor()
     return math.min(frameFactor, maxFrameFactor)
 end
 
-local mta_getKeyState = getKeyState
-function getKeyState(key)
+local function isFreecamInputActive(key)
 	if isMTAWindowActive() then
 		return false
 	end
@@ -62,11 +61,11 @@ function getKeyState(key)
 		return false
 	end
 	if key == "lshift" or key == "lalt" or key == "arrow_u" or key == "arrow_d" or key == "arrow_l" or key == "arrow_r" then
-		return mta_getKeyState(key)
+		return getKeyState(key)
 	end
 	if isPedDead(localPlayer) then
 		-- We must use getKeyState when dead we also have to hope they're using WASD
-		return mta_getKeyState(controlToKey[key])
+		return getKeyState(controlToKey[key])
 	else
 		-- We can use getControlState
 		return getPedControlState(key)
@@ -76,10 +75,10 @@ end
 -- PRIVATE
 
 local function getMoveInput(key, vehicleKey, arrow)
-	if options.smoothMovement and getKeyState(arrow) then
+	if options.smoothMovement and isFreecamInputActive(arrow) then
 		return 0
 	end
-	return (getKeyState(key) or getKeyState(vehicleKey)) and 1 or 0
+	return (isFreecamInputActive(key) or isFreecamInputActive(vehicleKey)) and 1 or 0
 end
 
 -- Speeds are in units per 60 Hz frame. Integrate the easing curve over the
@@ -105,9 +104,9 @@ end
 local function freecamFrame()
 	local frameFactor = getFrameFactor()
 	local maxSpeed = options.normalMaxSpeed
-	if getKeyState(options.key_fastMove) then
+	if isFreecamInputActive(options.key_fastMove) then
 		maxSpeed = options.fastMaxSpeed
-	elseif getKeyState(options.key_slowMove) then
+	elseif isFreecamInputActive(options.key_slowMove) then
 		maxSpeed = options.slowMaxSpeed
 	end
 

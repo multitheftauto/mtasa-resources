@@ -1,4 +1,4 @@
-function addResourceMap ( resource, filename, dimension )
+function createEditorMapFile(resource, filename)
 	if not resource then return false end
 	local currentFiles = getResourceFiles ( resource, "map" )
 	for k,path in ipairs(currentFiles) do
@@ -29,7 +29,7 @@ function insertResourceFile ( resource, path, filetype )
 	return success
 end
 
-function removeResourceFile ( resource, path, filetype )
+function removeEditorResourceFile ( resource, path, filetype )
 	local metaNode = xmlLoadFile ( ':' .. getResourceName(resource) .. '/' .. "meta.xml" )
 	local i = 0
 	while xmlFindChild ( metaNode, filetype, i ) ~= false do

@@ -1,12 +1,11 @@
-local getVehicleNameFromModelMTA = getVehicleNameFromModel
 local trailers = {
 	[606]="Baggage Trailer (Covered)", [607]="Baggage Trailer (Uncovered)", [610]="Farm Trailer", [611]="Street Clean - Trailer",
 	[584]="Petrol Trailer", [608]="Stairs", [435]="Cargo Trailer 1", [450]="Cargo Trailer 2", [591]="Cargo Trailer 3"
 }
 
-function getVehicleNameFromModel(ID)
+local function getEditorVehicleName(ID)
 	if not ID then return "" end
-	local name = getVehicleNameFromModelMTA(ID) or ""
+	local name = getVehicleNameFromModel(ID) or ""
 	if #name > 0 then return name end
 	return trailers[ID] or ""
 end
@@ -17,7 +16,7 @@ local nameFromCategoryID = {
 		return getObjectNameFromModel ( tonumber(ID) )
 	end,
 	vehicleID = function(ID)
-		return getVehicleNameFromModel ( tonumber(ID) )
+		return getEditorVehicleName(tonumber(ID))
 	end,
 	weaponID = function(ID)
 		return getWeaponNameFromID ( tonumber(ID) )

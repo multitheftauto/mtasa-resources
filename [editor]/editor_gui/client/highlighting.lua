@@ -8,7 +8,7 @@ iconMouseOver = {}
 function showHighlighter( source )
 	if source == currentButton then return end
 	if iconData[source] == nil then return end
-	if currentButton ~= source then playSoundFrontEnd ( 42 ) currentButton = source end
+	if currentButton ~= source then playEditorSound ( 42 ) currentButton = source end
 	iconData[source]["mouseOver"]( source )
 end
 

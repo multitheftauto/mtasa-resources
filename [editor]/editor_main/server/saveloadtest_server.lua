@@ -409,7 +409,7 @@ function saveResourceCoroutineFunction ( resourceName, test, theSaver, client, g
 				return false
 			end
 			for j,filePath in ipairs(files) do
-				if not removeResourceFile ( resource, filePath, fileType ) then
+				if not removeEditorResourceFile ( resource, filePath, fileType ) then
 					triggerClientEvent ( client, "saveloadtest_return", client, "save", false, resourceName,
 					"Could not overwrite resource.  The map resource may be in .zip format." )
 					saveResourceCoroutine = nil
@@ -439,7 +439,7 @@ function saveResourceCoroutineFunction ( resourceName, test, theSaver, client, g
 	if ( loadedMap ) and ( loadedMap ~= resourceName ) then
 		metaNodes = copyResourceFiles ( getResourceFromName(loadedMap), resource )
 	end
-	local xmlNode = addResourceMap ( resource, resourceName..".map" )
+	local xmlNode = createEditorMapFile ( resource, resourceName..".map" )
 	baseElement = mapContainer
 	local elementChildren = {}
 	local rootElements = {}
@@ -589,7 +589,7 @@ function doQuickSaveCoroutineFunction(saveAs, dump, client)
 			return false
 		end
 		for key, mapPath in ipairs(mapTable) do
-			if ( not removeResourceFile ( resource, mapPath, "map" ) ) then
+			if ( not removeEditorResourceFile ( resource, mapPath, "map" ) ) then
 				triggerClientEvent ( client, "saveloadtest_return", client, "save", false, loadedMap,
 				"Could not overwrite resource. The "..resourceName.." may be in .zip format." )
 				quickSaveCoroutine = nil
@@ -597,7 +597,7 @@ function doQuickSaveCoroutineFunction(saveAs, dump, client)
 			end
 		end
 		clearResourceMeta ( resource, true )
-		local xmlNode = addResourceMap ( resource, loadedMap..".map" )
+		local xmlNode = createEditorMapFile ( resource, loadedMap..".map" )
 		if ( not xmlNode ) then
 			triggerClientEvent ( client, "saveloadtest_return", client, "quickSave", false, loadedMap )
 			quickSaveCoroutine = nil

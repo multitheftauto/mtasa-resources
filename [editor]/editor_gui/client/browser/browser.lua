@@ -16,7 +16,7 @@ local initialValues = { }
 local rememberValues = {}
 local returnX,returnY,returnZ,returnRX,returnRY,returnRZ,returnInterior
 --number, string, boolean, color, posX, posY, posZ, rotX, rotY, rotZ, objectID, skinID, modelID, marker-type, pickup-type, plate, blip-icon
-function createBrowser()
+function createElementBrowser()
 	browserGUI.window = guiCreateWindow 	( 0, 0, 0.25, 1, "Browse...", true )
 	guiSetVisible ( browserGUI.window, false )
 	browserGUI.dropdown = editingControl.dropdown:create{["x"]=12,["y"]=25,["width"]=screenX*0.25,["height"]=20,["dropWidth"]=screenX*0.25,["dropHeight"]=200,["relative"]=false,["parent"]=browserGUI.window,["rows"]={"All categories", "Favourites"}}
@@ -287,7 +287,7 @@ function browser.toggleCursor()
 
 	local showing = isCursorShowing()
 	if not showing then
-		showCursor(true)
+		editor_main.showCursor(true)
 		disableElementLook(true)
 		guiSetVisible ( browserGUI.window,true)
 		originalRotateTick = getTickCount() - previewTickDifference
@@ -295,7 +295,7 @@ function browser.toggleCursor()
 		local model = tonumber(browserGUI.list:getSelectedText()[2])
 		browserSetElementModel ( initiatedType, model )
 	else
-		showCursor(false)
+		editor_main.showCursor(false)
 		guiSetVisible ( browserGUI.window,false)
 		if isElement(browser.mainElement) then
 			enableElementLook(true,browser.mainElement,270,-15)
@@ -357,10 +357,6 @@ function setModelText ( text )
 	local length = guiLabelGetTextExtent ( browserGUI.searchModel )
 	local x = screenX - length
 	guiSetPosition ( browserGUI.searchModel, x + 1, 17, false )
-end
-
-function showCursor(state)
-	return editor_main.showCursor (state)
 end
 
 addEventHandler("onClientResourceStop", resourceRoot,

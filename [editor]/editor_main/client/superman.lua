@@ -107,18 +107,6 @@ function angleDiff(angle1, angle2)
   end
 end
 
-local function isPedInWater(ped)
-  local pedPosition = Vector3D:new(getElementPosition(ped))
-  if pedPosition.z <= 0 then return true end
-
-  local waterLevel = getWaterLevel(pedPosition.x, pedPosition.y, pedPosition.z)
-  if not isElementStreamedIn(ped) or not waterLevel or waterLevel < pedPosition.z then
-    return false
-  else
-    return true
-  end
-end
-
 local function isnan(x)
 	math.inf = 1/0
 	if x == math.inf or x == -math.inf or x ~= x then

@@ -752,7 +752,7 @@ function closePropertiesBox()
 
 	propertiesYPos = layout.control.baseY
 
-	showCursor(false)
+	editor_main.showCursor(false)
 	editor_main.resume()
 
 	propertiesChanged = nil
@@ -779,7 +779,7 @@ function openPropertiesBox( element, resourceName, shortcut )
 	end
 	closeCurrentBrowser()
 	editor_main.suspend(true)
-	showCursor(true)
+	editor_main.showCursor(true)
 
 	if element and resourceName then
 		local elementType = element

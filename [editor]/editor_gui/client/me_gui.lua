@@ -41,8 +41,8 @@ function startGUI(resource)
 	outputConsole("createOptionsDialog() : "..tostring(getTickCount()-TIME)); TIME = getTickCount()
 	createLocationsMenu()
 	outputConsole("createLocationsMenu() : "..tostring(getTickCount()-TIME)); TIME = getTickCount()
-	createBrowser()
-	outputConsole("createBrowser() : "..tostring(getTickCount()-TIME)); TIME = getTickCount()
+	createElementBrowser()
+	outputConsole("createElementBrowser() : "..tostring(getTickCount()-TIME)); TIME = getTickCount()
 	createMapSettings()
 	outputConsole("createMapSettings() : "..tostring(getTickCount()-TIME)); TIME = getTickCount()
 	createDefinitionsDialog()
@@ -362,11 +362,9 @@ function destroyAllIconGUI()
 	currentSelectedResource = false
 end
 
-local mta_playSoundFrontEnd = playSoundFrontEnd
-function playSoundFrontEnd ( sound )
-	if enableSound == false then return false end
-	returnValue  = mta_playSoundFrontEnd ( sound )
-	return returnValue
+function playEditorSound(sound)
+	if not enableSound then return false end
+	return playSoundFrontEnd(sound)
 end
 
 function clearNonCreatableElements(elementTable)

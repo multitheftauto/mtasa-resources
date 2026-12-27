@@ -94,7 +94,7 @@ function tidyMapBackups()
             if numFiles > minNumFiles and
                   ( numDates > maxNumUniqueDays
                  or numFiles > maxNumFiles ) then
-                    removeResourceFile( backupResource, backupFilename, "mapbackup" )
+                    removeEditorResourceFile( backupResource, backupFilename, "mapbackup" )
             end
         end
     end

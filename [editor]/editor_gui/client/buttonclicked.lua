@@ -9,7 +9,7 @@ function buttonClicked(mouseButton, state )
 		if ( tutorialBlock ) then
 			if currentButton == tutorialBlock and mouseButton == "left" then
 				--if we need to outbranch, these could be made into events later
-				playSoundFrontEnd ( 41 )
+				playEditorSound ( 41 )
 				--iconData stores the appropriate function to call for a button.  The button itself is passed as a var in case it's an element icon.
 				iconData[currentButton]["clicked"]( currentButton, mouseButton )
 				if tutorialVars.blockTutorialNext then return end
@@ -18,7 +18,7 @@ function buttonClicked(mouseButton, state )
 		else
 			if currentButton then
 				--if we need to outbranch, these could be made into events later
-				playSoundFrontEnd ( 41 )
+				playEditorSound ( 41 )
 				--iconData stores the appropriate function to call for a button.  The button itself is passed as a var in case it's an element icon.
 				if (iconData[currentButton].name == "save" or iconData[currentButton].name == "save as") then
 					exports.editor_main:dropElement()
@@ -89,12 +89,12 @@ function topMenuClicked.locations()
 end
 
 function topMenuClicked.undo ()
-	if ( editor_main.getSelectedElement() ) then playSoundFrontEnd(32) return end
+	if ( editor_main.getSelectedElement() ) then playEditorSound(32) return end
 	triggerServerEvent ( "callServerside", localPlayer, "editor_main", "undo" )
 end
 
 function topMenuClicked.redo ()
-	if ( editor_main.getSelectedElement() ) then playSoundFrontEnd(32) return end
+	if ( editor_main.getSelectedElement() ) then playEditorSound(32) return end
 	triggerServerEvent ( "callServerside", localPlayer, "editor_main", "redo" )
 end
 
