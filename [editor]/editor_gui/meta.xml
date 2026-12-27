@@ -109,7 +109,8 @@
 	<script src="client/browser/preview/rotation.lua" type="client" />
 	<script src="client/browser/preview/models.lua" type="client" />
 	<script src="client/browser/clientsearch.lua" type="client" />
-	<script src="client/browser/freelook.lua" type="client" /> <!-- Credits to norby89 -->
+	<script src="client/browser/freelook/camera.lua" type="client" /> <!-- Credits to norby89 -->
+	<script src="client/browser/freelook/controls.lua" type="client" />
 	<config src="client/browser/objects.xml" type="client" /> <!-- Credits to Fusion and the rest of the alw crew for new categories -->
 	<config src="client/browser/skins.xml" type="client" /> <!-- Credits to Slothman -->
 	<config src="client/browser/vehicles.xml" type="client" />

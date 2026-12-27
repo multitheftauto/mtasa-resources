@@ -62,7 +62,7 @@ end
 function preview.setModel(model)
 	local kind = browser.elementType
 	if not model or not create[kind] then return false end
-	disableElementLook(true)
+	browser.look.disable()
 	local z = preview.z
 	if kind ~= "objectID" then z = z + (getTickCount() % 20) / 100 end
 	if kind == "vehicleID" then z = z + 0.001 end

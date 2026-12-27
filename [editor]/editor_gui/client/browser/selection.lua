@@ -13,7 +13,7 @@ function browser.gridlistSelect(row)
 	preview.setModel(model)
 	browser.setStatus(row .. " / " .. gui.list.rowCount, item[1] .. " [" .. model .. "]")
 	if not isCursorShowing() then
-		if isElement(browser.mainElement) then enableElementLook(true, browser.mainElement) end
+		if isElement(browser.mainElement) then browser.look.enable() end
 		preview.stopRotation()
 	end
 	if GUIState.tutorial.flags.callBack then tutorialNext() end
@@ -36,7 +36,6 @@ function browser.toggleCursor()
 	local showing = isCursorShowing()
 	if not showing then
 		editor_main.showCursor(true)
-		disableElementLook(true)
 		guiSetVisible(gui.window, true)
 		preview.startRotation(true)
 		local model = tonumber(gui.list:getSelectedText()[2])
@@ -45,7 +44,7 @@ function browser.toggleCursor()
 		editor_main.showCursor(false)
 		guiSetVisible(gui.window, false)
 		if isElement(browser.mainElement) then
-			enableElementLook(true, browser.mainElement, 270, -15)
+			browser.look.enable(true)
 		end
 		preview.stopRotation()
 	end

@@ -14,15 +14,11 @@ local function enterPreview()
 	setCameraInterior(14)
 	setFarClipDistance(700)
 	setFogDistance(700)
-	browser.look.up = "browser_zoom_in"
-	browser.look.down = "browser_zoom_out"
-	setFreelookEvents(true)
 	preview.startRotation()
 end
 
 local function leavePreview()
-	if isElementLookEnabled() then disableElementLook(true) end
-	setFreelookEvents(false)
+	browser.look.disable()
 	preview.stopRotation()
 	preview.clearModel()
 	setElementDimension(localPlayer, editor_main.getWorkingDimension())
