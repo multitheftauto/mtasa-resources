@@ -46,39 +46,43 @@ local controlToKey = {
 local mouseFrameDelay = 0
 
 local function getFrameFactor()
-    local currentTick = getTickCount()
-    local frameFactor = math.max((currentTick - lastFrameTick) / baseFrameTime, 0)
-    lastFrameTick = currentTick
-
-    return math.min(frameFactor, maxFrameFactor)
+	local now = getTickCount()
+	local elapsed = now - lastFrameTick
+	lastFrameTick = now
+	return math.min(math.max(elapsed / baseFrameTime, 0), maxFrameFactor)
 end
 
-local function isFreecamInputActive(key)
-	if isMTAWindowActive() then
-		return false
-	end
-	if not isMTAWindowFocused() then
-		return false
-	end
-	if key == "lshift" or key == "lalt" or key == "arrow_u" or key == "arrow_d" or key == "arrow_l" or key == "arrow_r" then
-		return getKeyState(key)
-	end
-	if isPedDead(localPlayer) then
-		-- We must use getKeyState when dead we also have to hope they're using WASD
-		return getKeyState(controlToKey[key])
-	else
-		-- We can use getControlState
-		return getPedControlState(key)
-	end
+local function inputBlocked()
+	return isMTAWindowActive() or not isMTAWindowFocused()
 end
 
--- PRIVATE
+local rawKeys = {lshift = true, lalt = true, arrow_u = true, arrow_d = true, arrow_l = true, arrow_r = true}
 
-local function getMoveInput(key, vehicleKey, arrow)
-	if options.smoothMovement and isFreecamInputActive(arrow) then
-		return 0
+local function active(key, dead)
+	if rawKeys[key] then return getKeyState(key) end
+	if dead then return getKeyState(controlToKey[key] or key) end
+	return getPedControlState(key)
+end
+
+local function direction(key, vehicleKey, arrow, dead)
+	if options.smoothMovement and getKeyState(arrow) then return 0 end
+	return (active(key, dead) or active(vehicleKey, dead)) and 1 or 0
+end
+
+local function readMovement()
+	if inputBlocked() then return 0, 0 end
+	local dead = isPedDead(localPlayer)
+	local speed = options.normalMaxSpeed
+	if active(options.key_fastMove, dead) then
+		speed = options.fastMaxSpeed
+	elseif active(options.key_slowMove, dead) then
+		speed = options.slowMaxSpeed
 	end
-	return (isFreecamInputActive(key) or isFreecamInputActive(vehicleKey)) and 1 or 0
+	local forward = direction(options.key_forward, options.key_forward_veh, "arrow_u", dead)
+		- direction(options.key_backward, options.key_backward_veh, "arrow_d", dead)
+	local left = direction(options.key_left, options.key_left_veh, "arrow_l", dead)
+		- direction(options.key_right, options.key_right_veh, "arrow_r", dead)
+	return forward * speed, left * speed
 end
 
 -- Speeds are in units per 60 Hz frame. Integrate the easing curve over the
@@ -103,21 +107,10 @@ end
 
 local function freecamFrame()
 	local frameFactor = getFrameFactor()
-	local maxSpeed = options.normalMaxSpeed
-	if isFreecamInputActive(options.key_fastMove) then
-		maxSpeed = options.fastMaxSpeed
-	elseif isFreecamInputActive(options.key_slowMove) then
-		maxSpeed = options.slowMaxSpeed
-	end
-
-	local forward = getMoveInput(options.key_forward, options.key_forward_veh, "arrow_u")
-		- getMoveInput(options.key_backward, options.key_backward_veh, "arrow_d")
-	local left = getMoveInput(options.key_left, options.key_left_veh, "arrow_l")
-		- getMoveInput(options.key_right, options.key_right_veh, "arrow_r")
-
+	local forward, left = readMovement()
 	local forwardDistance, strafeDistance
-	speed, forwardDistance = moveAxis(speed, forward * maxSpeed, options.acceleration, frameFactor)
-	strafespeed, strafeDistance = moveAxis(strafespeed, left * maxSpeed, options.acceleration / 2, frameFactor)
+	speed, forwardDistance = moveAxis(speed, forward, options.acceleration, frameFactor)
+	strafespeed, strafeDistance = moveAxis(strafespeed, left, options.acceleration / 2, frameFactor)
 
 	local sinX, cosX = math.sin(rotX), math.cos(rotX)
 	local cosY = math.cos(rotY)
@@ -135,11 +128,15 @@ local function freecamFrame()
 	setCameraMatrix(x, y, z, x + dirX * 100, y + dirY * 100, z + dirZ * 100, 0, options.fov)
 end
 
-local function freecamMouse (cX,cY,aX,aY)
-	--ignore mouse movement if the cursor or MTA window is on
-	--and do not resume it until at least 5 frames after it is toggled off
-	--(prevents cursor mousemove data from reaching this handler)
-	if isCursorShowing() or isMTAWindowActive() or (not isMTAWindowFocused()) then
+local function wrapAngle(angle)
+	if angle > math.pi then return angle - 2 * math.pi end
+	if angle < -math.pi then return angle + 2 * math.pi end
+	return angle
+end
+
+local function freecamMouse(_, _, x, y)
+	-- Ignore residual cursor movement after switching back to the camera.
+	if isCursorShowing() or inputBlocked() then
 		mouseFrameDelay = 5
 		return
 	elseif mouseFrameDelay > 0 then
@@ -147,40 +144,14 @@ local function freecamMouse (cX,cY,aX,aY)
 		return
 	end
 
-	-- how far have we moved the mouse from the screen center?
-    aX = aX - width / 2
-    aY = aY - height / 2
-
-	--invert the mouse look if specified
-	if options.invertMouseLook then
-		aY = -aY
-	end
-
-    rotX = rotX + aX * options.mouseSensitivity * 0.01745
-    rotY = rotY - aY * options.mouseSensitivity * 0.01745
-
-	local PI = math.pi
-	if rotX > PI then
-		rotX = rotX - 2 * PI
-	elseif rotX < -PI then
-		rotX = rotX + 2 * PI
-	end
-
-	if rotY > PI then
-		rotY = rotY - 2 * PI
-	elseif rotY < -PI then
-		rotY = rotY + 2 * PI
-	end
-    -- limit the camera to stop it going too far up or down - PI/2 is the limit, but we can't let it quite reach that or it will lock up
-	-- and strafing will break entirely as the camera loses any concept of what is 'up'
-    if rotY < -PI / 2.05 then
-       rotY = -PI / 2.05
-    elseif rotY > PI / 2.05 then
-        rotY = PI / 2.05
-    end
+	local dx, dy = x - width / 2, y - height / 2
+	if options.invertMouseLook then dy = -dy end
+	rotX = wrapAngle(rotX + dx * options.mouseSensitivity * 0.01745)
+	rotY = wrapAngle(rotY - dy * options.mouseSensitivity * 0.01745)
+	-- Stay short of vertical so strafing retains a horizontal reference.
+	local limit = math.pi / 2.05
+	rotY = math.max(-limit, math.min(limit, rotY))
 end
-
--- PUBLIC
 
 function getFreecamVelocity()
 	return velocityX,velocityY,velocityZ
@@ -203,15 +174,13 @@ function setFreecamEnabled (x, y, z)
 	return true
 end
 
--- param:  dontChangeFixedMode  leaves toggleCameraFixedMode alone if true, disables it if false or nil (optional)
 function setFreecamDisabled()
 	if not isFreecamEnabled() then
 		return false
 	end
 
 	velocityX,velocityY,velocityZ = 0,0,0
-	speed = 0
-	strafespeed = 0
+	speed, strafespeed = 0, 0
 	removeEventHandler("onClientRender", root, freecamFrame)
 	removeEventHandler("onClientCursorMove",root, freecamMouse)
 	setElementData(localPlayer, "freecam:state", false)
@@ -223,21 +192,14 @@ function isFreecamEnabled()
 	return getElementData(localPlayer,"freecam:state")
 end
 
-function getFreecamOption(theOption, value)
-	return options[theOption]
+function getFreecamOption(name)
+	return options[name]
 end
 
-function setFreecamOption(theOption, value)
-	-- Don't allow value to be nil as that would delete the option
-	if value == nil then
-		return false
-	end
-	if options[theOption] ~= nil then
-		options[theOption] = value
-		return true
-	else
-		return false
-	end
+function setFreecamOption(name, value)
+	if value == nil or options[name] == nil then return false end
+	options[name] = value
+	return true
 end
 
 addEvent("doSetFreecamEnabled", true)
