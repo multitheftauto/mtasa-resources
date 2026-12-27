@@ -8,7 +8,16 @@
 	<script src="properties.lua" />
 	<script src="properties_client.lua" type="client" />
 	<script src="datatypes.lua" />
-	<script src="edf.lua" />
+	<script src="server/state.lua" />
+	<script src="server/basic.lua" />
+	<script src="server/elements.lua" />
+	<script src="server/transforms.lua" />
+	<script src="server/propertyaccess.lua" />
+	<script src="server/parser.lua" />
+	<script src="server/definitions.lua" />
+	<script src="server/representation.lua" />
+	<script src="server/creation.lua" />
+	<script src="server/resources.lua" />
 	<script src="edf_client.lua" type="client" />
 	<script src="scriptreadereventhandlers.lua" type="shared" />
 	<script src="scriptreadercommandhandlers.lua" type="shared" />
