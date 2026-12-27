@@ -239,10 +239,7 @@ function openResource( resourceName, onStart )
 	local returnValue
 	local map = getResourceFromName ( resourceName )
 	if ( map ) then
-
-		for index,child in ipairs(getElementChildren(mapContainer)) do
-			destroyElement(child)
-		end
+	
 		local maps, mapsErr = getResourceFiles ( map, "map" )
 		local mapName = DUMP_RESOURCE
 
@@ -252,6 +249,10 @@ function openResource( resourceName, onStart )
 			end
 			editor_gui.outputMessage ( "Unable to open "..tostring(resourceName).." ("..tostring(mapsErr)..")", root, 255, 0, 0, 5000)
 			return false
+		end
+		
+		for index,child in ipairs(getElementChildren(mapContainer)) do
+			destroyElement(child)
 		end
 
 		restoreAllWorldModels ( )
@@ -998,11 +999,12 @@ addEventHandler("dumpSaveSettings", root,
 		end
 		if enabled ~= getBool("enableDumpSave", true) then
 			set("enableDumpSave", tostring(enabled))
-			if enabled then
-				dumpTimer = setTimer(maybeDumpSave, dumpInterval, 0)
-			elseif isTimer(dumpTimer) then
+			if isTimer(dumpTimer) then
 				killTimer(dumpTimer)
 				dumpTimer = nil
+			end
+			if enabled then
+				dumpTimer = setTimer(maybeDumpSave, dumpInterval, 0)
 			end
 		end
 	end
