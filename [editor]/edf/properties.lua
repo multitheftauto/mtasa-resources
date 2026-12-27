@@ -1,393 +1,247 @@
-local function getStringFromColor( R, G, B, A )
-	if R and G and B then
-		A = A or 255
-		return "#"..string.format("%02x",R)..string.format("%02x",G)..string.format("%02x",B)..string.format("%02x",A)
-	else
-		return false
+-- Keep each native getter beside its setter. Missing operations use element data.
+local clientSide = isClient()
+
+local function field(get, set)
+	return {get = get, set = set}
+end
+
+local function dataDefault(key, default)
+	return field(function(element)
+		return getElementData(element, key) or default
+	end)
+end
+
+local function requireValue(set)
+	return function(element, value)
+		if not value then return false end
+		return set(element, value)
 	end
 end
 
-EDFProperties = {}
-EDFProperties.getters = {
+-- EDF selection fields use the strings "true" and "false".
+local function flagSetter(set)
+	return function(element, value)
+		return set(element, value == "true")
+	end
+end
+
+local function objectFlag(key, get, set, default)
+	return field(function(element)
+		if get then return tostring(get(element)) end
+		local value = getElementData(element, key)
+		return tostring(value == "true" or (value == false and default))
+	end, function(element, value)
+		if set then return set(element, value == "true") end
+		return setElementData(element, key, tostring(value == "true"))
+	end)
+end
+
+local function getCollisions(element)
+	local value = getElementData(element, "collisions")
+	return tostring(value == "true" or value == false)
+end
+
+local function storeCollisions(element, value)
+	return setElementData(element, "collisions", value == "false" and "false" or "true")
+end
+
+-- Only peds and vehicles preview collision changes directly on the client.
+local collisions = field(getCollisions, clientSide and flagSetter(setElementCollisionsEnabled) or storeCollisions)
+local model = field(getElementModel, requireValue(setElementModel))
+local health = field(getElementHealth, setElementHealth)
+
+local function colorField(get, set)
+	return field(function(element)
+		-- GUI controls take RGBA components. Maps store hexadecimal strings.
+		if clientSide then return {get(element)} end
+		local r, g, b, a = get(element)
+		if not r or not g or not b then return false end
+		return string.format("#%02x%02x%02x%02x", r, g, b, a or 255)
+	end, function(element, value)
+		if not value then return false end
+		local r, g, b, a = getColorFromString(value)
+		if not r then return false end
+		return set(element, r, g, b, a)
+	end)
+end
+
+local function vehicleColor(slot)
+	local first = (slot - 1) * 3 + 1
+	return field(function(vehicle)
+		local r, g, b = select(first, getVehicleColor(vehicle, true))
+		return {r, g, b}
+	end, function(vehicle, value)
+		if not value then return false end
+		local r, g, b = getColorFromString(value)
+		if not r then return false end
+		local colors = {getVehicleColor(vehicle, true)}
+		colors[first], colors[first + 1], colors[first + 2] = r, g, b
+		return setVehicleColor(vehicle, unpack(colors, 1, 12))
+	end)
+end
+
+local function setUpgrades(vehicle, upgrades)
+	if type(upgrades) ~= "table" then return false end
+	for slot = 0, 16 do
+		local upgrade = getVehicleUpgradeOnSlot(vehicle, slot)
+		if upgrade then removeVehicleUpgrade(vehicle, upgrade) end
+	end
+	for _, upgrade in ipairs(upgrades) do
+		addVehicleUpgrade(vehicle, upgrade)
+	end
+	return true
+end
+
+local function getTargetSize(element)
+	local size = getElementData(element, "targetsize")
+	if size == -1 then return nil end
+	return size
+end
+
+local function refreshArrow(element)
+	return edfApplyMarkerTargetArrowProperties(element,
+		getElementData(element, "targetcolor"), getElementData(element, "targetsize"))
+end
+
+local function getPickupKind(element)
+	local kind = getPickupType(element)
+	if kind == 0 then return "health" end
+	if kind == 1 then return "armor" end
+	if kind == 2 then return getPickupWeapon(element) end
+	if kind == 3 then return "Custom" end
+end
+
+local function setPickupKind(element, kind)
+	if not kind then return false end
+	local amount = getPickupAmount(element)
+	if kind == "health" then return setPickupType(element, 0, amount) end
+	if kind == "armor" then return setPickupType(element, 1, amount) end
+	if kind == "custom" or kind == "Custom" then return setPickupType(element, 3) end
+	return setPickupType(element, 2, kind, amount)
+end
+
+local types = {
 	object = {
-		model = getElementModel,
-		doublesided = function(element)
-			if isElementDoubleSided then
-				return isElementDoubleSided(element) and "true" or "false"
-			else
-				return getElementData(element,"doublesided")=="true" and "true" or "false"
-			end
-		end,
-		scale = getObjectScale,
-		breakable = function(element)
-			if isObjectBreakable then
-				return isObjectBreakable(element) and "true" or "false"
-			else
-				local breakable = getElementData(element, "breakable")
-				if breakable == "true" or breakable == false then
-					return "true"
-				else
-					return "false"
-				end
-			end
-		end,
-		collisions = function(element)
-			local collisions = getElementData(element, "collisions")
-			if collisions == "true" or collisions == false then
-				return "true"
-			else
-				return "false"
-			end
-		end,
-		moveSpeed = function(element)
-			local time = getElementData(element, "moveSpeed")
-			if time == nil or time == false then
-				return 1
-			else
-				return time
-			end
-		end,
-		moveDelay = function(element)
-			local delay = getElementData(element, "moveDelay")
-			if delay == nil or delay == false then
-				return 0
-			else
-				return delay
-			end
-		end,
-		moveX = function(element)
-			local offsetX = getElementData(element, "moveX")
-			if offsetX == nil or offsetX == false then
-				return 0
-			else
-				return offsetX
-			end
-		end,
-		moveY = function(element)
-			local offsetY = getElementData(element, "moveY")
-			if offsetY == nil or offsetY == false then
-				return 0
-			else
-				return offsetY
-			end
-		end,
-		moveZ = function(element)
-			local offsetZ = getElementData(element, "moveZ")
-			if offsetZ == nil or offsetZ == false then
-				return 0
-			else
-				return offsetZ
-			end
-		end
+		model = model,
+		doublesided = objectFlag("doublesided", isElementDoubleSided, setElementDoubleSided, false),
+		breakable = objectFlag("breakable", isObjectBreakable, setObjectBreakable, true),
+		scale = field(getObjectScale, requireValue(setObjectScale)),
+		collisions = field(getCollisions, not clientSide and storeCollisions),
+		moveSpeed = dataDefault("moveSpeed", 1),
+		moveDelay = dataDefault("moveDelay", 0),
+		moveX = dataDefault("moveX", 0),
+		moveY = dataDefault("moveY", 0),
+		moveZ = dataDefault("moveZ", 0),
 	},
 	ped = {
-		model = getElementModel,
-		rotZ = function(ped) return select(3, getElementRotation(ped)) end,
-		health = getElementHealth,
-		armor = getPedArmor,
-		collisions = function(element)
-			local collisions = getElementData(element, "collisions")
-			if collisions == "true" or collisions == false then
-				return "true"
-			else
-				return "false"
-			end
-		end
+		model = model,
+		health = health,
+		armor = field(getPedArmor, setPedArmor),
+		collisions = collisions,
+		rotZ = field(function(ped)
+			return select(3, getElementRotation(ped))
+		end, function(ped, rotation)
+			if not tonumber(rotation) then return false end
+			return setElementRotation(ped, 0, 0, rotation)
+		end),
 	},
 	vehicle = {
-		model = getElementModel,
-		color1 = function(element)
-			local vehCol = {getVehicleColor(element, true)}
-			return {vehCol[1], vehCol[2], vehCol[3]}
-		end,
-		color2 = function(element)
-			local vehCol = {getVehicleColor(element, true)}
-			return {vehCol[4], vehCol[5], vehCol[6]}
-		end,
-		color3 = function(element)
-			local vehCol = {getVehicleColor(element, true)}
-			return {vehCol[7], vehCol[8], vehCol[9]}
-		end,
-		color4 = function(element)
-			local vehCol = {getVehicleColor(element, true)}
-			return {vehCol[10], vehCol[11], vehCol[12]}
-		end,
-		upgrades = getVehicleUpgrades,
-		plate = getVehiclePlateText,
-		sirens = function(vehicle)
-			return getVehicleSirensOn(vehicle) and "true" or "false"
-		end,
-		health = getElementHealth,
-		paintjob = function(vehicle) return tostring(getVehiclePaintjob(vehicle)) end,
-		landingGearDown = function(element) return tostring(getVehicleLandingGearDown(element)) end,
-		collisions = function(element)
-			local collisions = getElementData(element, "collisions")
-			if collisions == "true" or collisions == false then
-				return "true"
-			else
-				return "false"
-			end
-		end
+		model = model,
+		health = health,
+		collisions = collisions,
+		color1 = vehicleColor(1),
+		color2 = vehicleColor(2),
+		color3 = vehicleColor(3),
+		color4 = vehicleColor(4),
+		upgrades = field(getVehicleUpgrades, setUpgrades),
+		plate = field(getVehiclePlateText, setVehiclePlateText),
+		paintjob = field(function(vehicle) return tostring(getVehiclePaintjob(vehicle)) end, setVehiclePaintjob),
+		sirens = field(function(vehicle) return tostring(getVehicleSirensOn(vehicle)) end, flagSetter(setVehicleSirensOn)),
+		landingGearDown = field(function(vehicle)
+			return tostring(getVehicleLandingGearDown(vehicle))
+		end, flagSetter(setVehicleLandingGearDown)),
 	},
 	marker = {
-		type = getMarkerType,
-		target = function(element) return getElementData(element, "target") or "" end,
-		targetsize = function(element)
-			local targetSize = getElementData(element, "targetsize")
-			if targetSize == -1 then return nil end
-			return targetSize
-		end,
-		size = getMarkerSize,
-		color = function(element)
-			local r, g, b, a = getMarkerColor(element)
-			return getStringFromColor(r,g,b,a)
-		end,
+		type = field(getMarkerType, function(element, value)
+			if not value or not setMarkerType(element, value) then return false end
+			if not edfSetMarkerTarget(element, getElementData(element, "target")) then return false end
+			return refreshArrow(element)
+		end),
+		target = field(function(element)
+			return getElementData(element, "target") or ""
+		end, function(element, target)
+			if clientSide then exports.editor_main:clearElementQuat(element) end
+			if not edfSetMarkerTarget(element, target) then return false end
+			return refreshArrow(element)
+		end),
+		size = field(getMarkerSize, function(element, size)
+			if not setMarkerSize(element, size or 1) then return false end
+			return refreshArrow(element)
+		end),
+		color = colorField(getMarkerColor, setMarkerColor),
+		targetcolor = field(nil, function(element, color)
+			return edfApplyMarkerTargetArrowProperties(element, color, getElementData(element, "targetsize"))
+		end),
+		targetsize = field(getTargetSize, function(element, size)
+			return edfApplyMarkerTargetArrowProperties(element, getElementData(element, "targetcolor"), size)
+		end),
 	},
 	checkpoint = {
-		targetsize = function(element)
-			local targetSize = getElementData(element, "targetsize")
-			if targetSize == -1 then return nil end
-			return targetSize
-		end,
+		targetsize = field(getTargetSize),
 	},
 	pickup = {
-		type = function(element)
-			local pType = getPickupType(element)
-			if pType == 0 then
-				return "health"
-			elseif pType == 1 then
-				return "armor"
-			elseif pType == 2 then
-				return getPickupWeapon(element)
-			elseif pType == 3 then
-				return "Custom"
-			end
-		end,
+		type = field(getPickupKind, setPickupKind),
 	},
 	radararea = {
-		sizeX = function(element)
-			local sizeX = getRadarAreaSize(element)
-			return sizeX
-		end,
-		sizeY = function(element)
-			local _,sizeY = getRadarAreaSize(element)
-			return sizeY
-		end,
-		posX = function(element)
-			local posX = getElementPosition(element)
-			return posX
-		end,
-		posY = function(element)
-			local _,posY = getElementPosition(element)
-			return posY
-		end,
-		color = function(element)
-			local r,g,b,a = getRadarAreaColor(element)
-			return getStringFromColor(r,g,b,a)
-		end,
+		sizeX = field(function(element) return (getRadarAreaSize(element)) end, function(element, x)
+			if not x then return false end
+			local _, y = getRadarAreaSize(element)
+			return setRadarAreaSize(element, x, y)
+		end),
+		sizeY = field(function(element) return select(2, getRadarAreaSize(element)) end, function(element, y)
+			if not y then return false end
+			local x = getRadarAreaSize(element)
+			return setRadarAreaSize(element, x, y)
+		end),
+		posX = field(function(element) return (getElementPosition(element)) end, function(element, x)
+			if not x then return false end
+			local _, y = getElementPosition(element)
+			return setElementPosition(element, x, y, 0)
+		end),
+		posY = field(function(element)
+			local _, y = getElementPosition(element)
+			return y
+		end, function(element, y)
+			if not y then return false end
+			local x = getElementPosition(element)
+			return setElementPosition(element, x, y, 0)
+		end),
+		color = colorField(getRadarAreaColor, setRadarAreaColor),
 	},
 	blip = {
-		color = function(element)
-			local r,g,b,a = getBlipColor(element)
-			return getStringFromColor(r,g,b,a)
-		end,
-		size = getBlipSize,
-		icon = getBlipIcon,
+		color = colorField(getBlipColor, setBlipColor),
+		size = field(getBlipSize, requireValue(setBlipSize)),
+		icon = field(getBlipIcon, requireValue(setBlipIcon)),
 	},
 	water = {
-		sizeX = function(element)
-			local x1 = getWaterVertexPosition ( element, 1 )
-			local x2 = getWaterVertexPosition ( element, 2 )
+		sizeX = field(function(element)
+			local x1 = getWaterVertexPosition(element, 1)
+			local x2 = getWaterVertexPosition(element, 2)
 			return x2 - x1
-		end,
-		sizeY = function(element)
-			local _,y1 = getWaterVertexPosition ( element, 2 )
-			local _,y2 = getWaterVertexPosition ( element, 3 )
+		end),
+		sizeY = field(function(element)
+			local _, y1 = getWaterVertexPosition(element, 2)
+			local _, y2 = getWaterVertexPosition(element, 3)
 			return y2 - y1
-		end,
-	}
-}
-
-EDFProperties.setters = {
-	object = {
-		model = setElementModel,
-		doublesided = function(element,bon)
-			if setElementDoubleSided then
-				return setElementDoubleSided(element,bon=="true")
-			else
-				return setElementData(element,"doublesided",bon=="true" and "true" or "false")
-			end
-		end,
-		scale = function(element, scale)
-			if ( scale ) then
-				return setObjectScale(element, scale)
-			end
-			return false
-		end,
-		breakable = function(element, breakable)
-			if setObjectBreakable then
-				return setObjectBreakable(element, breakable == "true")
-			else
-				return setElementData(element, "breakable", breakable == "true" and "true" or "false")
-			end
-		end,
-		collisions = function(element, state)
-			return setElementData(element, "collisions", state == "false" and "false" or "true")
-		end
-	},
-	ped = {
-		model = setElementModel,
-		rotZ = function(ped, rotation) return setElementRotation(ped, 0, 0, rotation) end,
-		frozen = function(element, state)
-			return setElementFrozen(element, state == "true")
-		end,
-		collisions = function(element, state)
-			return setElementData(element, "collisions", state == "false" and "false" or "true")
-		end,
-		health = setElementHealth,
-		armor = setPedArmor
-	},
-	vehicle = {
-		model = setElementModel,
-		color1 = function(element, colorsTable)
-			if colorsTable then
-				colorsTable = {getColorFromString(colorsTable)}
-				local otherColors = {getVehicleColor(element, true)}
-				return setVehicleColor(element, colorsTable[1], colorsTable[2], colorsTable[3], otherColors[4], otherColors[5], otherColors[6], otherColors[7], otherColors[8], otherColors[9], otherColors[10], otherColors[11], otherColors[12])
-			else
-				return false
-			end
-		end,
-		color2 = function(element, colorsTable)
-			if colorsTable then
-				colorsTable = {getColorFromString(colorsTable)}
-				local otherColors = {getVehicleColor(element, true)}
-				return setVehicleColor(element, otherColors[1], otherColors[2], otherColors[3], colorsTable[1], colorsTable[2], colorsTable[3], otherColors[7], otherColors[8], otherColors[9], otherColors[10], otherColors[11], otherColors[12])
-			else
-				return false
-			end
-		end,
-		color3 = function(element, colorsTable)
-			if colorsTable then
-				colorsTable = {getColorFromString(colorsTable)}
-				local otherColors = {getVehicleColor(element, true)}
-				return setVehicleColor(element, otherColors[1], otherColors[2], otherColors[3], otherColors[4], otherColors[5], otherColors[6], colorsTable[1], colorsTable[2], colorsTable[3], otherColors[10], otherColors[11], otherColors[12])
-			else
-				return false
-			end
-		end,
-		color4 = function(element, colorsTable)
-			if colorsTable then
-				colorsTable = {getColorFromString(colorsTable)}
-				local otherColors = {getVehicleColor(element, true)}
-				return setVehicleColor(element, otherColors[1], otherColors[2], otherColors[3], otherColors[4], otherColors[5], otherColors[6], otherColors[7], otherColors[8], otherColors[9], colorsTable[1], colorsTable[2], colorsTable[3])
-			else
-				return false
-			end
-		end,
-		upgrades = function(element, upgradesTable)
-			for slot = 0, 16 do
-				local upgrade = getVehicleUpgradeOnSlot ( element, slot )
-				if upgrade then
-					removeVehicleUpgrade( element, upgrade )
-				end
-			end
-			for i, upgrade in ipairs(upgradesTable) do
-				addVehicleUpgrade(element, upgrade)
-			end
-			return true
-		end,
-		paintjob = setVehiclePaintjob,
-		plate = setVehiclePlateText,
-		sirens = function(vehicle, bon)
-			return setVehicleSirensOn(vehicle, bon == "true" and true or false)
-		end,
-		health = setElementHealth,
-		frozen = function(element, state)
-			return setElementFrozen(element, state == "true")
-		end,
-		collisions = function(element, state)
-			return setElementData(element, "collisions", state == "false" and "false" or "true")
-		end,
-		locked = function(element, state)
-			return setVehicleLocked(element, state == "true")
-		end,
-		landingGearDown = function(element, state)
-			return setVehicleLandingGearDown(element, state == "true")
-		end
-	},
-	marker = {
-		type = function(element, markerType)
-			if not setMarkerType(element, markerType) then return false end
-			if not edfSetMarkerTarget(element, getElementData(element, "target")) then return false end
-			return edfApplyMarkerTargetArrowProperties(element,
-				getElementData(element, "targetcolor"), getElementData(element, "targetsize"))
-		end,
-		target = function(element, target)
-			if not edfSetMarkerTarget(element, target) then return false end
-			return edfApplyMarkerTargetArrowProperties(element,
-				getElementData(element, "targetcolor"), getElementData(element, "targetsize"))
-		end,
-		size = function(element, markerSize)
-			markerSize = markerSize or 1
-			if not setMarkerSize(element, markerSize) then return false end
-			return edfApplyMarkerTargetArrowProperties(element,
-				getElementData(element, "targetcolor"), getElementData(element, "targetsize"))
-		end,
-		color = function(element, color)
-			return setMarkerColor(element, getColorFromString(color))
-		end,
-		targetcolor = function(element, targetColor)
-			return edfApplyMarkerTargetArrowProperties(element, targetColor, getElementData(element, "targetsize"))
-		end,
-		targetsize = function(element, targetSize)
-			return edfApplyMarkerTargetArrowProperties(element, getElementData(element, "targetcolor"), targetSize)
-		end,
-	},
-	pickup = {
-		type = function(element, pType)
-			local nType
-			local amount = getPickupAmount(element)
-			if pType == "health" then
-				return setPickupType(element, 0, amount)
-			elseif pType == "armor" then
-				return setPickupType(element, 1, amount)
-			elseif pType == "custom" then
-				return setPickupType(element, 3)
-			else
-				return setPickupType(element, 2, pType, amount)
-			end
-		end,
-	},
-	radararea = {
-		sizeX = function(element, sizeX)
-			local _, currentY = getRadarAreaSize(element)
-			return setRadarAreaSize(element, sizeX, currentY)
-		end,
-		sizeY = function(element, sizeY)
-			local currentX = getRadarAreaSize(element)
-			return setRadarAreaSize(element, currentX, sizeY)
-		end,
-		posX = function(element, posX)
-			local _, currentY = getElementPosition(element)
-			return setElementPosition(element, posX, currentY, 0)
-		end,
-		posY = function(element, posY)
-			local currentX = getElementPosition(element)
-			return setElementPosition(element, currentX, posY, 0)
-		end,
-		color = function(element, colorstr)
-			local r, g, b, a = getColorFromString(colorstr)
-			return setRadarAreaColor(element, r, g, b, a)
-		end,
-	},
-	blip = {
-		color = function(element, colorstr)
-			local r, g, b, a = getColorFromString(colorstr)
-			return setBlipColor(element, r, g, b, a)
-		end,
-		size = setBlipSize,
-		icon = setBlipIcon,
+		end),
 	},
 }
 
+if not clientSide then
+	local frozen = field(nil, flagSetter(setElementFrozen))
+	types.ped.frozen = frozen
+	types.vehicle.frozen = frozen
+	types.vehicle.locked = field(nil, flagSetter(setVehicleLocked))
+end
+
+EDFProperties = {types = types}

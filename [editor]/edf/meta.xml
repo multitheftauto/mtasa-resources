@@ -5,14 +5,13 @@
 
 	<script src="sharedutil.lua" type="shared" />
 	<script src="interface.lua" />
-	<script src="properties.lua" />
-	<script src="properties_client.lua" type="client" />
+	<script src="properties.lua" type="shared" />
+	<script src="propertyaccess.lua" type="shared" />
 	<script src="datatypes.lua" />
 	<script src="server/state.lua" />
 	<script src="server/basic.lua" />
 	<script src="server/elements.lua" />
 	<script src="server/transforms.lua" />
-	<script src="server/propertyaccess.lua" />
 	<script src="server/parser.lua" />
 	<script src="server/definitions.lua" />
 	<script src="server/representation.lua" />
