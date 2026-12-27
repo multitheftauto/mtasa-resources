@@ -44,6 +44,12 @@
 	<script src="client/movement/keyboard.lua" type="client" />
 	<script src="client/movement/cursor.lua" type="client" />
 	<script src="client/movement/freecam.lua" type="client" />
+	<script src="client/targeting.lua" type="client" />
+	<script src="client/selection.lua" type="client" />
+	<script src="client/worldobjects.lua" type="client" />
+	<script src="client/crosshair.lua" type="client" />
+	<script src="client/input.lua" type="client" />
+	<script src="client/camera.lua" type="client" />
 	<script src="client/main.lua" type="client" />
 	<script src="client/editorelements.lua" type="client" />
 	<script src="server/createdestroy.lua" type="server" />
