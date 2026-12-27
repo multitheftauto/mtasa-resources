@@ -1,12 +1,13 @@
-addEvent ( "loadsave_getResources",true )
-addEvent ( "callServerside", true )
+local dialogEvents = {
+	open = "openShowDialog",
+	saveAs = "saveAsShowDialog",
+}
 
-function serversideCall ( resourceName, functionName, ... )
-	call ( getResourceFromName ( resourceName ), functionName, ...  )
-end
-addEventHandler ( "callServerside", root, serversideCall )
+addEvent("loadsave_getResources", true)
+function loadsave_getResources(dialog, player)
+	local event = dialogEvents[dialog]
+	if not event then return false end
 
-function loadsave_getResources ( dialog, player )
 	player = client or player or source
 	local mapResources = getResources()
 	local maps = {}
@@ -34,7 +35,7 @@ function loadsave_getResources ( dialog, player )
 	end
 	table.sort(maps, function(a, b) return a.name < b.name end)
 	local currentDirectory = get('*editor_main.mapResourceOrganizationalDirectory')
-	triggerClientEvent ( player, dialog.."ShowDialog", player, maps, currentDirectory )
+	triggerClientEvent ( player, event, player, maps, currentDirectory )
 end
 addEventHandler ( "loadsave_getResources", root, loadsave_getResources )
 
