@@ -55,7 +55,9 @@ addEventHandler("voice_local:setPlayerBroadcast", root, function(players)
             if canPlayerBeWithinOtherPlayerStreamDistance(client, player) then
                 table.insert(broadcasts[client], player)
             else
-                iprint(eventName, "ignoring", getPlayerName(player))
+                if DEBUG_MODE then
+                    print(eventName, "ignoring", getPlayerName(player))
+                end
             end
         end
     end
@@ -71,7 +73,9 @@ addEventHandler("voice_local:addToPlayerBroadcast", root, function(player)
     end
 
     if not canPlayerBeWithinOtherPlayerStreamDistance(client, player) then
-        iprint(eventName, "ignoring", getPlayerName(player))
+        if DEBUG_MODE then
+            print(eventName, "ignoring", getPlayerName(player))
+        end
         return
     end
 

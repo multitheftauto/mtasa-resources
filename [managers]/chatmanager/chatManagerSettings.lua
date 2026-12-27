@@ -105,7 +105,7 @@ do
 end
 
 local function handleChatManagerSettingUpdate(settingKey)
-	local chatManagerReplaceFrom = "*"..resourceName.."."
+	local chatManagerReplaceFrom = "*"..getResourceName(getThisResource()).."."
 	local chatManagerReplaceTo = "*"
 	local chatManagerSettingKey = string.gsub(settingKey, chatManagerReplaceFrom, chatManagerReplaceTo)
 

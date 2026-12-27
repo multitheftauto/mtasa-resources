@@ -126,6 +126,6 @@ end
 
 addEventHandler("clientRemoveCreateIdleBriefcase", root,
 function ()
-	removeIdleBriefcase()
+	destroyIdleBriefcase()
 end
 )

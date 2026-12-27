@@ -593,7 +593,7 @@ function onCarrierVehicleExit(vehicle, seat, jacker)
 		-- remove any instructions message the jacked player might have
 		clearMessageForPlayer(source, 2)
 		-- announce that jacker jacked the orb carrier
-		if (teamGame) then
+		if (settings.teams) then
 			displayMessageForPlayers(1, getPlayerName(jacker) .. " stole the briefcase from " .. getPlayerName(source) .. "!", nil, nil, nil, 0, 0, 255, getPlayerTeam(jacker))
 			displayMessageForPlayers(1, getPlayerName(jacker) .. " stole the briefcase from " .. getPlayerName(source) .. "!", nil, nil, nil, 255, 0, 0, getPlayerTeam(jacker), true)
 		else
