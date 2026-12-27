@@ -224,10 +224,11 @@ function edfSetElementInterior(element, interior)
 			if handle then
 				return setElementInterior(handle, interior)
 			else
-				setElementData(element, "interior", interior or 0)
+				return setElementData(element, "interior", interior or 0)
 			end
 		end
 	end
+	return false
 end
 
 function edfGetElementDimension(element)
@@ -257,33 +258,35 @@ function edfGetElementAlpha(element)
 end
 
 function edfSetElementDimension(element, dimension)
-        if dimension then
-                if isBasic[getElementType(element)] then
-                        return setElementDimension(element, dimension)
-                else
-                        local handle = edfGetHandle(element)
-                        if handle then
-                                return setElementDimension(handle, dimension)
-                        else
-                                setElementData(element, "edf:dimension", dimension or 0)
-                        end
-                end
-        end
+	if dimension then
+		if isBasic[getElementType(element)] then
+			return setElementDimension(element, dimension)
+		else
+			local handle = edfGetHandle(element)
+			if handle then
+				return setElementDimension(handle, dimension)
+			else
+				return setElementData(element, "edf:dimension", dimension or 0)
+			end
+		end
+	end
+	return false
 end
 
 function edfSetElementAlpha(element, alpha)
-        if alpha then
-                if isBasic[getElementType(element)] then
-                        return setElementAlpha(element, alpha)
-                else
-                        local handle = edfGetHandle(element)
-                        if handle then
-                                return setElementAlpha(handle, alpha)
-                        else
-                                setElementData(element, "alpha", alpha or 255)
-                        end
-                end
-        end
+	if alpha then
+		if isBasic[getElementType(element)] then
+			return setElementAlpha(element, alpha)
+		else
+			local handle = edfGetHandle(element)
+			if handle then
+				return setElementAlpha(handle, alpha)
+			else
+				return setElementData(element, "alpha", alpha or 255)
+			end
+		end
+	end
+	return false
 end
 
 function edfSetElementProperty(element, property, value)

@@ -633,6 +633,9 @@ function edfCreateElement(elementType, creatorClient, fromResource, parametersTa
 		end
 
 		theElement = edfCreateBasic[elementType](childData)
+		if not theElement then
+			return false
+		end
 
 		setElementInterior(theElement, parametersTable.interior)
 		setElementDimension(theElement, parametersTable.dimension)
@@ -696,16 +699,16 @@ function edfCloneElement(theElement, editorMode )
 	local elementType = getElementType(theElement)
 
 	if not edf[creatorResource] then
-		outputDebugString("edfCreateElement: Resource '"..getResourceName(fromResource).."'s definition isn't loaded.",1)
+		outputDebugString("edfCreateElement: Resource '"..getResourceName(creatorResource).."'s definition isn't loaded.",1)
 		return false
 	end
 
 	if not edf[creatorResource]["elements"][elementType] then
-		outputDebugString("edfCreateElement: Resource '"..getResourceName(fromResource).."' doesn't define type '"..elementType.."'.",1)
+		outputDebugString("edfCreateElement: Resource '"..getResourceName(creatorResource).."' doesn't define type '"..elementType.."'.",1)
 		return false
 	end
 
-	parametersTable = {}
+	local parametersTable = {}
 	parametersTable.position = {edfGetElementPosition(theElement)} or {0,0,0}
 	parametersTable.rotation = {edfGetElementRotation(theElement)} or {0,0,0}
 	if edf[creatorResource]["elements"][elementType].data.scale then
@@ -1035,10 +1038,10 @@ function edfSetElementScale(element, scale)
 	if type(scale) == "table" then
 		scale = scale[1]
 	end
-	setElementData(ancestor, "scale", scale)
 	local etype = getElementType(element)
 	if etype == "object" then
 		if setObjectScale(element, scale) then
+			setElementData(ancestor, "scale", scale)
 			triggerEvent ( "onElementPropertyChanged", ancestor, "scale" )
 			return true
 		end
@@ -1046,11 +1049,13 @@ function edfSetElementScale(element, scale)
 		local handle = edfGetHandle(element)
 		if handle then
 			if setObjectScale(handle, scale) then
+				setElementData(ancestor, "scale", scale)
 				triggerEvent ( "onElementPropertyChanged", ancestor, "scale" )
 				return true
 			end
 		else
 			setElementData(element, "scale", scale or 1)
+			setElementData(ancestor, "scale", scale)
 			triggerEvent ( "onElementPropertyChanged", ancestor, "scale" )
 			return true
 		end
@@ -1063,15 +1068,17 @@ function edfGetElementInterior(element)
 end
 
 function edfSetElementInterior(element, interior)
-	setElementInterior(element, interior)
-	if getElementChildrenCount( element ) > 0 then
-		for k, child in ipairs( getElementChildren( element ) ) do
-			if edfGetParent(child) == edfGetParent(element) then
-				edfSetElementInterior( child, interior )
+	if setElementInterior(element, interior) then
+		if getElementChildrenCount( element ) > 0 then
+			for k, child in ipairs( getElementChildren( element ) ) do
+				if edfGetParent(child) == edfGetParent(element) then
+					edfSetElementInterior( child, interior )
+				end
 			end
 		end
+		return true
 	end
-	return true
+	return false
 end
 
 function edfGetElementDimension(element)
@@ -1098,15 +1105,17 @@ function edfSetElementDimension(element, dimension)
 end
 
 function edfSetElementAlpha(element, alpha)
-	setElementAlpha(element, alpha)
-	if getElementChildrenCount( element ) > 0 then
-		for k, child in ipairs( getElementChildren( element ) ) do
-			if edfGetParent(child) == edfGetParent(element) then
-				edfSetElementAlpha( child, alpha )
+	if setElementAlpha(element, alpha) then
+		if getElementChildrenCount( element ) > 0 then
+			for k, child in ipairs( getElementChildren( element ) ) do
+				if edfGetParent(child) == edfGetParent(element) then
+					edfSetElementAlpha( child, alpha )
+				end
 			end
 		end
+		return true
 	end
-	return true
+	return false
 end
 
 function edfSetElementProperty(element, property, value)
