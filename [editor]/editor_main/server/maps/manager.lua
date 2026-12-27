@@ -34,6 +34,7 @@ function MapIO.run(work, delay, finished, ...)
 	local thread = coroutine.create(work)
 	local function step(...)
 		local ok, result = coroutine.resume(thread, ...)
+		if not ok then outputDebugString(tostring(result), 1) end
 		if ok and coroutine.status(thread) == "suspended" then
 			setTimer(step, delay, 1)
 		else

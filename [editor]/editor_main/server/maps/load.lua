@@ -10,17 +10,8 @@ end
 local function loadDefinitions(mapNode)
 	local usedDefinitions = xmlNodeGetAttribute(mapNode, "edf:definitions")
 	if usedDefinitions then
-		local newEDF = definitionState.catalog
-		-- define all EDFs as available
-		for _, definition in ipairs(newEDF.addedEDF) do
-			table.insert(newEDF.availEDF, definition)
-		end
-		-- The map specifies a set of EDF to load
-		newEDF.addedEDF = split(usedDefinitions, 44)
-		--  Remove the added EDFs from the available
-		table.subtract(newEDF.availEDF, newEDF.addedEDF)
-		-- Un/Load the necessary definitions
-		reloadEDFDefinitions(newEDF,true)
+		local catalog = definitionState.select(split(usedDefinitions, 44))
+		reloadEDFDefinitions(catalog, true)
 	end
 end
 

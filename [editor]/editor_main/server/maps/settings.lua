@@ -102,9 +102,11 @@ function doSaveNewMapSettings( newMapSettings, hidden )
 				blockMapManager(gamemode) --Stop mapmanager from treating this like a game.  LIFE IS NOT A GAME.
 				edf.edfStartResource(gamemode)
 				table.insert(definitionState.catalog.addedEDF, gamemodeResName)
-				local index = table.find(definitionState.catalog.availEDF, gamemodeResName)
-				if index then
-					table.remove(definitionState.catalog.availEDF, index)
+				for index, name in ipairs(definitionState.catalog.availEDF) do
+					if name == gamemodeResName then
+						table.remove(definitionState.catalog.availEDF, index)
+						break
+					end
 				end
 				edfLoaded = true
 			end
@@ -159,31 +161,7 @@ function passDefaultMapSettings()
 	end
 	doSaveNewMapSettings(mapState.settings, true)
 
-	-- Unload definitions
-	local loadedDefs = edf.edfGetLoadedEDFResources()
-	for k, resourceName in ipairs(definitionState.catalog.addedEDF) do
-		if ( resourceName ~= "editor_main" ) then
-			local resource = getResourceFromName(resourceName)
-			if ( resource ) then
-				local loaded = false
-				for k2, loadedResource in ipairs(loadedDefs) do
-					if ( loadedResource == resource ) then
-						loaded = true
-						break
-					end
-				end
-				if ( loaded == true ) then
-					outputServerLog("Unloading "..resourceName.." def.")
-					outputConsole("Unloading "..resourceName.." def.")
-					edf.edfStopResource(resource)
-				end
-			else
-				table.remove(definitionState.catalog.availEDF, k)
-			end
-		end
-	end
-
-	setClientAddedEDFs({getResourceFromName("editor_main")})
+	definitionState.reset()
 	triggerClientEvent(root, "syncMapSettings", root, mapState.settings)
 end
 

@@ -20,17 +20,11 @@
 	<!-- Utils -->
 	<script src="client/controlinterface.lua" type="client" />
 	<script src="server/util.lua" type="server" />
-	<script src="server/orderedPairs.lua" type="server" />
 
-	<!-- Working dimension -->
-	<script src="workingdimension.lua" type="client" />
+	<!-- Shared resource interfaces and working dimension -->
+	<script src="shared.lua" type="shared" />
 	<export function="getWorkingDimension" type="client" />
-	<script src="workingdimension.lua" type="server" />
 	<export function="getWorkingDimension" type="server" />
-
-	<!-- Call interfaces -->
-	<script src="server/interface.lua" type="server" />
-	<script src="client/interface.lua" type="client" />
 
 	<!-- Freeroam dependency check -->
 	<script src="server/freeroam.lua" type="server" />

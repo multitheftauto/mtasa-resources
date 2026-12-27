@@ -1,90 +1,70 @@
 local definitionState = EditorState.definitions
 
-addEventHandler ( "onClientGUILoaded", root,
-	function()
-		triggerClientEvent ( source, "syncEDFDefinitions", source, definitionState.catalog )
-	end
-)
+addEventHandler("onClientGUILoaded", root, function()
+	triggerClientEvent(source, "syncEDFDefinitions", source, definitionState.catalog)
+end)
 
-function setClientAddedEDFs(resources)
-	table.map(resources, getResourceName)
-	-- move superfluous resources to available list
-	for i=#definitionState.catalog.addedEDF,1,-1 do
-		if not table.find(resources, definitionState.catalog.addedEDF[i]) then
-			table.insert(definitionState.catalog.availEDF, definitionState.catalog.addedEDF[i])
-			table.remove(definitionState.catalog.addedEDF, i)
-		end
+local function loadedResources()
+	local loaded = {}
+	for _, resource in pairs(edf.edfGetLoadedEDFResources()) do
+		loaded[resource] = true
 	end
-	-- remove added resources from available list
-	table.subtract(definitionState.catalog.availEDF, resources)
-	-- set added list
-	definitionState.catalog.addedEDF = resources
-	triggerClientEvent('syncEDFDefinitions', root, definitionState.catalog)
+	return loaded
 end
 
-function addClientEDFs(edfsToAdd)
-	for i,edfToAdd in ipairs(edfsToAdd) do
-		edfToAdd = getResourceName(edfToAdd)
-		for j,availResName in ipairs(definitionState.catalog.availEDF) do
-			if availResName == edfToAdd then
-				table.remove(definitionState.catalog.availEDF, j)
-				table.insert(definitionState.catalog.addedEDF, edfToAdd)
-				break
+addEventHandler("onResourceStart", resourceRoot, function()
+	if getResourceState(edf.res) ~= "running" then return end
+	local loaded = loadedResources()
+	local catalog = definitionState.catalog
+	catalog.availEDF, catalog.addedEDF = {}, {}
+	for _, resource in ipairs(getResources()) do
+		if resource ~= edf.res and resource ~= getThisResource() and edf.edfHasDefinition(resource) then
+			local list = loaded[resource] and catalog.addedEDF or catalog.availEDF
+			table.insert(list, getResourceName(resource))
+		end
+	end
+end)
+
+function definitionState.select(names)
+	local catalog = definitionState.catalog
+	local selected = {}
+	for _, name in ipairs(names) do selected[name] = true end
+	local available = {}
+	for _, list in ipairs({catalog.availEDF, catalog.addedEDF}) do
+		for _, name in ipairs(list) do
+			if not selected[name] then table.insert(available, name) end
+		end
+	end
+	catalog.addedEDF, catalog.availEDF = names, available
+	return catalog
+end
+
+local function updateResources(names, loaded, enable)
+	local valid = {}
+	for _, name in ipairs(names) do
+		local resource = getResourceFromName(name)
+		if resource or name == "editor_main" then table.insert(valid, name) end
+		if resource and (enable or name ~= "editor_main") and enable ~= (loaded[resource] == true) then
+			local message = (enable and "loading " or "unloading ") .. name .. " def."
+			outputServerLog(message)
+			outputConsole(message)
+			if enable then
+				blockMapManager(resource)
+				edf.edfStartResource(resource)
+			else
+				edf.edfStopResource(resource)
 			end
+			loaded[resource] = enable
 		end
 	end
-	triggerClientEvent('syncEDFDefinitions', root, definitionState.catalog)
+	return valid
 end
 
-function removeClientEDFs(edfsToRemove)
-	for i,edfToRemove in ipairs(edfsToRemove) do
-		edfToRemove = getResourceName(edfToRemove)
-		for j,addedResName in ipairs(definitionState.catalog.addedEDF) do
-			if addedResName == edfToRemove then
-				table.remove(definitionState.catalog.addedEDF, j)
-				table.insert(definitionState.catalog.availEDF, edfToRemove)
-				break
-			end
-		end
-	end
-	triggerClientEvent('syncEDFDefinitions', root, definitionState.catalog)
+function definitionState.reset()
+	local catalog = definitionState.catalog
+	catalog.addedEDF = updateResources(catalog.addedEDF, loadedResources(), false)
+	triggerClientEvent("syncEDFDefinitions", root, definitionState.select({"editor_main"}))
 end
-
-function getClientAvailableEDFs()
-	return table.map(table.shallowcopy(definitionState.catalog.availEDF), getResourceFromName)
-end
-
-function getClientAddedEDFs()
-	return table.map(table.shallowcopy(definitionState.catalog.addedEDF), getResourceFromName)
-end
-
-addEventHandler ( "onResourceStart", resourceRoot,
-	function ()
-		if getResourceState( edf.res ) == "running" then
-			local loadedDefs = edf.edfGetLoadedEDFResources()
-			--get EDF defs
-			local resources = getResources()
-			definitionState.catalog.availEDF = {}
-			definitionState.catalog.addedEDF = {}
-			for k,v in ipairs(resources) do
-				if v ~= edf.res and v ~= getThisResource() and edf.edfHasDefinition(v) then
-					local loaded = false
-					for k2, loadedResource in pairs(loadedDefs) do
-						if v == loadedResource then
-							loaded = true
-							break
-						end
-					end
-					if ( loaded ) then
-						table.insert ( definitionState.catalog.addedEDF, getResourceName ( v ) )
-					else
-						table.insert ( definitionState.catalog.availEDF, getResourceName ( v ) )
-					end
-				end
-			end
-		end
-	end
-)
 
 function reloadEDFDefinitions(newEDF,noOutput)
 	if client and not isPlayerAllowedToDoEditorAction(client,"definitions") then
@@ -96,56 +76,9 @@ function reloadEDFDefinitions(newEDF,noOutput)
 	if client and not noOutput then
 		editor_gui.outputMessage ( getPlayerName(client).." updated the loaded definitions.", root, 255, 255, 0 )
 	end
-	local loadedDefs = edf.edfGetLoadedEDFResources()
-	--load new defs
-	for k,resourceName in ipairs(newEDF.addedEDF) do
-		--check if the resource is loaded already
-		local resource = getResourceFromName ( resourceName )
-		if resource then
-			local loaded = false
-			for k2, loadedResource in ipairs(loadedDefs) do
-				if loadedResource == resource then
-					loaded = true
-					break
-				end
-			end
-			if loaded == false then
-				outputServerLog ( "loading "..resourceName.." def." )
-				outputConsole ( "loading "..resourceName.." def." )
-				--Only accept server config files and general files (for edf icons)
-				-- startResource ( getResourceFromName(resourceName),false,true,false,false,false,false,false,true)
-				blockMapManager ( resource ) --Stop mapmanager from treating this like a game.  LIFE IS NOT A GAME.
-				edf.edfStartResource ( resource )
-			end
-		else
-			if resourceName ~= "editor_main" then
-				table.remove(newEDF.addedEDF, k)
-			end
-		end
-	end
-	--unload defs
-	for k, resourceName in ipairs(newEDF.availEDF) do
-		if resourceName ~= "editor_main" then
-			local resource = getResourceFromName ( resourceName )
-			if resource then
-				local loaded = false
-				for k2, loadedResource in ipairs(loadedDefs) do
-					if loadedResource == resource then
-						loaded = true
-						break
-					end
-				end
-				if loaded == true then
-					outputServerLog ( "unloading "..resourceName.." def." )
-					outputConsole ( "unloading "..resourceName.." def." )
-					-- stopResource ( getResourceFromName(resourceName) )
-					edf.edfStopResource ( resource )
-				end
-			else
-				table.remove(newEDF.availEDF, k)
-			end
-		end
-	end
+	local loaded = loadedResources()
+	newEDF.addedEDF = updateResources(newEDF.addedEDF, loaded, true)
+	newEDF.availEDF = updateResources(newEDF.availEDF, loaded, false)
 	definitionState.catalog = newEDF
 	triggerClientEvent('syncEDFDefinitions', root, definitionState.catalog)
 end

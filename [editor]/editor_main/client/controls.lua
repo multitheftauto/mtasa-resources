@@ -1,22 +1,5 @@
 local blockMTAControls
 local thisResource = getThisResource()
-local validKeys = {
-["mouse1"]=true,["mouse2"]=true,["mouse3"]=true,["mouse4"]=true,["mouse5"]=true,
-["mouse_wheel_up"]=true,["mouse_wheel_down "]=true,["arrow_l"]=true,["arrow_u"]=true,
-["arrow_r"]=true,["arrow_d "]=true,["0"]=true,["1"]=true,["2"]=true,["3"]=true,["4"]=true,
-["5"]=true,["6"]=true,["7"]=true,["8"]=true,["9"]=true,["a"]=true,["b"]=true,["c"]=true,
-["d"]=true,["e"]=true,["f"]=true,["g"]=true,["h"]=true,["i"]=true,["j"]=true,["k"]=true,
-["l"]=true,["m"]=true,["n"]=true,["o"]=true,["p"]=true,["q"]=true,["r"]=true,["s"]=true,
-["t"]=true,["u"]=true,["v"]=true,["w"]=true,["x"]=true,["y"]=true,["z"]=true,["num_0"]=true,
-["num_1"]=true,["num_2"]=true,["num_3"]=true,["num_4"]=true,["num_5"]=true,["num_6"]=true,
-["num_7"]=true,["num_8"]=true,["num_9"]=true,["num_mul"]=true,["num_add"]=true,["num_sep"]=true,
-["num_sub"]=true,["num_div"]=true,["num_dec "]=true,["F1"]=true,["F2"]=true,["F3"]=true,["F4"]=true,
-["F5"]=true,["F6"]=true,["F7"]=true,["F8"]=true,["F9"]=true,["F10"]=true,["F11"]=true,["F12 "]=true,
-["backspace"]=true,["tab"]=true,["lalt"]=true,["ralt"]=true,["enter"]=true,["space"]=true,["pgup"]=true,
-["pgdn"]=true,["end"]=true,["home"]=true,["insert"]=true,["delete"]=true,["lshift"]=true,["rshift"]=true,
-["lctrl"]=true,["rctrl"]=true,["["]=true,["]"]=true,["pause"]=true,["capslock"]=true,["scroll"]=true,
-[";"]=true,[","]=true,["-"]=true,["."]=true,["/"]=true,["#"]=true,["\\"]=true,["="]=true }
-
 
 local defaultControls = {
 
@@ -82,25 +65,20 @@ function getControls()
 	return EditorState.controls
 end
 
---Turn all controls into commands
-addEvent ( "onControlPressed" )
-local function parseControls ( command, keyState )
-	--Get the key name
-	local key = ""
-	for i,control in ipairs(defaultControls) do
-		if control.friendlyName == command then
-			key = control.name
-		end
-	end
-	keyState = keyState or "down"
-	triggerEvent ( "onControlPressed", localPlayer, key, keyState )
+addEvent("onControlPressed")
+local commands = {}
+
+local function parseControls(command, keyState)
+	triggerEvent("onControlPressed", localPlayer, commands[command], keyState or "down")
 end
 
 function processControls()
-	for i,control in ipairs(defaultControls) do
-		addCommandHandler ( control.friendlyName, parseControls )
-		bindKey ( EditorState.controls[control.name], "down", control.friendlyName )
-		bindKey ( EditorState.controls[control.name], "up", control.friendlyName, "up" )
+	for _, control in ipairs(defaultControls) do
+		local key = EditorState.controls[control.name]
+		commands[control.friendlyName] = control.name
+		addCommandHandler(control.friendlyName, parseControls)
+		bindKey(key, "down", control.friendlyName)
+		bindKey(key, "up", control.friendlyName, "up")
 	end
 end
 
@@ -121,12 +99,6 @@ addEventHandler("onClientResourceStart", root,
 )
 
 --Disable MTA controls when holding LCTRL
-function blockMTAControls(key,state)
-	if state == "down" then
-		toggleAllControls(false,false,true)
-	else
-		toggleAllControls(true,false,true)
-	end
+function blockMTAControls(key, state)
+	toggleAllControls(state ~= "down", false, true)
 end
-
-
