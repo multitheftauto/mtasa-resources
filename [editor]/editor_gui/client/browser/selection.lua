@@ -1,5 +1,6 @@
 local browser = GUIState.browser
 local gui = browser.gui
+local preview = browser.preview
 
 function browser.gridlistSelect(row)
 	local item = gui.list:getSelectedText()
@@ -9,11 +10,11 @@ function browser.gridlistSelect(row)
 		return
 	end
 	local model = tonumber(item[2])
-	browserSetElementModel(browser.elementType, model)
+	preview.setModel(model)
 	browser.setStatus(row .. " / " .. gui.list.rowCount, item[1] .. " [" .. model .. "]")
 	if not isCursorShowing() then
 		if isElement(browser.mainElement) then enableElementLook(true, browser.mainElement) end
-		removeEventHandler("onClientRender", root, rotateMesh)
+		preview.stopRotation()
 	end
 	if GUIState.tutorial.flags.callBack then tutorialNext() end
 end
@@ -37,16 +38,15 @@ function browser.toggleCursor()
 		editor_main.showCursor(true)
 		disableElementLook(true)
 		guiSetVisible(gui.window, true)
-		browser.rotationStart = getTickCount() - (browser.rotationElapsed or 0)
-		addEventHandler("onClientRender", root, rotateMesh)
+		preview.startRotation(true)
 		local model = tonumber(gui.list:getSelectedText()[2])
-		browserSetElementModel(browser.elementType, model)
+		preview.setModel(model)
 	else
 		editor_main.showCursor(false)
 		guiSetVisible(gui.window, false)
 		if isElement(browser.mainElement) then
 			enableElementLook(true, browser.mainElement, 270, -15)
 		end
-		removeEventHandler("onClientRender", root, rotateMesh)
+		preview.stopRotation()
 	end
 end

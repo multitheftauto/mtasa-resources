@@ -1,0 +1,85 @@
+local browser = GUIState.browser
+local preview = browser.preview
+
+local create = {}
+local update = {}
+local pedTimer
+
+function create.vehicleID(model)
+	local vehicle = createVehicle(model, preview.x, preview.y, preview.z, 0, 0, preview.angle, "MAP EDIT")
+	if not vehicle then return false end
+	setElementStreamable(vehicle, false)
+	setElementCollisionsEnabled(vehicle, false)
+	setElementFrozen(vehicle, true)
+	return vehicle
+end
+
+function update.vehicleID(vehicle, z, reused)
+	for door = 0, 5 do setVehicleDoorState(vehicle, door, 0) end
+	if reused then fixVehicle(vehicle) end
+	if getVehicleType(vehicle) == "Train" then setTrainDerailed(vehicle, true) end
+	setElementPosition(vehicle, preview.x, preview.y, z)
+end
+
+function create.objectID(model)
+	return createObject(model, preview.x, preview.y, preview.z, 0, 0, preview.angle, true)
+end
+
+function update.objectID(object, z)
+	setElementDoubleSided(object, guiCheckBoxGetSelected(browser.gui.doubleside))
+	setElementPosition(object, preview.x, preview.y, z)
+end
+
+function create.skinID(model, z)
+	local ped = createPed(model, preview.x, preview.y, z, preview.angle)
+	if ped then setElementCollisionsEnabled(ped, false) end
+	return ped
+end
+
+local function cancelPedRotation()
+	if pedTimer and isTimer(pedTimer) then killTimer(pedTimer) end
+	pedTimer = nil
+end
+
+function update.skinID(ped)
+	cancelPedRotation()
+	local angle = preview.angle
+	pedTimer = setTimer(function()
+		pedTimer = nil
+		if isElement(ped) then setElementRotation(ped, 0, 0, angle, "default", true) end
+	end, 50, 1)
+end
+
+function preview.clearModel()
+	cancelPedRotation()
+	if isElement(browser.mainElement) then
+		setElementAlpha(browser.mainElement, 255)
+		destroyElement(browser.mainElement)
+	end
+	browser.mainElement = nil
+end
+
+function preview.setModel(model)
+	local kind = browser.elementType
+	if not model or not create[kind] then return false end
+	disableElementLook(true)
+	local z = preview.z
+	if kind ~= "objectID" then z = z + (getTickCount() % 20) / 100 end
+	if kind == "vehicleID" then z = z + 0.001 end
+
+	local element = browser.mainElement
+	local reused = isElement(element)
+	if reused then
+		if not setElementModel(element, model) then return false end
+	else
+		element = create[kind](model, z)
+		if not element then return false end
+		browser.mainElement = element
+		setElementDimension(element, browser.dimension)
+		setElementInterior(element, 14)
+	end
+	update[kind](element, z, reused)
+	setElementAlpha(element, 255)
+	preview.frame[kind](element, z)
+	return true
+end

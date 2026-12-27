@@ -1,11 +1,11 @@
 local browser = GUIState.browser
 local gui = browser.gui
+local preview = browser.preview
 
 local remembered = {}
 local session
 
 local function enterPreview()
-	local preview = browser.preview
 	browser.dimension = editor_main.getWorkingDimension() + 3
 	setElementDimension(localPlayer, browser.dimension)
 	setPlayerHudComponentVisible("radar", false)
@@ -17,18 +17,14 @@ local function enterPreview()
 	browser.look.up = "browser_zoom_in"
 	browser.look.down = "browser_zoom_out"
 	setFreelookEvents(true)
-	addEventHandler("onClientRender", root, rotateMesh)
+	preview.startRotation()
 end
 
 local function leavePreview()
 	if isElementLookEnabled() then disableElementLook(true) end
 	setFreelookEvents(false)
-	removeEventHandler("onClientRender", root, rotateMesh)
-	if isElement(browser.mainElement) then
-		setElementAlpha(browser.mainElement, 255)
-		destroyElement(browser.mainElement)
-	end
-	browser.mainElement = nil
+	preview.stopRotation()
+	preview.clearModel()
 	setElementDimension(localPlayer, editor_main.getWorkingDimension())
 	setCameraInterior(session.interior)
 	resetSkyGradient()
