@@ -73,7 +73,7 @@ function aCommand(admin, command, ...)
                 )
             end
         else
-            outputChatBox("Access denied for '" .. tostring(action) .. "'", admin, 255, 168, 0)
+            outputChatBox("Access denied for '" .. tostring(call.action) .. "'", admin, 255, 168, 0)
         end
     end
 end
@@ -102,6 +102,8 @@ function aCommandToArgs(argv, args)
                 local string = ""
                 for i = id, #argv do
                     string = string .. " " .. argv[i]
+                end
+                for i = #argv, id + 1, -1 do
                     table.remove(argv, i)
                 end
                 argv[id] = string

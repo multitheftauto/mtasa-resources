@@ -143,7 +143,7 @@ function onResourceStart_brmain ( resource )
 		end
 	elseif ( resource == getResourceFromName ( "scoreboard" ) ) then
 		-- add points column to scoreboard if it just already loaded
-	    setTimer ( call, 5000, 1, scoreboardResource, "addScoreboardColumn", "points" )
+	    setTimer ( call, 5000, 1, resource, "addScoreboardColumn", "points" )
 		debugMessage ( "Scoreboard just started: Adding points column in 5 seconds..." )
 	end
 end
