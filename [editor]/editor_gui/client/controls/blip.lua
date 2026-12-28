@@ -1,113 +1,79 @@
-editingControl.register("blipID", {
+local blip = {
 	default = {
-		x = 0,
-		y = 0,
-		width = 200,
-		height = 20,
-		iconY = 2,
-		iconWidth = 16,
-		iconHeight = 16,
-		iconPadding = 7,
-		idWidth = 60,
-		browserWidth = 260,
-		browserHeight = 270,
-		relative = false,
+		x = 0, y = 0, width = 200, height = 20, relative = false, value = 0,
+		iconY = 2, iconWidth = 16, iconHeight = 16, iconPadding = 7, idWidth = 60,
+		browserWidth = 260, browserHeight = 270,
 	},
-	constructor = function( self, info )
-		self.value = info.value
-		self.parent = info.parent
+}
+editingControl.register("blipID", blip)
 
-		self.GUI.icon = guiCreateStaticImage(info.x, info.y + info.iconY,
-		                                     info.iconWidth, info.iconHeight,
-						     "client/images/blips/" .. tostring(self.value) .. ".png",
-						     info.relative, info.parent)
+local function iconPath(id)
+	return "client/images/blips/" .. id .. ".png"
+end
 
-		local info_mt = {__index=info}
-		local infoID = setmetatable( {value=info.value, width=info.idWidth,
-		                              x=info.x + info.iconWidth + info.iconPadding,
-					      min=0, max=63}, info_mt )
+local function iconID(value)
+	local id = tonumber(value)
+	if id then return math.max(0, math.min(63, math.floor(id))) end
+end
 
-		self.children.ID = editingControl.natural:create(infoID)
-		self.children.ID:addChangeHandler(function() self:setValue(self.children.ID:getValue()) end)
+function blip:constructor(info)
+	self.value = iconID(info.value) or 0
+	self.browserWidth, self.browserHeight = info.browserWidth, info.browserHeight
+	self.GUI.icon = guiCreateStaticImage(info.x, info.y + info.iconY, info.iconWidth, info.iconHeight,
+		iconPath(self.value), info.relative, info.parent)
 
-		local changeX = info.x + info.iconWidth + info.idWidth + info.iconPadding
-		local changeWidth = info.width - info.iconWidth - info.idWidth - info.iconPadding
-		self.GUI.change = guiCreateButton(changeX, info.y,
-		                                  changeWidth, info.height,
-						  "Change", info.relative, info.parent)
-		self:addHandler("onClientGUIClick", self.GUI.change, self.openBrowser, false)
+	local offset = info.iconWidth + info.iconPadding
+	self.children.ID = editingControl.natural:create{
+		x = info.x + offset, y = info.y, width = info.idWidth, height = info.height,
+		relative = info.relative, parent = info.parent, value = self.value, min = 0, max = 63,
+	}
+	self.children.ID:addChangeHandler(function(field)
+		local id = field:getValue()
+		if id and id ~= self.value then self:setValue(id) end
+	end)
 
-		local screenWidth, screenHeight
-		if info.relative then
-			screenWidth, screenHeight = 1,1
-		else
-			screenWidth, screenHeight = guiGetScreenSize()
-		end
-		local browserX = screenWidth - info.browserWidth
-		local browserY = (screenHeight - info.browserHeight) / 2
+	offset = offset + info.idWidth
+	self.GUI.change = guiCreateButton(info.x + offset, info.y, info.width - offset, info.height,
+		"Change", info.relative, info.parent)
+	self:addHandler("onClientGUIClick", self.GUI.change, self.openBrowser)
+	return self
+end
 
-		self.WGUI.browser = guiCreateWindow(browserX, browserY,
-		                                   info.browserWidth, info.browserHeight,
-						   "Choose an icon", info.relative)
-		guiSetVisible(self.WGUI.browser, false)
-		self.browserActive = false
+function blip:setValue(value)
+	local id = iconID(value)
+	if not id then return false end
+	self.value = id
+	if self.children.ID:getValue() ~= id then self.children.ID:setValue(id) end
+	guiStaticImageLoadImage(self.GUI.icon, iconPath(id))
+	self:callChangeHandlers()
+	return true
+end
 
-		self.WGUI.browserIcons = {}
-		for i=0,7 do
-			for j=0,7 do
-				local iconX = 12 + (j*30)
-				local iconY = 25 + (i*30)
-				local id = i*8+j
-				self.WGUI.browserIcons[id] = guiCreateStaticImage(iconX, iconY, 24, 24,
-				                                                 "client/images/blips/"..id..".png",
-										 false, self.WGUI.browser)
-			end
-		end
+function blip:getValue()
+	return self.value
+end
 
-		return self
-	end,
-	setValue = function( self, value )
-		if value and not self.avoidRecursion then
-			self.avoidRecursion = true
-			self.children.ID:setValue(value)
-			self.avoidRecursion = false
+function blip:openBrowser()
+	if self.WGUI.browser then return guiSetVisible(self.WGUI.browser, true) end
+	local width, height = self.browserWidth, self.browserHeight
+	local window = guiCreateWindow(GUIState.screenX - width, (GUIState.screenY - height) / 2,
+		width, height, "Choose an icon", false)
+	self.WGUI.browser = window
+	local icons = {}
+	for id = 0, 63 do
+		local x, y = 12 + id % 8 * 30, 25 + math.floor(id / 8) * 30
+		local icon = guiCreateStaticImage(x, y, 24, 24, iconPath(id), false, window)
+		icons[icon] = id
+	end
+	self:addHandler("onClientGUIClick", window, function(control, button)
+		local id = icons[source]
+		if button ~= "left" or not id then return end
+		guiSetVisible(window, false)
+		control:setValue(id)
+	end, true)
+end
 
-			self.value = value
-			guiStaticImageLoadImage(self.GUI.icon, "client/images/blips/" .. tostring(self.value) .. ".png")
-
-			self:callChangeHandlers()
-		end
-	end,
-	getValue = function( self )
-		return self.value
-	end,
-	openBrowser = function( self )
-		if not self.browserActive then
-			guiSetVisible(self.WGUI.browser, true)
-			self:addHandler("onClientGUIClick", self.WGUI.browser, self.browserClick, true)
-			self.browserActive = true
-		end
-	end,
-	closeBrowser = function( self )
-		if self.browserActive then
-			guiSetVisible(self.WGUI.browser, false)
-			self:removeHandler()
-			self.browserActive = false
-		end
-	end,
-	browserClick = function( self, button, buttonState )
-		if button ~= "left" then return end
-
-		for id=0, 63 do
-			if self.WGUI.browserIcons[id] == source then
-				self:closeBrowser()
-				self:setValue(id)
-				break
-			end
-		end
-	end,
-	focus = function(self)
-		setCursorPosition ( self:screenPosition(self.WGUI.browser) )
-		self:openBrowser()
-	end,
-})
+function blip:focus()
+	self:openBrowser()
+	setCursorPosition(self:screenPosition(self.WGUI.browser))
+end
