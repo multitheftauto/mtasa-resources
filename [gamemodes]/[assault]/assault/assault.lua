@@ -981,7 +981,11 @@ function addPoints( player, add )
 end
 
 function pointsOnPlayerWasted( source, ammo, killer )
-	if (source == killer or killer == false) then
+	if (killer and getElementType(killer) == "vehicle") then
+		killer = getVehicleOccupant(killer)
+	end
+
+	if (source == killer or not isElement(killer) or getElementType(killer) ~= "player") then
 		addPoints(source, -1)
 	elseif (getPlayerTeam(source) == getPlayerTeam(killer)) then
 		addPoints(killer,-1)
