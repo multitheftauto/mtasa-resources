@@ -1,59 +1,33 @@
-local camDistance = 5
-local elementDiameter = 1
-local snapElement
+local visibleElements = {object=true, vehicle=true, marker=true, pickup=true, ped=true}
+local pending
 
-local visibleElements = { object=true, vehicle=true,marker=true,pickup=true,ped=true }
-
-function autoSnap ( element )
-	if not isElement ( element ) then return false end
-	local edfElem   = edf.edfGetAncestor ( element )
-	local edfHandle = edf.edfGetHandle ( edfElem )
-	if ( edfElem ) then
-		if ( edfHandle ) then
-			element = edfHandle
-		else
-			element = edfElem
-		end
-	else return false end
-	--Check if the element exists in the 3D word
-	local elemX,elemY,elemZ = getElementPosition ( element )
-	if not elemX or not elemY or not elemZ then return false end
-
-	--check if its a visible element, if its not then leave the camera at its arbitrary position
-	if not visibleElements[getElementType(element)] then return false end
-	--
-	local radius = edf.edfGetElementRadius ( element )
-	if not radius then
-		--Lets assume the radius is 5 and try again next frame
-		radius = 5
-		if not snapElement then
-			addEventHandler ( "onClientRender", root, autoSnapNextFrame )
-		end
-		snapElement = element
-	else
-		snapElement = nil
-	end
-	local maxDist = radius
-	--
-	local realDistance = ( maxDist / elementDiameter ) * camDistance
-	local camX,camY,camZ,cameraLookX,cameraLookY,cameraLookZ = getCameraMatrix()
-	--we move backwards from the camera angle, invert the vector
-	local distance = getDistanceBetweenPoints3D ( camX,camY,camZ,cameraLookX,cameraLookY,cameraLookZ )
-	local vectorX = camX - cameraLookX
-	local vectorY = camY - cameraLookY
-	local vectorZ = camZ - cameraLookZ
-	local ratio = realDistance / distance
-	vectorX = vectorX * ratio
-	vectorY = vectorY * ratio
-	vectorZ = vectorZ * ratio
-	-- calculate a camera position based on the current position and an offset based on the new vector
-	local camPosX = elemX + vectorX
-	local camPosY = elemY + vectorY
-	local camPosZ = elemZ + vectorZ
-	return setCameraMatrix ( camPosX, camPosY, camPosZ, elemX,elemY,elemZ )
+function cancelAutoSnap()
+	if not pending then return end
+	removeEventHandler("onClientRender", root, pending)
+	pending = nil
 end
 
-function autoSnapNextFrame()
-	autoSnap ( snapElement )
-	removeEventHandler ( "onClientRender", root, autoSnapNextFrame )
+function autoSnap(element, retry)
+	cancelAutoSnap()
+	if not isElement(element) then return false end
+	local owner = edf.edfGetAncestor(element)
+	if not owner then return false end
+	element = edf.edfGetHandle(owner) or owner
+	if not visibleElements[getElementType(element)] then return false end
+	local x, y, z = getElementPosition(element)
+	if not x then return false end
+
+	local radius = edf.edfGetElementRadius(element)
+	if not radius or radius <= 0 then
+		if retry then return false end
+		-- Use a fallback while the model streams in, then retry once.
+		radius = 5
+		pending = function() autoSnap(owner, true) end
+		addEventHandler("onClientRender", root, pending)
+	end
+	local cx, cy, cz, lx, ly, lz = getCameraMatrix()
+	local distance = getDistanceBetweenPoints3D(cx, cy, cz, lx, ly, lz)
+	if distance == 0 then return false end
+	local ratio = radius * 5 / distance
+	return setCameraMatrix(x + (cx - lx) * ratio, y + (cy - ly) * ratio, z + (cz - lz) * ratio, x, y, z)
 end

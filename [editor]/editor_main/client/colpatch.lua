@@ -172,22 +172,33 @@ local function disablePatches()
 	objects = nil
 end
 
-local worker, timer
+local worker, timer, requested
+local initialized = false
 local function runBatch()
 	local ok, err = coroutine.resume(worker)
 	if not ok then outputDebugString("Collision patches: " .. tostring(err), 1) end
 	if coroutine.status(worker) == "suspended" then return end
 	killTimer(timer)
 	worker, timer = nil, nil
+	if ok and requested ~= (collisions ~= nil) then toggleColPatch(requested) end
 end
 
 function toggleColPatch(value)
+	requested = not not value
+	if not initialized or worker then return true end
 	if not archive or not placements then return false, false end
 	local loaded = collisions ~= nil
-	if worker or loaded == (not not value) then return false, loaded end
+	if loaded == requested then return false, loaded end
 
-	worker = coroutine.create(value and enablePatches or disablePatches)
+	worker = coroutine.create(requested and enablePatches or disablePatches)
 	timer = setTimer(runBatch, 0, 0)
 	runBatch()
 	return true
+end
+
+function initializeColPatches()
+	loadColPatchArchive()
+	loadColPatchPlacements()
+	initialized = true
+	if requested then toggleColPatch(true) end
 end

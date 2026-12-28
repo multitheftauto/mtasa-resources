@@ -16,16 +16,18 @@ function setMode(newMode)
 		return
 	end
 
+	if newMode and editor.mode == newMode then return true end
+
 	if not isElement(editor.selectedElement) then
-		editor.selectedElement = nil
+		editor.selectedElement, editor.selectedPart = nil, nil
 	end
 
 	if newMode == editor.CAMERA_MODE then
-		if (editor.selectedElement and editor.submode == editor.MOUSE_SUBMODE) then
+		if (editor.selectedPart and editor.submode == editor.MOUSE_SUBMODE) then
 			Movement.cursor.detachElement()
 			Movement.sync(editor.selectedElement, editor.selectedPart)
 			showCursor(false)
-			Movement.freecam.attachElement(edf.edfGetHandle(editor.selectedElement) or editor.selectedElement)
+			Movement.freecam.attachElement(editor.selectedPart)
 		else
 			showCursor(false)
 		end
@@ -46,11 +48,11 @@ function setMode(newMode)
 
 		return true
 	elseif newMode == editor.CURSOR_MODE then
-		if (editor.selectedElement and editor.submode == editor.MOUSE_SUBMODE) then
+		if (editor.selectedPart and editor.submode == editor.MOUSE_SUBMODE) then
 			Movement.freecam.detachElement()
 			Movement.sync(editor.selectedElement, editor.selectedPart)
 			showCursor(true)
-			Movement.cursor.attachElement(edf.edfGetHandle(editor.selectedElement) or editor.selectedElement)
+			Movement.cursor.attachElement(editor.selectedPart)
 		else
 			showCursor(true)
 		end

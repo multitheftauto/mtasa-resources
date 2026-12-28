@@ -41,12 +41,18 @@ local function showBackupSettings()
 			x = 0.02, y = 0.2, width = 0.3, height = 0.07, relative = true, parent = parent
 		}
 	end
+	guiSetEnabled(dialog.serverTab, true)
 	dialog.enableDumpSave:setValue(backup.enabled)
 	dialog.dumpSaveInterval:setValue(backup.interval)
 end
 
 addEvent("enableServerSettings", true)
 addEventHandler("enableServerSettings", root, function(enabled, interval)
+	if enabled == nil then
+		backup = nil
+		if dialog.serverTab then guiSetEnabled(dialog.serverTab, false) end
+		return
+	end
 	backup = {enabled = enabled, interval = interval}
 	showBackupSettings()
 end)

@@ -49,19 +49,25 @@ function resetGamemodeEditor()
 	guiGridListSetSelectedItem(controls.settingsList, -1, -1)
 end
 
-function refreshGamemodeSettings()
-	resetGamemodeEditor()
-	rows, values = {}, {}
-	local list = controls.settingsList
-	local settings = mapState.settings
-	local saved = {}
-	for index, value in pairs(settings.gamemodeSettings or {}) do
-		local data = settings.rowData and settings.rowData[index]
+local function remember(saved, dataByRow, valuesByRow)
+	if not dataByRow then return end
+	for index, value in pairs(valuesByRow or {}) do
+		local data = dataByRow[index]
 		if data and data.resourceName and data.internalName then
 			saved[data.resourceName] = saved[data.resourceName] or {}
 			saved[data.resourceName][data.internalName] = value
 		end
 	end
+end
+
+function refreshGamemodeSettings(keepDraft)
+	resetGamemodeEditor()
+	local list = controls.settingsList
+	local settings = mapState.settings
+	local saved = {}
+	remember(saved, settings.rowData, settings.gamemodeSettings)
+	if keepDraft then remember(saved, rows, values) end
+	rows, values = {}, {}
 	guiGridListClear(list)
 	for resource, definitionsByName in pairs(definitions) do
 		if next(definitionsByName) then
@@ -98,12 +104,12 @@ end
 -- A definition notification is not a user edit. Only OK submits settings.
 addEventHandler("doLoadEDF", root, function(edf, resource)
 	definitions[resource] = edf.settings
-	refreshGamemodeSettings()
+	refreshGamemodeSettings(true)
 end)
 
 addEventHandler("doUnloadEDF", root, function(resource)
 	definitions[resource] = nil
-	refreshGamemodeSettings()
+	refreshGamemodeSettings(true)
 end)
 
 addEventHandler("saveloadtest_return", root, function(command)

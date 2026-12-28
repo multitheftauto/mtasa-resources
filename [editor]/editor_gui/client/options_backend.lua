@@ -62,7 +62,10 @@ function Options.resetControls(useDefaults)
 end
 
 function Options.load()
-	settingsXML = xmlLoadFile("settings.xml") or xmlCreateFile("settings.xml", "settings")
+	settingsXML = xmlLoadFile("settings.xml")
+	if not settingsXML and not fileExists("settings.xml") then
+		settingsXML = xmlCreateFile("settings.xml", "settings")
+	end
 	if not settingsXML then
 		outputMessage("Could not open map editor settings. Using defaults.", 255, 0, 0)
 	end

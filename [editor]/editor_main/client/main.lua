@@ -35,8 +35,7 @@ function startEditor()
 	bindInput()
 
 	initializeStreamedElements()
-	loadColPatchArchive()
-	loadColPatchPlacements()
+	initializeColPatches()
 end
 
 function stopEditor()

@@ -67,11 +67,16 @@ local function confirmMapSettings()
 	if not hour or not minute or hour > 23 or minute > 59 then return invalid("time") end
 	local minimum = tonumber(mapsettings.minplayers:getValue())
 	local maximum = tonumber(mapsettings.maxplayers:getValue())
-	if not minimum then return invalid('"Minimum Players"') end
-	if not maximum or minimum >= maximum then return invalid('"Maximum Players"') end
+	if not minimum or minimum < 0 or minimum % 1 ~= 0 then return invalid('"Minimum Players"') end
+	if not maximum or maximum % 1 ~= 0 or minimum >= maximum then return invalid('"Maximum Players"') end
 
 	for _, name in ipairs({"gamespeed", "gravity", "waveheight"}) do
-		if not tonumber(mapsettings[name]:getValue()) then mapsettings[name]:setValue(mapState.settings[name]) end
+		local value = tonumber(mapsettings[name]:getValue())
+		if not value then
+			mapsettings[name]:setValue(mapState.settings[name])
+		elseif (name == "gamespeed" and (value < 0 or value > 10)) or (name == "gravity" and math.abs(value) > 1) then
+			return invalid(name)
+		end
 	end
 	if guiRadioButtonGetSelected(mapsettings.radioCustom) and not tonumber(mapsettings.customWeather:getValue()) then
 		guiRadioButtonSetSelected(mapsettings.radioPreset, true)
@@ -139,22 +144,22 @@ function createMapSettings()
 	guiCreateMinimalLabel ( 0.02, 0.2, "Weather:", true, environment )
 	mapsettings.radioPreset = guiCreateRadioButton ( 0.12, 0.2, 0.1, 0.06, "Preset", true, environment )
 	guiRadioButtonSetSelected ( mapsettings.radioPreset, true )
-	addEventHandler ( "onClientGUIMouseDown", mapsettings.radioPreset, mapsettings_radioChange )
+	addEventHandler ( "onClientGUIClick", mapsettings.radioPreset, mapsettings_radioChange )
 	mapsettings.weather = editingControl.dropdown:create{x = 0.25, y = 0.2, width = 0.45, height = 0.07, dropWidth = 0.45, dropHeight = 0.8, relative = true, parent = environment, positive = true, maxLength = 3, rows = weather}
 	mapsettings.weather:addChangeHandler(function(self) if self:getRow() then setWeather(self:getRow() - 1) end end )
 	--
 	mapsettings.radioCustom = guiCreateRadioButton ( 0.12, 0.32, 0.1, 0.06, "Custom", true, environment )
 	mapsettings.customWeather = editingControl.natural:create{x = 0.25, y = 0.32, width = 0.08, height = 0.11, relative = true, parent = environment, positive = true, max = 255, enabled = false}
 	mapsettings.customWeather:addChangeHandler(function(self) local value = self:getValue() or 0 setWeather(value) end )
-	addEventHandler ( "onClientGUIMouseDown", mapsettings.radioCustom, mapsettings_radioChange )
+	addEventHandler ( "onClientGUIClick", mapsettings.radioCustom, mapsettings_radioChange )
 	--
 	local function numberField(label, labelX, labelY, options)
 		guiCreateMinimalLabel(labelX, labelY, label .. ":", true, environment)
 		options.width, options.height = options.width or 0.08, 0.11
-		options.parent, options.relative, options.positive = environment, true, true
+		options.parent, options.relative = environment, true
 		return editingControl.number:create(options)
 	end
-	mapsettings.gamespeed = numberField("Gamespeed", 0.02, 0.50, {x = 0.16, y = 0.48, maxLength = 3})
+	mapsettings.gamespeed = numberField("Gamespeed", 0.02, 0.50, {x = 0.16, y = 0.48})
 	mapsettings.gravity = numberField("Gravity", 0.02, 0.68, {x = 0.16, y = 0.64})
 	mapsettings.waveheight = numberField("Wave Height", 0.02, 0.86, {x = 0.16, y = 0.82, width = 0.1, min = 0, max = 100})
 	mapsettings.minplayers = numberField("Minimum players", 0.35, 0.50, {x = 0.52, y = 0.48, maxLength = 3, max = 128})
@@ -179,7 +184,7 @@ function createMapSettings()
 	guiSetFont ( mapsettings.description, "default-small" )
 	guiLabelSetHorizontalAlign ( mapsettings.description, "left", true )
 	resetGamemodeEditor()
-	addEventHandler("onClientGUIMouseDown", mapsettings.settingsList, settingsListClicked, false)
+	addEventHandler("onClientGUIClick", mapsettings.settingsList, settingsListClicked, false)
 	local function metaField(label, y, x, width, length)
 		guiCreateMinimalLabel(0.02, y + 0.02, label .. ":", true, mapsettings.metaTab)
 		return editingControl.string:create{

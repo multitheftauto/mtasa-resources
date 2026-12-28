@@ -51,6 +51,20 @@ local function showServerSettings(player, account)
 	end
 end
 
+local function refreshServerSettings()
+	for _, player in ipairs(getElementsByType("player")) do
+		showServerSettings(player, getPlayerAccount(player))
+	end
+end
+
+addEventHandler("onClientGUILoaded", root, function()
+	showServerSettings(source, getPlayerAccount(source))
+end)
+
+addEventHandler("onPlayerLogout", root, function()
+	triggerClientEvent(source, "enableServerSettings", source)
+end)
+
 addEventHandler("onPlayerLogin", root, function(_, account)
 	showServerSettings(source, account)
 end)
@@ -65,6 +79,7 @@ addEventHandler("dumpSaveSettings", root, function(enabled, interval)
 	set("enableDumpSave", tostring(enabled))
 	dumpInterval = interval * 1000
 	scheduleAutosave(enabled)
+	refreshServerSettings()
 end)
 
 local function notifyFirstPlayer()
@@ -92,7 +107,5 @@ function MapIO.startAutosave()
 		end
 		scheduleAutosave(true)
 	end
-	for _, player in ipairs(getElementsByType("player")) do
-		showServerSettings(player, getPlayerAccount(player))
-	end
+	refreshServerSettings()
 end

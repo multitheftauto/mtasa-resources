@@ -51,10 +51,11 @@ function browser.gridlistClick()
 	end
 	guiSetEnabled(gui.restore, canRestore(element))
 	if not element then
+		cancelAutoSnap()
 		browser.clearIsolation()
 		return
 	end
-	if GUIState.options.autosnap:getValue() then autoSnap(element) end
+	if GUIState.options.autosnap:getValue() then autoSnap(element) else cancelAutoSnap() end
 	if isolated then isolate(element) end
 end
 
@@ -101,6 +102,7 @@ end
 function closeCurrentBrowser()
 	if not browser.showing then return end
 	browser.showing = false
+	cancelAutoSnap()
 	local callback = browser.callback
 	local element = selectedElement()
 	browser.callback = nil

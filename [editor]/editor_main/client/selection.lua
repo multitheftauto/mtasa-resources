@@ -70,7 +70,7 @@ function selectElement(element, submode, shortcut, dropreleaseLock, dropclonedro
 	if not triggerEvent ( "onClientElementSelect", element, submode, shortcut ) then return false end
 
 	if editor.selectedElement then
-		dropElement(dropreleaseLock, dropclonedrop)
+		if dropElement(dropreleaseLock, dropclonedrop) == false then return false end
 	end
 
 	-- check the editing lock
@@ -139,6 +139,18 @@ function selectElement(element, submode, shortcut, dropreleaseLock, dropclonedro
 	return true
 end
 
+local function detachSelection()
+	if not editor.selectedPart then return end
+	Movement.getForSubmode(editor.submode).detachElement()
+	if isElement(g_editorBlip) then destroyElement(g_editorBlip) end
+	g_editorBlip = nil
+	if editor.submode == editor.KEYBOARD_SUBMODE then
+		showGridlines(false)
+		if isElement(editor.arrowMarker) then destroyElement(editor.arrowMarker) end
+		editor.arrowMarker = nil
+	end
+end
+
 function dropElement(releaseLock,clonedrop)
 	if not editor.selectedElement or not isElement(editor.selectedElement) then
 		return false
@@ -154,18 +166,7 @@ function dropElement(releaseLock,clonedrop)
 	-- re-enable collisions for all parts
 	setRepresentationCollisionsEnabled(editor.selectedElement, true)
 
-	if editor.selectedPart then
-		assert(Movement.getForSubmode(editor.submode).detachElement(), "movement failed when detaching element: " .. tostring(getElementType(editor.selectedElement)))
-
-		--destroy the editor blip and keyboard arrow pointing to the handle
-		destroyElement(g_editorBlip)
-		if (editor.submode == editor.KEYBOARD_SUBMODE) then
-			showGridlines ( false )
-			destroyElement(editor.arrowMarker)
-			editor.arrowMarker = nil
-		end
-	end
-
+	detachSelection()
 	Movement.sync(editor.selectedElement, editor.selectedPart, true, releaseLock)
 
 	-- Clear rotation as it can be rotated by other players
@@ -198,7 +199,7 @@ function destroySelectedElement(key)
 	end
 	if editor.selectedElement then
 		local element = editor.selectedElement
-		dropElement(false)
+		if not dropElement(false) then return false end
 
 		-- fix for local elements
 		if isElementLocal(element) then
@@ -247,11 +248,15 @@ function isElementLocked(element)
 	end
 end
 
-addEventHandler("onClientElementDestroy",resourceRoot,
-function ()
-	if g_lock[source] then
-		g_lock[source] = nil
+addEventHandler("onClientElementDestroy", root, function()
+	g_lock[source] = nil
+	if source ~= editor.selectedElement and source ~= editor.selectedPart then return end
+	detachSelection()
+	if source ~= editor.selectedElement and isElement(editor.selectedElement) then
+		setRepresentationCollisionsEnabled(editor.selectedElement, true)
+		Movement.sync(editor.selectedElement, nil, true, true)
 	end
+	editor.selectedElement, editor.selectedPart = false, false
 end)
 
 function updateArrowMarker( element )

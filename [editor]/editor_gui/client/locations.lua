@@ -54,7 +54,7 @@ local function createList(tab, height, xml)
 	local list = {grid = guiCreateGridList(0.02, 0.02, 0.96, height, true, tab), nodes = {}}
 	guiGridListAddColumn(list.grid, "Location names", 0.85)
 	local names = {}
-	for _, node in ipairs(xmlNodeGetChildren(xml)) do
+	for _, node in ipairs(xml and xmlNodeGetChildren(xml) or {}) do
 		if xmlNodeGetName(node) == "location" then
 			local name = xmlNodeGetAttribute(node, "id")
 			if name and not list.nodes[name] then names[#names + 1] = name end
@@ -79,8 +79,16 @@ local function createList(tab, height, xml)
 	return list
 end
 
+local dirty
+
+local function saveBookmarks()
+	dirty = not xmlSaveFile(bookmarksXML)
+	if dirty then outputMessage("Could not save bookmarks.", 255, 0, 0) end
+end
+
 local function writeBookmark(name, x, y, z, world)
 	local node = xmlCreateChild(bookmarksXML, "location")
+	if not node then return false end
 	for key, value in pairs({id = name, posX = x, posY = y, posZ = z, world = world}) do
 		xmlNodeSetAttribute(node, key, tostring(value))
 	end
@@ -93,16 +101,20 @@ local function addBookmark()
 	if bookmarkList.nodes[name] then return invalid('A location named "' .. name .. '" already exists!') end
 	local x, y, z, world = readPosition()
 	if not x then return end
-	bookmarkList.nodes[name] = writeBookmark(name, x, y, z, world)
+	local node = bookmarksXML and writeBookmark(name, x, y, z, world)
+	if not node then return outputMessage("Could not create bookmark.", 255, 0, 0) end
+	bookmarkList.nodes[name] = node
 	addRow(bookmarkList, name)
+	saveBookmarks()
 end
 
 local function removeBookmark()
 	local node, name, row = selectedLocation(bookmarkList)
 	if not node then return end
-	xmlDestroyNode(node)
+	if not xmlDestroyNode(node) then return outputMessage("Could not remove bookmark.", 255, 0, 0) end
 	bookmarkList.nodes[name] = nil
 	guiGridListRemoveRow(bookmarkList.grid, row)
+	saveBookmarks()
 end
 
 function createLocationsMenu()
@@ -125,10 +137,11 @@ function createLocationsMenu()
 	worldField = editingControl.natural:create{max = 255, x = 386, y = 237, width = 61, height = 30, parent = window}
 
 	bookmarksXML = xmlLoadFile("bookmarks.xml")
-	if not bookmarksXML then
+	if not bookmarksXML and not fileExists("bookmarks.xml") then
 		bookmarksXML = xmlCreateFile("bookmarks.xml", "bookmarks")
-		writeBookmark("Grove Street", 2483, -1666, 21, 0)
+		if bookmarksXML and writeBookmark("Grove Street", 2483, -1666, 21, 0) then saveBookmarks() end
 	end
+	if not bookmarksXML then outputMessage("Could not open bookmarks.", 255, 0, 0) end
 	createList(presets, 0.96, getResourceConfig("client/presets.xml"))
 	bookmarkList = createList(bookmarks, 0.85, bookmarksXML)
 
@@ -143,6 +156,6 @@ function createLocationsMenu()
 	button("Close", function()
 		guiSetInputEnabled(false)
 		guiSetVisible(window, false)
-		if not xmlSaveFile(bookmarksXML) then outputMessage("Could not save bookmarks.", 255, 0, 0) end
+		if dirty then saveBookmarks() end
 	end, 0.780357142, 0.919444, 0.22857142, 0.05555555, true)
 end

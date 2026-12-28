@@ -70,9 +70,7 @@ function doCreateElement ( elementType, resourceName, creationParameters, attach
 end
 
 function doCloneElement ( element, attachMode )
-	if getSelectedElement() then
-		dropElement(true)
-	end
+	if getSelectedElement() and not dropElement(true) then return false end
 	local rotationData
 	if exports["editor_gui"]:sx_getOptionData("randomizeRotation") == true then
 		rotationData = getRandomRotation()
