@@ -126,21 +126,22 @@ function interiorCreateMarkers ( resource )
 		retX,retY,retZ = tonumber(retX),tonumber(retY),tonumber(retZ)
 		--
 		local oneway = getElementData ( entryInterior, "oneway" )
-		if oneway == "true" then return end
-		--
-		local col1 = createColSphere ( retX, retY, retZ, 1.5 )
-		interiorFromCol[col1] = returnInterior
-		interiorCols[returnInterior] = col1
-		setElementParent ( col1, returnInterior )
-		addEventHandler ( "onClientColShapeHit", col1, colshapeHit )
-		--
-		local dimension1 = tonumber(getElementData ( returnInterior, "dimension" ))
-		local interior1 = tonumber(getElementData ( returnInterior, "interior" ))
-		if not dimension1 then dimension1 = 0 end
-		if not interior1 then interior1 = 0 end
-		--
-		setElementInterior ( col1, interior1 )
-		setElementDimension ( col1, dimension1 )
+		if oneway ~= "true" then
+			--
+			local col1 = createColSphere ( retX, retY, retZ, 1.5 )
+			interiorFromCol[col1] = returnInterior
+			interiorCols[returnInterior] = col1
+			setElementParent ( col1, returnInterior )
+			addEventHandler ( "onClientColShapeHit", col1, colshapeHit )
+			--
+			local dimension1 = tonumber(getElementData ( returnInterior, "dimension" ))
+			local interior1 = tonumber(getElementData ( returnInterior, "interior" ))
+			if not dimension1 then dimension1 = 0 end
+			if not interior1 then interior1 = 0 end
+			--
+			setElementInterior ( col1, interior1 )
+			setElementDimension ( col1, dimension1 )
+		end
 	end
 end
 
@@ -148,7 +149,7 @@ function getInteriorMarker ( elementInterior )
 	if not isElement ( elementInterior ) then outputDebugString("getInteriorName: Invalid variable specified as interior.  Element expected, got "..type(elementInterior)..".",0,255,128,0) return false end
 	local elemType = getElementType ( elementInterior )
 	if elemType == "interiorEntry" or elemType == "interiorReturn" then
-		return interiorMarkers[elementInterior] or false
+		return interiorCols[elementInterior] or false
 	end
 	outputDebugString("getInteriorName: Bad element specified.  Interior expected, got "..elemType..".",0,255,128,0)
 	return false
@@ -219,5 +220,3 @@ function getInteriorName ( interior )
 		return false
 	end
 end
-
-

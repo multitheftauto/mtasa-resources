@@ -30,7 +30,7 @@ function createFastRope(player,x,y,z,time)
 		setTimer(destroyFastRope, time, 1, count)
 		triggerClientEvent("frope_createFastRope", root, x, y, z, time)
 		setTimer(addPlayerToFastRope, 1000, 1, player, count)
-		triggerEvent ( "onFastRopeCreate", root, count, fastropes[count][heli] )
+		triggerEvent ( "onFastRopeCreate", root, count, fastropes[count].heli )
 		count = count + 1
 		return count - 1
 	end
@@ -77,7 +77,7 @@ function createFastRopeOnHeli(player, heli, side, time, offset)
 		-- testing code
 		--setTimer(addPlayerToFastRope, 1000, 1, player, count)
 		-- end testing code
-		triggerEvent ( "onFastRopeCreate", root, count, fastropes[count][heli] )
+		triggerEvent ( "onFastRopeCreate", root, count, fastropes[count].heli )
 		count = count + 1
 		return count - 1
 	end
@@ -85,12 +85,12 @@ function createFastRopeOnHeli(player, heli, side, time, offset)
 end
 
 local function frope_playerjoin ( )
-	for k,v in ipairs(fastropes) do
+	for k,v in pairs(fastropes) do
 		local time = v.expiretime - getTickCount()
 		if ( time > 0 ) then
-			triggerClientEvent(source, "frope_createFastRope", source, v.x, v.y, v.z, v.expiretime - getTickCount())
+			triggerClientEvent(source, "frope_createFastRope", source, v.x, v.y, v.z, time)
 		else
-			fastropes[count] = nil
+			fastropes[k] = nil
 		end
 	end
 end
@@ -109,7 +109,7 @@ function addPlayerToFastRope(player, id)
 	setElementPosition(player, fastropes[id].x, fastropes[id].y, fastropes[id].z - 1)
 	setPedAnimation(player, "ped", "abseil", -1, false, true, false, true)
 	triggerClientEvent(player, "frope_smartAnimBreak", player, fastropes[id].x,fastropes[id].y,fastropes[id].z)
-	triggerEvent ( "onPlayerFastRope", player, id, fastropes[id][heli] )
+	triggerEvent ( "onPlayerFastRope", player, id, fastropes[id].heli )
 	return true
 end
 

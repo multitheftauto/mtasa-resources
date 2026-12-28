@@ -45,7 +45,7 @@ function setMissionTimerTime ( timer, time )
 		if isTimer( missionTimers[timer].timer ) then
 			killTimer ( missionTimers[timer].timer )
 		end
-		missionTimers[timer].timer = setTimer ( triggerEvent, missionTimers[timer].duration, 1, "onClientMissionTimerElapsed", element )
+		missionTimers[timer].timer = setTimer ( triggerEvent, missionTimers[timer].duration, 1, "onClientMissionTimerElapsed", timer )
 
 		return true
 	end
@@ -64,8 +64,9 @@ function getMissionTimerTime ( timer )
 end
 
 function setMissionTimerFrozen ( timer, frozen )
+	if not missionTimers[timer] then return false end
 	if frozen == not not missionTimers[timer].frozen then return false end
-	if missionTimers[timer] and bool[frozen] then
+	if bool[frozen] then
 		missionTimers[timer].frozen = frozen or nil
 		if frozen then
 			if isTimer( missionTimers[timer].timer ) then
@@ -83,10 +84,12 @@ function setMissionTimerFrozen ( timer, frozen )
 end
 
 function isMissionTimerFrozen ( timer )
+	if not missionTimers[timer] then return nil end
 	return not not missionTimers[timer].frozen
 end
 
 function setMissionTimerHurryTime ( timer, time )
+	if not missionTimers[timer] then return false end
 	missionTimers[timer].hurrytime = tonumber(time) or 15000
 end
 

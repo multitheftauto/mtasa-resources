@@ -81,18 +81,19 @@ function interiorCreateMarkers ( resource )
 		retX,retY,retZ = tonumber(retX),tonumber(retY),tonumber(retZ)
 		--
 		local oneway = getElementData ( entryInterior, "oneway" )
-		if oneway == "true" then return end
-		local marker1 = createMarker ( retX, retY, retZ + 2.2, "arrow", 2, 255, 255, 0, 200 )
-		interiorMarkers[returnInterior] = marker1
-		setElementParent ( marker1, returnInterior )
-		--
-		local dimension1 = tonumber(getElementData ( returnInterior, "dimension" ))
-		local interior1 = tonumber(getElementData ( returnInterior, "interior" ))
-		if not dimension1 then dimension1 = 0 end
-		if not interior1 then interior1 = 0 end
-		--
-		setElementInterior ( marker1, interior1 )
-		setElementDimension ( marker1, dimension1 )
+		if oneway ~= "true" then
+			local marker1 = createMarker ( retX, retY, retZ + 2.2, "arrow", 2, 255, 255, 0, 200 )
+			interiorMarkers[returnInterior] = marker1
+			setElementParent ( marker1, returnInterior )
+			--
+			local dimension1 = tonumber(getElementData ( returnInterior, "dimension" ))
+			local interior1 = tonumber(getElementData ( returnInterior, "interior" ))
+			if not dimension1 then dimension1 = 0 end
+			if not interior1 then interior1 = 0 end
+			--
+			setElementInterior ( marker1, interior1 )
+			setElementDimension ( marker1, dimension1 )
+		end
 	end
 end
 
@@ -143,5 +144,3 @@ function getInteriorName ( interior )
 		return false
 	end
 end
-
-
