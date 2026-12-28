@@ -96,18 +96,7 @@ function browser.loadCatalog(elementType, category)
 	browser.categories = catalog.groups
 	reloadFavourites()
 
-	if gui.dropdown then gui.dropdown:destroy() end
-	local width = GUIState.screenX * 0.25
-	gui.dropdown = editingControl.dropdown:create{
-		x = 12, y = 25, width = width, height = 20, dropWidth = width, dropHeight = 200,
-		relative = false, parent = gui.window, rows = catalog.labels,
-	}
-	gui.dropdown:setValue(browser.categories[category] and category or 1)
+	local selected = browser.categories[category] and category or 1
+	browser.setCategories(gui.window, GUIState.screenX * 0.25, catalog.labels, selected)
 	return true
 end
-
-addEventHandler("onClientDropDownSelect", root, function()
-	if browser.session and source == gui.dropdown.GUI.gridlist then
-		browser.prepareSearch()
-	end
-end)

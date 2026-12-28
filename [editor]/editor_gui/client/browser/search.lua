@@ -3,6 +3,18 @@ local function setupSearch(browser, filter)
 	local gui = browser.gui
 	local timer, editing, changing
 
+	function browser.setCategories(parent, width, labels, selected)
+		if gui.dropdown then gui.dropdown:destroy() end
+		gui.dropdown = editingControl.dropdown:create{
+			x = 12, y = 25, width = width, height = 20, dropWidth = width, dropHeight = 200,
+			relative = false, parent = parent, rows = labels,
+		}
+		gui.dropdown:setValue(selected)
+		addEventHandler("onClientDropDownSelect", gui.dropdown.GUI.gridlist, function()
+			browser.prepareSearch()
+		end, false)
+	end
+
 	local function setText(text)
 		changing = true
 		guiSetText(gui.search, text)

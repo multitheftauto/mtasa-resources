@@ -36,10 +36,6 @@ function browserList:setSelected(index)
 	return true
 end
 
-function browserList:getSelected()
-	return self.selected
-end
-
 function browserList:getSelectedText()
 	return self.rowList[self.selected]
 end
@@ -78,14 +74,10 @@ local function drawRows(list)
 	for index = list.startKey, last do
 		local item = list.rowList[index]
 		local row = guiGridListAddRow(grid)
-		if type(item) == "table" then
-			for column, text in ipairs(item) do
-				if text then guiGridListSetItemText(grid, row, column, text, false, false) end
-			end
-		else
-			guiGridListSetItemText(grid, row, 1, item, false, false)
+		for column, text in ipairs(item) do
+			guiGridListSetItemText(grid, row, column, text, false, false)
 		end
-		if list.styleRow then list.styleRow(grid, row, index) end
+		if list.styleRow then list.styleRow(grid, row, item) end
 	end
 	list:highlightSelection()
 end

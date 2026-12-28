@@ -99,14 +99,10 @@ editingControl.register("element", {
 			triggerEvent( "onClientControlBrowserClose", self.GUI.launchBrowserButton )
 			return self:setValue( elementID )
 		end
-		if #self.types > 0 then
-			showCurrentBrowser ( self.types, self.ignoredElements, false, false, callback )
-		else
-			showCurrentBrowser ( false, self.ignoredElements, false, false, callback )
-		end
+		showCurrentBrowser(#self.types > 0 and self.types or nil, self.ignoredElements, nil, nil, callback)
 		triggerEvent( "onClientControlBrowserLaunch", self.GUI.launchBrowserButton )
 	end,
 	focus = function(self)
-		self:launchBrowserButton()
+		self:launchElementBrowser()
 	end,
 })

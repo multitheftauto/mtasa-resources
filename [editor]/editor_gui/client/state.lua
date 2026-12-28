@@ -15,7 +15,7 @@ GUIState = {
 		preview = {x = 100, y = 100, z = 15000},
 		look = {distance = 4},
 	},
-	currentElements = {gui = {}, ignored = {}, results = {}, types = {}},
+	currentElements = {gui = {}},
 	tutorial = {step = {}},
 	vehicles = {},
 }
