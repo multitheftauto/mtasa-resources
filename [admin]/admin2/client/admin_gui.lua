@@ -299,11 +299,14 @@ function guiGetAbsolutePosition(element)
     return x, y
 end
 
+local focusedInput = nil
+
 function guiHandleInput(element)
     addEventHandler(
         "onClientGUIFocus",
         element,
         function()
+            focusedInput = element
             guiSetInputEnabled(true)
         end,
         false
@@ -312,8 +315,25 @@ function guiHandleInput(element)
         "onClientGUIBlur",
         element,
         function()
-            guiSetInputEnabled(false)
+            if (focusedInput == element) then
+                focusedInput = nil
+                guiSetInputEnabled(false)
+            end
         end,
         false
     )
 end
+
+addEventHandler(
+    "onClientGUIClick",
+    guiRoot,
+    function()
+        if (focusedInput) then
+            if (not isElement(focusedInput)) then
+                focusedInput = nil
+            elseif (source ~= focusedInput) then
+                guiBlur(focusedInput)
+            end
+        end
+    end
+)

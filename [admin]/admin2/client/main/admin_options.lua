@@ -27,8 +27,11 @@ function aOptionsTab.Create(tab)
     guiCreateLabel(0.65, 0.15, 0.15, 0.05, "New password:", true, aOptionsTab.Tab)
     guiCreateLabel(0.65, 0.20, 0.15, 0.05, "Confirm:", true, aOptionsTab.Tab)
     aOptionsTab.PasswordOld = guiCreateEdit(0.80, 0.10, 0.15, 0.045, "", true, aOptionsTab.Tab)
+    guiHandleInput(aOptionsTab.PasswordOld)
     aOptionsTab.PasswordNew = guiCreateEdit(0.80, 0.15, 0.15, 0.045, "", true, aOptionsTab.Tab)
+    guiHandleInput(aOptionsTab.PasswordNew)
     aOptionsTab.PasswordConfirm = guiCreateEdit(0.80, 0.20, 0.15, 0.045, "", true, aOptionsTab.Tab)
+    guiHandleInput(aOptionsTab.PasswordConfirm)
     guiEditSetMasked(aOptionsTab.PasswordOld, true)
     guiEditSetMasked(aOptionsTab.PasswordNew, true)
     guiEditSetMasked(aOptionsTab.PasswordConfirm, true)
@@ -37,6 +40,7 @@ function aOptionsTab.Create(tab)
     guiCreateStaticImage(0.03, 0.69, 0.94, 0.0025, "client\\images\\dot.png", true, aOptionsTab.Tab)
     guiCreateLabel(0.05, 0.71, 0.19, 0.055, "Refresh Delay(MS):", true, aOptionsTab.Tab)
     aOptionsTab.RefreshDelay = guiCreateEdit(0.24, 0.71, 0.08, 0.045, "50", true, aOptionsTab.Tab)
+    guiHandleInput(aOptionsTab.RefreshDelay)
 
     -- if (tonumber(aGetSetting("adminChatLines"))) then
     --     guiSetText(aOptionsTab.AdminChatLines, aGetSetting("adminChatLines"))
@@ -53,13 +57,7 @@ end
 
 function aOptionsTab.onClientClick(button, state)
     if (button == "left" and state == "up") then
-        if (source == aOptionsTab.PasswordOld) then
-            guiSetInputEnabled(true)
-        elseif (source == aOptionsTab.PasswordNew) then
-            guiSetInputEnabled(true)
-        elseif (source == aOptionsTab.PasswordConfirm) then
-            guiSetInputEnabled(true)
-        elseif (source == aOptionsTab.PasswordChange) then
+        if (source == aOptionsTab.PasswordChange) then
             local passwordNew, passwordConf =
                 guiGetText(aOptionsTab.PasswordNew),
                 guiGetText(aOptionsTab.PasswordConfirm)
