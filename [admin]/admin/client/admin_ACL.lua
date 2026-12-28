@@ -28,9 +28,3 @@ addEventHandler ( "aPermissions", localPlayer, function ( table )
 		end
 	end
 end )
-
-addEventHandler ( "onAdminInitialize", resourceRoot, function()
-	if ( #_guiprotected == 0 ) then
-		triggerServerEvent ( "aPermissions", localPlayer )
-	end
-end )
