@@ -11,18 +11,16 @@ local function nodes(parent, tag)
 	end
 end
 
--- Get the required attribute for the item, if it passes the minimum version check
-local function getValidElementNodeAttribute(node,key)
-	--check the element has a defined type key
-	local value = xmlNodeGetAttribute(node,key)
-	if value then
-		--check the element is supported by the server version
-		local minver = xmlNodeGetAttribute(node,"minver")
-		if not minver or getVersion().sortable >= minver then
-			return value
-		end
-	end
-	return false
+local function getValidElementNodeAttribute(node, key)
+	local minver = xmlNodeGetAttribute(node, "minver")
+	if minver and getVersion().sortable < minver then return false end
+	return xmlNodeGetAttribute(node, key)
+end
+
+local function parseType(datatype)
+	local values = datatype and gettok(datatype, 2, 58)
+	if values then return gettok(datatype, 1, 58), split(values, 44) end
+	return datatype, nil
 end
 
 local function readFlag(node, name)
@@ -34,9 +32,7 @@ end
 local function readField(node, field, index)
 	field.index = index
 	local datatype = xmlNodeGetAttribute(node, "type") or field.datatype
-	local values = datatype and gettok(datatype, 2, 58)
-	field.datatype = values and gettok(datatype, 1, 58) or datatype
-	field.validvalues = values and split(values, 44) or nil
+	field.datatype, field.validvalues = parseType(datatype)
 	field.default = xmlNodeGetAttribute(node, "default") or field.default
 	local converter = convert[field.datatype]
 	if converter then field.default = converter(field.default, field.validvalues) end
@@ -77,60 +73,37 @@ local function readElement(node, element)
 	end
 end
 
---Reads data for an EDF child from its xmlnode, using dataFields as the definition
-local function readChildData(node, dataFields)
-	local childData = {}
-
-	for dataField, fieldProperties in pairs(dataFields) do
-		local datatype = fieldProperties.datatype
-
-		-- if we don't have a conversion function for this datatype, default to string
-		if not convert[datatype] then
-			datatype = "string"
-		end
-
-		-- get the default value
-		local default = fieldProperties.default
-
-		-- get the actual value (make it nil, not false, if not present)
+local function readChildData(node, fields)
+	local data = {}
+	for key, field in pairs(fields) do
+		local datatype = convert[field.datatype] and field.datatype or "string"
 		local value
-		if dataField == "position" then
-			value = {}
-			value[1] = xmlNodeGetAttribute(node, "posX") or 0
-			value[2] = xmlNodeGetAttribute(node, "posY") or 0
-			value[3] = xmlNodeGetAttribute(node, "posZ") or 0
-		elseif dataField == "rotation" then
-			value = {}
-			value[1] = xmlNodeGetAttribute(node, "rotX") or 0
-			value[2] = xmlNodeGetAttribute(node, "rotY") or 0
-			value[3] = xmlNodeGetAttribute(node, "rotZ") or 0
-		elseif dataField == "scale" then
-			value = xmlNodeGetAttribute(node, "scale") or 1
+		if key == "position" or key == "rotation" then
+			local prefix = key == "position" and "pos" or "rot"
+			value = {
+				xmlNodeGetAttribute(node, prefix.."X") or 0,
+				xmlNodeGetAttribute(node, prefix.."Y") or 0,
+				xmlNodeGetAttribute(node, prefix.."Z") or 0,
+			}
+		elseif key == "scale" then
+			value = xmlNodeGetAttribute(node, key) or 1
 		else
-			value = xmlNodeGetAttribute(node, dataField) or nil
-			if value then
-				-- if it isn't prefixed and suffixed with !s
-				-- (that is, it won't be inherited from the parent element), convert it
-				if string.sub(value,1,1) ~= '!' or string.sub(value, -1) ~= '!' then
-					value = convert[datatype](value)
-				end
+			value = xmlNodeGetAttribute(node, key) or nil
+			-- Resolve !parentField! references when constructing the representation.
+			if value and (value:sub(1, 1) ~= "!" or value:sub(-1) ~= "!") then
+				value = convert[datatype](value)
 			end
 		end
-
 		if value ~= nil then
-			-- if we could convert it, just store the value
-			childData[dataField] = value
-		elseif default then
-			-- if we couldn't, but there is a default, use it
-			childData[dataField] = default
-		elseif fieldProperties.required then
-			-- if valid and default weren't valid and it's required, we have to stop here
-			outputDebugString("Value of required attribute '"..dataField.."' doesn't match its type ('"..datatype.."'), and there's no valid default.",1)
+			data[key] = value
+		elseif field.default then
+			data[key] = field.default
+		elseif field.required then
+			outputDebugString("Value of required attribute '"..key.."' doesn't match its type ('"..datatype.."'), and there's no valid default.", 1)
 			return false
 		end
 	end
-
-	return childData
+	return data
 end
 
 local function readChildren(node, children, types, basic)
@@ -154,9 +127,8 @@ local function readSetting(node, setting)
 	local default = xmlNodeGetAttribute(node, "default")
 	setting.default = nil
 	if default then
-		local values = gettok(setting.datatype, 2, 58)
-		local datatype = values and gettok(setting.datatype, 1, 58) or setting.datatype
-		setting.default = convert[datatype](default, values and split(values, 44) or nil)
+		local datatype, values = parseType(setting.datatype)
+		setting.default = convert[datatype](default, values)
 	end
 end
 

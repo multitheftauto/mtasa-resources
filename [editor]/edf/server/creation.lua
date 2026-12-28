@@ -2,200 +2,129 @@ local edf = EDFServer.definitions
 local constructors = EDFServer.constructors
 local convert = EDFProperties.convert
 
---Creates an [elementType] element as defined in [fromResource] and represents it
-function edfCreateElement(elementType, creatorClient, fromResource, parametersTable, editorMode)
-	local theElement
-
-	if not isElement(creatorClient) or getElementType(creatorClient)~="player" then
-		outputDebugString("edfCreateElement: Non-existing creator specified",1)
-		return false
-	end
-
-	if not edf[fromResource] then
-		outputDebugString("edfCreateElement: Resource '"..getResourceName(fromResource).."'s definition isn't loaded.",1)
-		return false
-	end
-
-	if not edf[fromResource]["elements"][elementType] then
-		outputDebugString("edfCreateElement: Resource '"..getResourceName(fromResource).."' doesn't define type '"..elementType.."'.",1)
-		return false
-	end
-
-	parametersTable = parametersTable or {}
-	parametersTable.position = parametersTable.position or {0,0,0}
-	parametersTable.rotation = parametersTable.rotation or {0,0,0}
-	if edf[fromResource]["elements"][elementType].data.scale then
-		parametersTable.scale = parametersTable.scale or 1
+local function getFields(resource, kind)
+	local definition = edf[resource]
+	if not definition then
+		outputDebugString("edfCreateElement: Resource '"..getResourceName(resource).."'s definition isn't loaded.", 1)
+	elseif not definition.elements[kind] then
+		outputDebugString("edfCreateElement: Resource '"..getResourceName(resource).."' doesn't define type '"..kind.."'.", 1)
 	else
-		parametersTable.scale = nil
+		return definition.elements[kind].data
 	end
-	parametersTable.interior = parametersTable.interior or 0
-	parametersTable.dimension = parametersTable.dimension or 0
-	parametersTable.alpha = parametersTable.alpha or 255
-
-	if constructors[elementType] then
-		local childData = {}
-		for property, propertyData in pairs(edf[fromResource]["elements"][elementType].data) do
-			--try to get the given value in target datatype
-			if parametersTable[property] ~= nil and convert[propertyData.datatype] then
-				parametersTable[property] = convert[propertyData.datatype](parametersTable[property])
-			end
-			--store the value, or its default
-			childData[property] = parametersTable[property] or propertyData.default
-		end
-
-		theElement = constructors[elementType](childData)
-		if not theElement then
-			return false
-		end
-
-		setElementInterior(theElement, parametersTable.interior)
-		setElementDimension(theElement, parametersTable.dimension)
-		setElementAlpha(theElement, parametersTable.alpha)
-
-		-- setElementData if it is not an edf property
-		for dataField, dataValue in pairs(parametersTable) do
-			if not edf[fromResource]["elements"][elementType].data[dataField] then
-				setElementData(theElement, dataField, dataValue)
-			end
-		end
-	else
-		local newElement = createElement(elementType)
-		if not newElement then
-			return false
-		end
-
-		for dataField, dataValue in pairs(parametersTable) do
-			if dataField == "position" then
-				edfSetElementPosition(newElement, dataValue[1], dataValue[2], dataValue[3])
-			elseif dataField == "rotation" then
-				edfSetElementRotation(newElement, dataValue[1], dataValue[2], dataValue[3], dataValue[4])
-			elseif dataField == "scale" then
-				edfSetElementScale(newElement, dataValue)
-			elseif dataField == "interior" then
-				if dataValue == -1 then
-					setElementInterior(newElement, 0) -- Interior -1 only works on removeWorldModel (But element data must be set to -1)
-				else
-					setElementInterior(newElement, dataValue)
-				end
-				setElementData(newElement, dataField, dataValue)
-			elseif dataField == "dimension" then
-				setElementDimension(newElement, dataValue)
-			elseif dataField == "alpha" then
-				setElementAlpha(newElement, dataValue)
-			else
-				setElementData(newElement, dataField, dataValue)
-			end
-		end
-
-		theElement = edfRepresentElement(newElement, fromResource, parametersTable, editorMode)
-		if not theElement then
-			destroyElement(newElement)
-			return false
-		end
-	end
-
-	edfSetCreatorResource(theElement,fromResource)
-	edfSetCreatorClient(theElement,creatorClient)
-
-	return theElement
 end
 
-function edfCloneElement(theElement, editorMode, definitionResource)
-	if not isElement(theElement) then
-		outputDebugString("edfCloneElement: Invalid element specified.",1)
-		return false
+local function representCustom(element, resource, data, editorMode, cloning)
+	if not element then return false end
+	for key, value in pairs(data) do
+		if key == "position" then
+			edfSetElementPosition(element, value[1], value[2], value[3])
+		elseif key == "rotation" then
+			edfSetElementRotation(element, value[1], value[2], value[3], not cloning and value[4] or nil)
+		elseif key == "scale" then
+			edfSetElementScale(element, value)
+		elseif not cloning and key == "interior" then
+			-- World removal uses -1 in data, but native interiors start at zero.
+			setElementInterior(element, value == -1 and 0 or value)
+			setElementData(element, key, value)
+		elseif not cloning and key == "dimension" then
+			setElementDimension(element, value)
+		elseif not cloning and key == "alpha" then
+			setElementAlpha(element, value)
+		else
+			setElementData(element, key, value)
+		end
 	end
-	local creatorResource = definitionResource or edfGetCreatorResource(theElement)
-	local creatorClient = edfGetCreatorClient(theElement)
-	local elementType = getElementType(theElement)
+	local result = edfRepresentElement(element, resource, data, editorMode)
+	if not result then destroyElement(element) end
+	return result
+end
 
-	if not edf[creatorResource] then
-		outputDebugString("edfCreateElement: Resource '"..getResourceName(creatorResource).."'s definition isn't loaded.",1)
-		return false
+local function copyNativeProperties(source, element, kind)
+	if kind == "marker" then
+		for _, key in ipairs({"targetcolor", "targetsize"}) do
+			local value = getElementData(source, key)
+			if value ~= nil then setElementData(element, key, value) end
+		end
+		edfSetMarkerTarget(element, getElementData(source, "target"))
+		edfApplyMarkerTargetArrowProperties(element, getElementData(element, "targetcolor"), getElementData(element, "targetsize"))
+	elseif kind == "vehicle" then
+		if getVehicleType(element) == "Train" then setTrainDerailed(element, true) end
+		setVehiclePaintjob(element, getVehiclePaintjob(source))
+	elseif kind == "object" then
+		if isElementDoubleSided(source) then setElementDoubleSided(element, true) end
+		setObjectScale(element, getObjectScale(source))
 	end
+end
 
-	if not edf[creatorResource]["elements"][elementType] then
-		outputDebugString("edfCreateElement: Resource '"..getResourceName(creatorResource).."' doesn't define type '"..elementType.."'.",1)
-		return false
+local function buildElement(kind, resource, client, data, editorMode, source)
+	local fields = getFields(resource, kind)
+	if not fields then return false end
+	if source then
+		data.position = {edfGetElementPosition(source)}
+		data.rotation = {edfGetElementRotation(source)}
+		if fields.scale then data.scale = edfGetElementScale(source) end
+		data.interior = edfGetElementInterior(source)
+		data.dimension = edfGetElementDimension(source)
+		data.alpha = edfGetElementAlpha(source)
 	end
+	data.position = data.position or {0, 0, 0}
+	data.rotation = data.rotation or {0, 0, 0}
+	data.scale = fields.scale and (data.scale or 1) or nil
+	data.interior = data.interior or 0
+	data.dimension = data.dimension or 0
+	data.alpha = data.alpha or 255
 
-	local parametersTable = {}
-	parametersTable.position = {edfGetElementPosition(theElement)} or {0,0,0}
-	parametersTable.rotation = {edfGetElementRotation(theElement)} or {0,0,0}
-	if edf[creatorResource]["elements"][elementType].data.scale then
-		parametersTable.scale = edfGetElementScale(theElement) or 1
-	end
-	parametersTable.interior = edfGetElementInterior(theElement) or 0
-	parametersTable.dimension = edfGetElementDimension(theElement) or 0
-	parametersTable.alpha = edfGetElementAlpha(theElement) or 255
-
-	if constructors[elementType] then
-		for property, propertyData in pairs(edf[creatorResource]["elements"][elementType].data) do
-			--try to get the given value in target datatype
-			if convert[propertyData.datatype] then
-				parametersTable[property] = convert[propertyData.datatype](parametersTable[property])
+	local element
+	if constructors[kind] then
+		local values = not source and {}
+		for key, field in pairs(fields) do
+			local converter = convert[field.datatype]
+			if converter and (source or data[key] ~= nil) then data[key] = converter(data[key]) end
+			if values then values[key] = data[key] or field.default end
+		end
+		if source then
+			element = cloneElement(source)
+			if not element then return false end
+			copyNativeProperties(source, element, kind)
+		else
+			element = constructors[kind](values)
+			if not element then return false end
+		end
+		setElementInterior(element, data.interior)
+		setElementDimension(element, data.dimension)
+		setElementAlpha(element, data.alpha)
+		if not source then
+			for key, value in pairs(data) do
+				if not fields[key] then setElementData(element, key, value) end
 			end
 		end
-
-		local oldElement = theElement
-		theElement = cloneElement(theElement)
-
-		-- For things that cloneElement doesn't actually clone
-		if elementType == "marker" then
-			for _, property in ipairs({"targetcolor", "targetsize"}) do
-				local value = getElementData(oldElement, property)
-				if value ~= nil then
-					setElementData(theElement, property, value)
-				end
-			end
-			edfSetMarkerTarget(theElement, getElementData(oldElement, "target"))
-			edfApplyMarkerTargetArrowProperties(theElement,
-				getElementData(theElement, "targetcolor"), getElementData(theElement, "targetsize"))
-		end
-		if (getElementType(theElement) == "vehicle" and getVehicleType(theElement) == "Train") then
-			setTrainDerailed(theElement, true)
-		end
-		if getElementType(oldElement) == "object" and isElementDoubleSided(oldElement) then
-			setElementDoubleSided(theElement, true)
-		end
-		if getElementType(oldElement) == "object" then
-			setObjectScale(theElement, getObjectScale(oldElement))
-		end
-		if getElementType(oldElement) == "vehicle" then
-			setVehiclePaintjob(theElement, getVehiclePaintjob(oldElement))
-		end
-
-		setElementInterior(theElement, parametersTable.interior)
-		setElementDimension(theElement, parametersTable.dimension)
-		setElementAlpha(theElement, parametersTable.alpha)
 	else
-		local newElement = cloneElement(theElement)
-		if not newElement then
-			return false
+		if source then
+			element = cloneElement(source)
+		else
+			element = createElement(kind)
 		end
-
-		for dataField, dataValue in pairs(parametersTable) do
-			if dataField == "position" then
-				edfSetElementPosition(newElement, dataValue[1], dataValue[2], dataValue[3])
-			elseif dataField == "rotation" then
-				edfSetElementRotation(newElement, dataValue[1], dataValue[2], dataValue[3])
-			elseif dataField == "scale" then
-				edfSetElementScale(newElement, dataValue)
-			else
-				setElementData(newElement, dataField, dataValue)
-			end
-		end
-
-		theElement = edfRepresentElement(newElement, creatorResource, parametersTable, editorMode)
-		if not theElement then
-			destroyElement(newElement)
-			return false
-		end
+		element = representCustom(element, resource, data, editorMode, source)
+		if not element then return false end
 	end
+	edfSetCreatorResource(element, resource)
+	edfSetCreatorClient(element, client)
+	return element
+end
 
-	edfSetCreatorResource(theElement,creatorResource)
-	edfSetCreatorClient(theElement,creatorClient)
+function edfCreateElement(kind, client, resource, data, editorMode)
+	if not isElement(client) or getElementType(client) ~= "player" then
+		outputDebugString("edfCreateElement: Non-existing creator specified", 1)
+		return false
+	end
+	return buildElement(kind, resource, client, data or {}, editorMode)
+end
 
-	return theElement
+function edfCloneElement(element, editorMode, definitionResource)
+	if not isElement(element) then
+		outputDebugString("edfCloneElement: Invalid element specified.", 1)
+		return false
+	end
+	local resource = definitionResource or edfGetCreatorResource(element)
+	return buildElement(getElementType(element), resource, edfGetCreatorClient(element), {}, editorMode, element)
 end
