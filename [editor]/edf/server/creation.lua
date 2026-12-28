@@ -15,6 +15,8 @@ end
 
 local function representCustom(element, resource, data, editorMode, cloning)
 	if not element then return false end
+	-- cloneElement copies data, including the source's physical handle.
+	if cloning and edfGetHandle(element) then removeElementData(element, "edf:handle") end
 	for key, value in pairs(data) do
 		if key == "position" then
 			edfSetElementPosition(element, value[1], value[2], value[3])
@@ -28,7 +30,7 @@ local function representCustom(element, resource, data, editorMode, cloning)
 			setElementData(element, key, value)
 		elseif not cloning and key == "dimension" then
 			setElementDimension(element, value)
-		elseif not cloning and key == "alpha" then
+		elseif key == "alpha" then
 			setElementAlpha(element, value)
 		else
 			setElementData(element, key, value)
@@ -50,6 +52,15 @@ local function copyNativeProperties(source, element, kind)
 	elseif kind == "vehicle" then
 		if getVehicleType(element) == "Train" then setTrainDerailed(element, true) end
 		setVehiclePaintjob(element, getVehiclePaintjob(source))
+		setVehiclePlateText(element, getVehiclePlateText(source))
+		if getVehicleSirensOn(source) then setVehicleSirensOn(element, true) end
+		local gearDown = getVehicleLandingGearDown(source)
+		if gearDown ~= getVehicleLandingGearDown(element) then setVehicleLandingGearDown(element, gearDown) end
+	elseif kind == "pickup" then
+		local pickupType = getPickupType(source)
+		if pickupType == 0 or pickupType == 1 then
+			setPickupType(element, pickupType, getPickupAmount(source))
+		end
 	elseif kind == "object" then
 		if isElementDoubleSided(source) then setElementDoubleSided(element, true) end
 		setObjectScale(element, getObjectScale(source))
@@ -64,6 +75,9 @@ local function buildElement(kind, resource, client, data, editorMode, source)
 		data.rotation = {edfGetElementRotation(source)}
 		if fields.scale then data.scale = edfGetElementScale(source) end
 		data.interior = edfGetElementInterior(source)
+		if kind == "removeWorldObject" and data.interior == 0 and tonumber(getElementData(source, "interior")) == -1 then
+			data.interior = -1
+		end
 		data.dimension = edfGetElementDimension(source)
 		data.alpha = edfGetElementAlpha(source)
 	end
@@ -76,17 +90,18 @@ local function buildElement(kind, resource, client, data, editorMode, source)
 
 	local element
 	if constructors[kind] then
-		local values = not source and {}
-		for key, field in pairs(fields) do
-			local converter = convert[field.datatype]
-			if converter and (source or data[key] ~= nil) then data[key] = converter(data[key]) end
-			if values then values[key] = data[key] or field.default end
-		end
 		if source then
 			element = cloneElement(source)
 			if not element then return false end
 			copyNativeProperties(source, element, kind)
 		else
+			local values = {}
+			for key, field in pairs(fields) do
+				local converter = convert[field.datatype]
+				if converter and data[key] ~= nil then data[key] = converter(data[key]) end
+				values[key] = data[key]
+				if values[key] == nil then values[key] = field.default end
+			end
 			element = constructors[kind](values)
 			if not element then return false end
 		end

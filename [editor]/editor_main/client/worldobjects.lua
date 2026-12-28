@@ -19,8 +19,8 @@ function handleWorldBuildingMode(keyState)
 			if editor.worldBuildingInfo then
 				if ( editor.removeWorldBuilding ) then
 					local tempElement = createObject ( editor.worldBuildingInfo.id, editor.worldBuildingInfo.x, editor.worldBuildingInfo.y, editor.worldBuildingInfo.z )
-					local radius = ( edf.edfGetElementRadius ( tempElement ) or 15 ) + 2
-					destroyElement ( tempElement )
+					local radius = (tempElement and edf.edfGetElementRadius(tempElement) or 15) + 2
+					if tempElement then destroyElement(tempElement) end
 					local creationParameters = {}
 					creationParameters.model = editor.worldBuildingInfo.id
 					creationParameters.lodModel = editor.worldBuildingInfo.LODid

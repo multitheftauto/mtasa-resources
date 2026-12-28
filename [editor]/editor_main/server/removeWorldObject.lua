@@ -1,13 +1,15 @@
 function MapIO.updateWorldObject(element, update)
 	local model = getElementData ( element, "model" )
-	local lodModel = getElementData ( element, "lodModel" )
+	local lodModel = tonumber(getElementData(element, "lodModel"))
 	local posX = getElementData ( element, "posX" )
 	local posY = getElementData ( element, "posY" )
 	local posZ = getElementData ( element, "posZ" )
 	local interior = getElementData ( element, "interior" )
 	local radius = getElementData ( element, "radius" )
 	update(model, radius, posX, posY, posZ, interior)
-	update(lodModel, radius, posX, posY, posZ, interior)
+	if lodModel and lodModel > 0 and lodModel ~= tonumber(model) then
+		update(lodModel, radius, posX, posY, posZ, interior)
+	end
 end
 
 local function onWorldObjectCreateOrDestroy()

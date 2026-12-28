@@ -17,7 +17,7 @@ local function createPatch(p)
 	if not obj then return end
 	setElementDimension(obj, getWorkingDimension())
 	setElementAlpha(obj, 0)
-	if p.int > 0 and p.int < 256 then setElementInterior(obj, p.int) end
+	if p.int > 0 then setElementInterior(obj, p.int) end
 	p.object = obj
 	objects[obj] = p
 end
@@ -44,17 +44,24 @@ local function updatePatches(element, restore)
 		return
 	end
 	if getElementDimension(element) ~= getWorkingDimension() then return end
-	local matches = byModel[getElementData(element, "model")]
-	if not matches then return end
+	local model = tonumber(getElementData(element, "model"))
+	local lod = tonumber(getElementData(element, "lodModel"))
+	local interior = tonumber(getElementData(element, "interior")) or 0
 	local x, y, z = getElementData(element, "posX"), getElementData(element, "posY"), getElementData(element, "posZ")
-	local radius = getElementData(element, "radius")
-	for _, p in ipairs(matches) do
-		if getDistanceBetweenPoints3D(p.x, p.y, p.z, x, y, z) <= radius then
-			hidden[p] = hidden[p] or {}
-			hidden[p][element] = true
-			if p.object then destroyPatch(p) end
+	local radius = tonumber(getElementData(element, "radius"))
+	if not radius then return end
+	local function hide(modelID)
+		if not byModel[modelID] then return end
+		for _, p in ipairs(byModel[modelID]) do
+			if (interior == -1 or p.int == interior) and getDistanceBetweenPoints3D(p.x, p.y, p.z, x, y, z) <= radius then
+				hidden[p] = hidden[p] or {}
+				hidden[p][element] = true
+				if p.object then destroyPatch(p) end
+			end
 		end
 	end
+	hide(model)
+	if lod and lod > 0 and lod ~= model then hide(lod) end
 end
 
 local function onWorldObjectChange()
@@ -87,6 +94,7 @@ function loadColPatchPlacements()
 			rz = tonumber(v[8]),
 		}
 		if pl.id and pl.int and pl.x and pl.y and pl.z and pl.rx and pl.ry and pl.rz then
+			pl.int = pl.int % 256 -- The upper bits contain placement flags.
 			table.insert(placements, pl)
 		end
 	end
@@ -125,6 +133,18 @@ function loadColPatchArchive()
 	return true
 end
 
+local function applyMapRemovals()
+	for _, element in ipairs(getElementsByType("removeWorldObject", resourceRoot)) do
+		updatePatches(element, false)
+	end
+end
+
+-- Loading a map does not fire the individual editor creation events.
+addEvent("syncMapSettings", true)
+addEventHandler("syncMapSettings", root, function(_, mapChanged)
+	if mapChanged and byModel then applyMapRemovals() end
+end)
+
 local function enablePatches()
 	collisions = {}
 	for i, entry in ipairs(archive) do
@@ -146,9 +166,7 @@ local function enablePatches()
 		byModel[p.id] = byModel[p.id] or {}
 		table.insert(byModel[p.id], p)
 	end
-	for _, element in ipairs(getElementsByType("removeWorldObject")) do
-		updatePatches(element, false)
-	end
+	applyMapRemovals()
 end
 
 local function disablePatches()

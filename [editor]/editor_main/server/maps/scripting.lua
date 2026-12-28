@@ -23,7 +23,7 @@ function MapIO.writeScriptingExtension(outPath)
     local header = [[
 -- FILE: mapEditorScriptingExtension_s.lua
 -- PURPOSE: Prevent the map editor feature set being limited by what MTA can load from a map file by adding a script file to maps
--- VERSION: RemoveWorldObjects (v1) AutoLOD (v4) MarkerTarget (v1) DeleteElementData (v1)
+-- VERSION: RemoveWorldObjects (v1) AutoLOD (v5) MarkerTarget (v2) DeleteElementData (v1)
 
 local usedLODModels = {}
 local LOD_MAP = {}
@@ -36,6 +36,25 @@ local function clearMapElementData(parent)
 		end
 		clearMapElementData(element)
 	end
+end
+
+local function applyMarkerTarget(marker)
+	local target = getElementData(marker, "target")
+	if not target or target == "" then return end
+	local kind = getMarkerType(marker)
+	if kind ~= "ring" and kind ~= "checkpoint" then return end
+	if type(target) == "string" then target = split(target, 44) end
+	if type(target) ~= "table" then return end
+	local x, y, z = tonumber(target[1]), tonumber(target[2]), tonumber(target[3])
+	if not x or not y or not z or not setMarkerTarget(marker, x, y, z) then return end
+	if kind ~= "checkpoint" or not setMarkerTargetArrowProperties then return end
+
+	local color = getElementData(marker, "targetcolor")
+	local size = tonumber(getElementData(marker, "targetsize"))
+	if size and size < 0 then size = nil end
+	if not color and not size then return end
+	local r, g, b, a = getColorFromString(color or "#FF4040FF")
+	if r then setMarkerTargetArrowProperties(marker, r, g, b, a, size) end
 end
 
 function onResourceStartOrStop(startedResource)
@@ -54,44 +73,30 @@ function onResourceStartOrStop(startedResource)
 	for removeID = 1, #removeObjects do
 		local objectElement = removeObjects[removeID]
 		local objectModel = getElementData(objectElement, "model")
-		local objectLODModel = getElementData(objectElement, "lodModel")
+		local objectLODModel = tonumber(getElementData(objectElement, "lodModel"))
 		local posX = getElementData(objectElement, "posX")
 		local posY = getElementData(objectElement, "posY")
 		local posZ = getElementData(objectElement, "posZ")
 		local objectInterior = getElementData(objectElement, "interior") or 0
 		local objectRadius = getElementData(objectElement, "radius")
 
-		if startEvent then
-			-- Keep the restore arguments after clearing the map data.
-			if removedModels then
-				table.insert(removedModels, {objectModel, objectRadius, posX, posY, posZ, objectInterior})
-				table.insert(removedModels, {objectLODModel, objectRadius, posX, posY, posZ, objectInterior})
+		local function update(model)
+			if startEvent and removedModels then
+				-- Keep the restore arguments after clearing the map data.
+				table.insert(removedModels, {model, objectRadius, posX, posY, posZ, objectInterior})
 			end
-			removeWorldModel(objectModel, objectRadius, posX, posY, posZ, objectInterior)
-			removeWorldModel(objectLODModel, objectRadius, posX, posY, posZ, objectInterior)
-		else
-			restoreWorldModel(objectModel, objectRadius, posX, posY, posZ, objectInterior)
-			restoreWorldModel(objectLODModel, objectRadius, posX, posY, posZ, objectInterior)
+			local apply = startEvent and removeWorldModel or restoreWorldModel
+			apply(model, objectRadius, posX, posY, posZ, objectInterior)
+		end
+		update(objectModel)
+		if objectLODModel and objectLODModel > 0 and objectLODModel ~= tonumber(objectModel) then
+			update(objectLODModel)
 		end
 	end
 
 	if startEvent then
-		for i, marker in ipairs(getElementsByType("marker", source)) do
-			local target = getElementData(marker, "target")
-			if target then
-				local markerType = getMarkerType(marker)
-				if markerType == "ring" or markerType == "checkpoint" then
-					if type(target) == "string" then
-						target = split(target, 44)
-					end
-					if type(target) == "table" then
-						local x, y, z = tonumber(target[1]), tonumber(target[2]), tonumber(target[3])
-						if x and y and z then
-							setMarkerTarget(marker, x, y, z)
-						end
-					end
-				end
-			end
+		for _, marker in ipairs(getElementsByType("marker", source)) do
+			applyMarkerTarget(marker)
 		end
 
 		local resourceName = getResourceName(startedResource)
@@ -111,13 +116,18 @@ function onResourceStartOrStop(startedResource)
 					local objectDimension = getElementDimension(objectElement)
 					local lodObject = createObject(lodModel, objectX, objectY, objectZ, objectRX, objectRY, objectRZ, true)
 
-					setElementInterior(lodObject, objectInterior)
-					setElementDimension(lodObject, objectDimension)
-
-					setElementParent(lodObject, objectElement)
-					setLowLODElement(objectElement, lodObject)
-
-					usedLODModels[lodModel] = true
+					if lodObject then
+						setElementInterior(lodObject, objectInterior)
+						setElementDimension(lodObject, objectDimension)
+						setObjectScale(lodObject, getObjectScale(objectElement))
+						setElementAlpha(lodObject, getElementAlpha(objectElement))
+						setElementDoubleSided(lodObject, isElementDoubleSided(objectElement))
+						if setElementParent(lodObject, objectElement) and setLowLODElement(objectElement, lodObject) then
+							usedLODModels[lodModel] = true
+						else
+							destroyElement(lodObject)
+						end
+					end
 				end
 			end
 		end
@@ -134,8 +144,9 @@ function onResourceStartOrStop(startedResource)
 				if not offsetZ then offsetZ = 0 end
 
 				local speed = tonumber(getElementData(objectElement, "moveSpeed")) or 1
-				local delay = tonumber(getElementData(objectElement, "moveDelay")) or 0
-				local time = getDistanceBetweenPoints3D(x,y,z,x + offsetX,y + offsetY,z + offsetZ) / speed * 1000
+				if speed <= 0 then speed = 1 end
+				local delay = math.max(0, tonumber(getElementData(objectElement, "moveDelay")) or 0)
+				local time = math.max(1, getDistanceBetweenPoints3D(x,y,z,x + offsetX,y + offsetY,z + offsetZ) / speed * 1000)
 
 				local currentPosX, currentPosY, currentPosZ = getElementPosition(objectElement)
 				local endPosX = currentPosX + offsetX
