@@ -25,7 +25,6 @@ local VOICE_MUTED = {
 	height = 20,
 }
 
-
 addEventHandler ( "onClientPlayerVoiceStart", root,
 	function()
 		if globalMuted[source] then
@@ -63,6 +62,7 @@ function setPlayerVoiceMuted ( player, muted, synchronise )
 			triggerServerEvent ( "voice_unmutePlayerForPlayer", player )
 		end
 	end
+
 	return false
 end
 
@@ -70,7 +70,6 @@ function isPlayerVoiceMuted ( player )
 	if not checkValidPlayer ( player ) then return false end
 	return not not globalMuted[player]
 end
-
 
 --Muting commands
 addCommandHandler ( "mutevoice",
@@ -132,26 +131,26 @@ addEventHandler ( "onClientResourceStart", resourceRoot,
 		if isVoiceEnabled() then
 			cacheMutedFromXML ()
 
-			if getResourceFromName"scoreboard" then
+			if getResourceFromName("scoreboard") then
 				-- For some reason, without this timer scoreboard moves the column to a different position if you've just joined
-				setTimer ( call, 50, 1, getResourceFromName"scoreboard", "scoreboardAddColumn", DATA_NAME, 30, "Voice", 1 )
+				setTimer ( call, 50, 1, getResourceFromName("scoreboard"), "scoreboardAddColumn", DATA_NAME, 30, "Voice", 1 )
 				addEventHandler ( "onClientPlayerScoreboardClick", root, scoreboardClick )
 				addEventHandler ( "onClientPlayerJoin", root, handleJoinedPlayer )
 			end
 
 			local notifyServerPlayers = {}
-			for i,player in ipairs(getElementsByType"player") do
+			for i, player in ipairs(getElementsByType("player")) do
 				if xmlCache[getPlayerName(player)] then
 					-- Don't synchronise the player muting.  Instead let's send one bigger packet
 					setPlayerVoiceMuted ( player, true, false )
 					table.insert(notifyServerPlayers,player)
 				end
 
-				if #notifyServerPlayers ~= 0 then
-					triggerServerEvent ( "voice_muteTableForPlayer", localPlayer, notifyServerPlayers )
-				end
-
 				setElementData ( player, DATA_NAME, isPlayerVoiceMuted ( player ) and VOICE_MUTED or VOICE_IDLE, false )
+			end
+
+			if #notifyServerPlayers ~= 0 then
+				triggerServerEvent ( "voice_muteTableForPlayer", localPlayer, notifyServerPlayers )
 			end
 		end
 	end
@@ -165,9 +164,7 @@ function handleJoinedPlayer()
 	setElementData ( player, DATA_NAME, isPlayerVoiceMuted ( player ) and VOICE_MUTED or VOICE_IDLE, false )
 end
 
-
 function scoreboardClick ( row, x, y, columnName )
-
 	if getElementType(source) == "player" and columnName == DATA_NAME then
 		local player = source
 		if player == localPlayer then return end
@@ -176,7 +173,6 @@ function scoreboardClick ( row, x, y, columnName )
 		exports.scoreboard:scoreboardForceUpdate()
 	end
 end
-
 
 --Player muting XML parsing
 function cacheMutedFromXML ()
@@ -237,5 +233,5 @@ end
 function isPlayerMuted ( player )			return isPlayerVoiceMuted ( player ) end
 function setPlayerMuted ( player, muted )	return setPlayerVoiceMuted ( player, muted ) end
 
-isVoiceEnabled = isVoiceEnabled or function() return getElementData(resourceRoot,"voice_enabled") end
+isVoiceEnabled = isVoiceEnabled or function() return getElementData(resourceRoot, "voice_enabled") end
 -- DO NOT USE THESE AS THEY WILL BE REMOVED IN A LITTLE WHILE --
