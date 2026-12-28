@@ -451,11 +451,11 @@ end
 
 function stealthplayerdied ( totalAmmo, killer, killerWeapon, bodypart )
 	if playingaround == 1 then
-		local playerdeaths = getElementData ( source, "deaths" )
+		local playerdeaths = getElementData ( source, "deaths" ) or 0
 		setElementData ( source, "deaths", playerdeaths+1  )
 		if (killer) then
-			if killer ~= source then
-				local killersscore =  getElementData ( killer, "kills" )
+			if killer ~= source and getElementType(killer) == "player" then
+				local killersscore =  getElementData ( killer, "kills" ) or 0
 				setElementData ( killer, "kills", killersscore+1  )
 			end
 		end
@@ -468,8 +468,8 @@ function stealthplayerdied ( totalAmmo, killer, killerWeapon, bodypart )
 	if isplayercloaked == "on" then
 		local player = source
 		local oldskin = getElementData ( player, "playerskin" )
-		setElementModel ( thisplayer, oldskin )
-		setElementAlpha ( thisplayer, 255 )
+		setElementModel ( player, oldskin )
+		setElementAlpha ( player, 255 )
 		cloakstop(player)
 	end
 	if playingaround == 1 then

@@ -77,31 +77,33 @@ end
 --
 function processPlayerWasted(totalAmmo, killer, killerWeapon, bodypart)
 	-- deduct 1 point for dying
-	setElementData(source, "Score", getElementData(source, "Score") - 1)
+	setElementData(source, "Score", (getElementData(source, "Score") or 0) - 1)
 	-- give the killer one point (if they exist)
 	if isElement(killer) and killer ~= source then
 		if getElementType(killer) == "vehicle" then
 			killer = getVehicleOccupant(killer)
 		end
-		local killerScore = getElementData(killer, "Score") + 1
-		setElementData(killer, "Score", killerScore)
-		-- end the round if the killer has reached the frag limit
-		if _fragLimit > 0 and killerScore >= _fragLimit then
-			return endRound(killer)
-		end
-		-- if respawn is disabled, end the round if this is the last player alive
-		if _respawnTime == 0 then
-			local isLastPlayerAlive = true
-			local players = getElementsByType("player")
-			for i = 1, #players do
-				if not isPedDead(players[i]) and players[i] ~= killer and _playerStates[players[i]] == PLAYER_IN_GAME then
-					iprint(players[i], " is the last player alive, respawn is disabled, ending round")
-					isLastPlayerAlive = false
-					break
-				end
-			end
-			if isLastPlayerAlive then
+		if isElement(killer) and getElementType(killer) == "player" then
+			local killerScore = (getElementData(killer, "Score") or 0) + 1
+			setElementData(killer, "Score", killerScore)
+			-- end the round if the killer has reached the frag limit
+			if _fragLimit > 0 and killerScore >= _fragLimit then
 				return endRound(killer)
+			end
+			-- if respawn is disabled, end the round if this is the last player alive
+			if _respawnTime == 0 then
+				local isLastPlayerAlive = true
+				local players = getElementsByType("player")
+				for i = 1, #players do
+					if not isPedDead(players[i]) and players[i] ~= killer and _playerStates[players[i]] == PLAYER_IN_GAME then
+						iprint(players[i], " is the last player alive, respawn is disabled, ending round")
+						isLastPlayerAlive = false
+						break
+					end
+				end
+				if isLastPlayerAlive then
+					return endRound(killer)
+				end
 			end
 		end
 	end

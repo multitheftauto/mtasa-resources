@@ -103,8 +103,12 @@ end
 --Process deaths
 function processWasted( totalammo, killer, killerweapon, bodypart )
 	if killer and (getElementType(killer) == "player" or getElementType(killer) == "vehicle") then --Give the killer credit
+		if getElementType(killer) == "vehicle" then
+			killer = getVehicleOccupant(killer)
+		end
+	end
+	if killer and getElementType(killer) == "player" then
 		local killerTeam = getPlayerTeam(killer)
-		killer = (getElementType(killer) == "player") and killer or getVehicleOccupant(killer)
 		if killer == source then --He killed himself.
 			setElementData ( killerTeam, "Score", getElementData(killerTeam,"Score") - 1 )
 		elseif getPlayerTeam ( killer ) ~= getPlayerTeam ( source ) then
