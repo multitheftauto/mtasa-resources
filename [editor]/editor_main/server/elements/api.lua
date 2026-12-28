@@ -91,4 +91,7 @@ addEventHandler("onPlayerQuit", root, function()
 	local element = ElementEdit.selection(source)
 	if element then ElementEdit.drop(source, element) end
 	selected[source] = nil
+	for pending, creator in pairs(history.justCreated) do
+		if creator == source then history.justCreated[pending] = nil end
+	end
 end)

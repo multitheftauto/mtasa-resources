@@ -34,6 +34,12 @@ end
 
 -- sends the element creation request
 function doCreateElement ( elementType, resourceName, creationParameters, attachLater, shortcut )
+	local definitions = elementDefinitions[resourceName]
+	local definition = definitions and definitions[elementType]
+	if not definition then
+		editor_gui.outputMessage("This element definition is no longer available.", 255, 0, 0)
+		return false
+	end
 	creationParameters = creationParameters or {}
 	if not creationParameters.position then
 		local targetX, targetY, targetZ = processCameraLineOfSight()
@@ -46,7 +52,7 @@ function doCreateElement ( elementType, resourceName, creationParameters, attach
 	end
 
 	local requiresCreationBox = false
-	for dataField, dataDefinition in pairs(elementDefinitions[resourceName][elementType].data) do
+	for dataField, dataDefinition in pairs(definition.data) do
 		-- if it is required, doesn't have a default, and we don't have an initial value, show the creation box
 		if dataDefinition.required and dataDefinition.default == nil and creationParameters[dataField] == nil then
 			requiresCreationBox = true

@@ -1,12 +1,13 @@
 local history = EditorState.history
 
-local function detachChildren(parent, base, children)
-	for _, child in ipairs(getElementChildren(base)) do
-		if getElementData(child, "me:parent") == parent then
-			table.insert(children, child)
-			setElementData(child, "me:parent", nil)
+-- Read live links, including those loaded from a map or set by EDF scripts.
+local function detachReferences(action, resource, kind, name)
+	for _, owner in ipairs(getElementsByType(kind, EditorState.map.container)) do
+		if getElementData(owner, name, false) == action.element and not getElementData(owner, "me:hidden", false)
+			and edf.edfGetCreatorResource(owner) == resource then
+			table.insert(action.references, {owner, name})
+			edf.edfSetElementProperty(owner, name, nil)
 		end
-		detachChildren(parent, child, children)
 	end
 end
 
@@ -17,30 +18,43 @@ local function hide(action)
 	history.selected[element] = nil
 	history.justCreated[element] = nil
 	action.children = {}
-	detachChildren(element, EditorState.map.container, action.children)
+	-- Map parents are logical links between direct children of the container.
+	for _, child in ipairs(getElementChildren(EditorState.map.container)) do
+		if getElementData(child, "me:parent", false) == element then
+			table.insert(action.children, child)
+			setElementData(child, "me:parent", nil)
+		end
+	end
 	-- Let EDF scripts splice links before clearing any remaining references.
 	setElementData(element, "me:hidden", true, false)
 	triggerEvent("onElementDestroy", element, true)
 	action.references = {}
-	for owner, property in pairs(getElementData(element, "me:references") or {}) do
-		if isElement(owner) and edf.edfGetElementProperty(owner, property) == element then
-			action.references[owner] = property
-			edf.edfSetElementProperty(owner, property, nil)
+	for resource, definition in pairs(EditorState.definitions.loaded) do
+		for kind, schema in pairs(definition.elements) do
+			for name, field in pairs(schema.data) do
+				if field.datatype == "element" then detachReferences(action, resource, kind, name) end
+			end
 		end
 	end
+	-- Release the name so an earlier rename can be undone without a duplicate ID.
+	action.id = getElementID(element)
+	if action.id and action.id ~= "" then setElementID(element, "") end
 	triggerClientEvent(root, "onClientElementDestroyed", element)
 	return true
 end
 
 local function show(action)
 	local element = action.element
+	if action.id and action.id ~= "" and getElementByID(action.id) then return false end
 	if not edf.edfSetElementDimension(element, getWorkingDimension()) then return false end
+	if action.id and action.id ~= "" then setElementID(element, action.id) end
 	action.hidden = false
 	removeElementData(element, "me:hidden")
 	for _, child in ipairs(action.children) do
 		if isElement(child) then setElementData(child, "me:parent", element) end
 	end
-	for owner, property in pairs(action.references) do
+	for _, reference in ipairs(action.references) do
+		local owner, property = unpack(reference)
 		if isElement(owner) then edf.edfSetElementProperty(owner, property, element) end
 	end
 	action.children, action.references = nil, nil

@@ -22,10 +22,18 @@ local function register(element, player, options)
 	if getElementData(element, "me:locked") then setElementData(element, "me:locked", false) end
 	ElementEdit.makeStatic(element)
 	assignID(element)
-	local placing = player and options.attach
+	local placing = options.attach and player
 	EditorState.history.created(element, placing)
 	if placing then
-		setTimer(triggerClientEvent, WAIT_LOAD_INTERVAL, 1, player, "doSelectElement", element, options.submode or 1, options.shortcut)
+		setTimer(function()
+			local history = EditorState.history
+			if history.justCreated[element] ~= player or history.selected[element] then return end
+			if not isElement(player) or not ElementEdit.canEdit(player, "select", element) then
+				history.justCreated[element] = nil
+				return
+			end
+			triggerClientEvent(player, "doSelectElement", element, options.submode or 1, options.shortcut)
+		end, WAIT_LOAD_INTERVAL, 1)
 	end
 	triggerEvent("onElementCreate", element)
 	triggerClientEvent(root, "onClientElementCreate", element)

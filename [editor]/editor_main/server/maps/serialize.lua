@@ -33,6 +33,7 @@ local specialSyncers = {
 local illegalPrefixes = { ["me"]=true,["edf"]=true }
 local function getMapElementData ( element )
 	local elementData = getAllElementData ( element )
+	elementData.id = nil -- The native ID was already written and may differ from copied data.
 	-- The native pickup can cap amounts or respawn times on load.
 	if getElementType(element) == "pickup" then
 		if elementData.amount ~= "random" then elementData.amount = nil end
@@ -64,7 +65,7 @@ local function createElementAttributesForSaving(xmlNode, element)
 	-- Dump raw properties from the getters
 	local dataFields = definitionState.loaded[edf.edfGetCreatorResource(element)].elements[getElementType(element)].data
 	for dataField, dataDefinition in pairs(dataFields) do
-		if (dataField ~= "color1" and dataField ~= "color2" and dataField ~= "color3" and dataField ~= "color4") then
+		if (dataField ~= "id" and dataField ~= "color1" and dataField ~= "color2" and dataField ~= "color3" and dataField ~= "color4") then
 			local value
 			if ( specialSyncers[dataField] ) then
 				value = specialSyncers[dataField](element)

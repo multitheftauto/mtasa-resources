@@ -46,11 +46,11 @@ end
 -- A property edit ends the current move without ending the selection.
 function history.finishMovement(element, player, keepSelected)
 	local before = history.selected[element]
-	local placing = history.justCreated[element]
-	if not keepSelected then
-		history.selected[element], history.justCreated[element] = nil, nil
-	end
+	-- Only the creator's initial placement belongs to the create action.
+	local placing = player and history.justCreated[element] == player
+	if not keepSelected then history.selected[element] = nil end
 	if not before then return end
+	history.justCreated[element] = nil
 	local after = history.captureMovement(element)
 	if not moved(before, after) then return end
 	if not ElementEdit.allowed(player, "move", element) then

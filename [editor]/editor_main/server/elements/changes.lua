@@ -36,6 +36,7 @@ local function syncParent(element, parent)
 	local ancestor = parent
 	while ancestor do
 		if seen[ancestor] or not isElement(ancestor) or getElementParent(ancestor) ~= EditorState.map.container then return false end
+		if getElementData(ancestor, "me:hidden", false) then return false end
 		seen[ancestor] = true
 		ancestor = getElementData(ancestor, "me:parent", false)
 	end
@@ -76,27 +77,9 @@ local function syncField(element, property, value, order)
 	local elementType = definition and definition.elements[getElementType(element)]
 	local field = elementType and elementType.data[property]
 	local reference = field and field.datatype == "element"
-	local previous = reference and edf.edfGetElementProperty(element, property)
+	if reference and isElement(value) and getElementData(value, "me:hidden", false) then return false end
 	if not edf.edfSetElementProperty(element, property, value) then return false end
-	if reference then
-		if isElement(previous) then
-			local refs = getElementData(previous, "me:references") or {}
-			if refs[element] == property then
-				refs[element] = nil
-				setElementData(previous, "me:references", refs)
-			end
-		end
-		if isElement(value) then
-			local refs = getElementData(value, "me:references") or {}
-			refs[element] = property
-			setElementData(value, "me:references", refs)
-		end
-	end
 
-	if getElementData(element, "me:autoID") then
-		setElementID(element, "")
-		assignID(element)
-	end
 	return true
 end
 
@@ -153,6 +136,10 @@ end
 local function apply(action, forward)
 	local from = forward and action.before or action.after
 	local to = forward and action.after or action.before
+	if to.id and to.id ~= "" then
+		local owner = getElementByID(to.id)
+		if owner and owner ~= action.element then return false end
+	end
 	for index, field in ipairs(action.fields) do
 		if not syncField(action.element, field, to[field]) then
 			for i = 1, index - 1 do
@@ -165,7 +152,10 @@ local function apply(action, forward)
 	-- Apply naming last so model changes cannot overwrite the restored ID.
 	if to.id ~= nil then
 		syncID(action.element, to.id)
-		if not forward and action.autoID then setElementData(action.element, "me:autoID", true) end
+		if to.id == "" then to.id = getElementID(action.element) end
+		if (forward and action.newAutoID) or (not forward and action.autoID) then
+			setElementData(action.element, "me:autoID", true)
+		end
 	end
 	if history.selected[action.element] then history.beginMovement(action.element) end
 	return true
@@ -231,9 +221,14 @@ function ElementEdit.setProperties(player, element, values, previous)
 			break
 		end
 	end
+	-- Generate a name once per edit and keep both exact IDs for history.
+	local autoID = getElementData(element, "me:autoID")
+	if autoID and after.id == nil and ElementEdit.affectsID(element, fields) then
+		before.id, after.id = getElementID(element), ""
+	end
 	local action = {
 		kind = "properties", element = element, apply = apply,
-		autoID = after.id ~= nil and getElementData(element, "me:autoID"),
+		autoID = autoID, newAutoID = after.id == "",
 		before = before, after = after, fields = fields,
 	}
 	history.finishMovement(element, player, true)

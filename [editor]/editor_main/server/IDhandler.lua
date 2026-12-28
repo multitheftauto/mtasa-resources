@@ -34,19 +34,30 @@ local nameFromCategoryID = {
 	end,
 }
 
+local function getSchema(element)
+	local resource = edf.edfGetCreatorResource(element)
+	local definition = EditorState.definitions.loaded[resource == edf.res and getThisResource() or resource]
+	return definition and definition.elements[getElementType(element)]
+end
+
+function ElementEdit.affectsID(element, fields)
+	local schema = getSchema(element)
+	if not schema then return false end
+	for _, field in ipairs(fields) do
+		local data = schema.data[field]
+		if data and nameFromCategoryID[data.datatype] then return true end
+	end
+	return false
+end
+
 -- assigns a new unique ID to an element
 function assignID ( theElement )
-	local creatorResource = edf.edfGetCreatorResource(theElement)
-	if creatorResource == edf.res then
-		creatorResource = getThisResource()
-	end
-
-	local elementType = getElementType( theElement )
-	local elementDefinition = EditorState.definitions.loaded[creatorResource].elements[elementType]
+	local elementType = getElementType(theElement)
+	local elementDefinition = getSchema(theElement)
 	local elementID = getElementID( theElement )
 
 	-- if it doesn't have an ID or it isn't unique,
-	if not ( elementID and getElementByID( elementID ) == theElement ) then
+	if not elementID or elementID == "" or getElementByID(elementID) ~= theElement then
 		-- prepare the ID string. Append the element type first,
 		local idString = elementType
 
