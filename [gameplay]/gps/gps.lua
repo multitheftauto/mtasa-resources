@@ -2,8 +2,7 @@ local floor = math.floor
 
 local allowedRPC = {
 	calculatePathByCoords = true,
-	calculatePathByNodeIDs = true,
-	spawnPlayer = true
+	calculatePathByNodeIDs = true
 }
 
 local function getAreaID(x, y)
@@ -144,6 +143,18 @@ addEventHandler('onServerCallback', root,
 	function(crID, fnName, ...)
 		if allowedRPC[fnName] and _G[fnName] then
 			triggerClientEvent(client, 'onServerCallbackReply', resourceRoot, crID, _G[fnName](...))
+		end
+	end
+)
+
+addEvent('gps_spawnPlayer', true)
+addEventHandler('gps_spawnPlayer', root,
+	function(x, y, z)
+		if client and client == source then
+			x, y, z = tonumber(x), tonumber(y), tonumber(z)
+			if x and y and z then
+				spawnPlayer(client, x, y, z)
+			end
 		end
 	end
 )
