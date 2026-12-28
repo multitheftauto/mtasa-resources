@@ -11,7 +11,7 @@ local function finishOpen(job)
 	local old = mapState.container
 	mapState.container, job.staging = job.staging, nil
 	mapState.name = job.name
-	mapState.settings = job.settings
+	doSaveNewMapSettings(job.settings, true)
 	resetEditorHistory()
 	destroyElement(old)
 	restoreAllWorldModels()
@@ -19,7 +19,7 @@ local function finishOpen(job)
 		MapIO.updateWorldObject(element, removeWorldModel)
 	end
 	if job.prepared then reloadEDFDefinitions(definitionState.select(job.definitions), true) end
-	triggerClientEvent(root, "syncMapSettings", root, mapState.settings)
+	triggerClientEvent(root, "syncMapSettings", root, mapState.settings, true)
 	local elapsed = math.floor(getTickCount() - job.started)
 	if job.onStart then
 		mapState.name = MapIO.dumpResource

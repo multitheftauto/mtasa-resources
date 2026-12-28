@@ -141,12 +141,8 @@ function setupMapSettings()
 	if getResourceState( mapmanager.res ) ~= "running" then
 		return
 	end
-	mapState.settings.availGamemodes = listGamemodes()
-	for setting, value in pairs(mapState.settings) do
-		if mapSettingAction[setting] then
-			mapSettingAction[setting](value)
-		end
-	end
+	if not mapState.settings.availGamemodes then mapState.settings.availGamemodes = listGamemodes() end
+	doSaveNewMapSettings(mapState.settings, true)
 end
 addEventHandler ( "onResourceStart", resourceRoot, setupMapSettings )
 
@@ -163,7 +159,7 @@ function passDefaultMapSettings()
 	doSaveNewMapSettings(mapState.settings, true)
 
 	definitionState.reset()
-	triggerClientEvent(root, "syncMapSettings", root, mapState.settings)
+	triggerClientEvent(root, "syncMapSettings", root, mapState.settings, true)
 end
 
 function mapState.readSettings(mapResource)
@@ -187,7 +183,8 @@ function mapState.readSettings(mapResource)
 	end
 	--Gamemode settings
 	for settingName,settingValue in pairs(settings) do
-		settings[settingName] = fromJSON(settingValue)
+		local decoded = fromJSON(settingValue)
+		if decoded ~= nil then settings[settingName] = decoded end
 	end
 	current.minplayers =	settings.minplayers or current.minplayers
 	current.maxplayers =	settings.maxplayers or current.maxplayers

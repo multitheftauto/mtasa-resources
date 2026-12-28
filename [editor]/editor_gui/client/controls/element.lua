@@ -64,7 +64,7 @@ function element:focus()
 		setCameraMatrix(unpack(camera))
 		if not isElement(button) then return end
 		triggerEvent("onClientControlBrowserClose", button)
-		self:setValue(selected)
+		if selected then self:setValue(selected) end
 	end)
 	triggerEvent("onClientControlBrowserLaunch", button)
 end

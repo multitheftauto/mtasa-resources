@@ -51,20 +51,13 @@ function MapIO.writeMetadata( xml, extraNodes, resource, filename, test )
 		settings["#"..key] = toJSON(current[key] or defaults[key])
 	end
 
-	-- Grid rows can be sparse when optional settings have no value.
-	if current.gamemodeSettings and next(current.gamemodeSettings) then
-		for row, value in pairs(current.gamemodeSettings) do
-			local data = current.rowData[row].internalName
-			settings['#'..data] = toJSON(value)
-		end
-	else -- Try currentMapSettings.newSettings
-		for row, value in pairs(current.newSettings or {}) do
-			-- Loaded settings also contain the old values of the editor controls.
-			local name = '#'..row
-			if settings[name] == nil then
-				settings[name] = toJSON(value)
-			end
-		end
+	-- Keep loaded settings that have no editor control, then overlay edited rows.
+	for key, value in pairs(current.newSettings or {}) do
+		local name = "#" .. key
+		if settings[name] == nil then settings[name] = toJSON(value) end
+	end
+	for row, value in pairs(current.gamemodeSettings or {}) do
+		settings["#" .. current.rowData[row].internalName] = toJSON(value)
 	end
 
 	--get the settings node or create one if it doesn't exist

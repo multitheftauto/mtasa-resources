@@ -63,7 +63,6 @@ local specialSyncers = {
 	interior = syncElementInterior,
 	alpha = syncElementAlpha,
 	parent = syncParent,
-	id = syncID,
 }
 
 local history = EditorState.history
@@ -163,6 +162,11 @@ local function apply(action, forward)
 			return false
 		end
 	end
+	-- Apply naming last so model changes cannot overwrite the restored ID.
+	if to.id ~= nil then
+		syncID(action.element, to.id)
+		if not forward and action.autoID then setElementData(action.element, "me:autoID", true) end
+	end
 	if history.selected[action.element] then history.beginMovement(action.element) end
 	return true
 end
@@ -206,23 +210,28 @@ function ElementEdit.setProperties(player, element, values, previous)
 	for field, value in pairs(values) do
 		if not validProperty(field, value) then return false end
 		local old
-		if previous then old = previous[field] else old = previousValue(element, field) end
+		if previous and field ~= "id" then old = previous[field] else old = previousValue(element, field) end
 		if old ~= value then
-			table.insert(fields, field)
+			if field ~= "id" then table.insert(fields, field) end
 			before[field], after[field] = old, value
 		end
 	end
 	for field, value in pairs(previous or {}) do
 		if not validProperty(field, value) then return false end
 		if values[field] == nil then
-			table.insert(fields, field)
-			before[field] = value
+			if field == "id" then
+				before.id, after.id = getElementID(element), ""
+			else
+				table.insert(fields, field)
+				before[field] = value
+			end
 		end
 	end
-	if #fields == 0 then return true end
+	if #fields == 0 and after.id == nil then return true end
 
 	local action = {
 		kind = "properties", element = element, apply = apply,
+		autoID = after.id ~= nil and getElementData(element, "me:autoID"),
 		before = before, after = after, fields = fields,
 	}
 	history.finishMovement(element, player, true)

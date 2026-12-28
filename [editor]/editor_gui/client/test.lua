@@ -3,6 +3,7 @@ local window, list
 local lastGamemode, lastGridGamemode
 local mode, pending
 local restoreColPatch
+local disabledCollisions = {}
 
 local function setColPatchForTest(active)
 	if active then restoreColPatch = sx_getOptionData("enableColPatch") end
@@ -23,10 +24,17 @@ local function setBasicTest(active)
 	for _, control in ipairs({"fire", "enter_exit", "enter_passenger"}) do
 		toggleControl(control, not active)
 	end
-	for _, object in ipairs(getElementsByType("object")) do
-		if not active or getElementData(object, "collisions") == "false" then
-			setElementCollisionsEnabled(object, not active)
+	if active then
+		for _, object in ipairs(getElementsByType("object")) do
+			if getElementData(object, "collisions") == "false" and getElementCollisionsEnabled(object) then
+				if setElementCollisionsEnabled(object, false) then table.insert(disabledCollisions, object) end
+			end
 		end
+	else
+		for _, object in ipairs(disabledCollisions) do
+			if isElement(object) then setElementCollisionsEnabled(object, true) end
+		end
+		disabledCollisions = {}
 	end
 	setColPatchForTest(active)
 end
@@ -193,8 +201,8 @@ addEventHandler("onClientResourceStop", root, function(resource)
 	if resource == getResourceFromName("freeroam") then setColPatchForTest(false) end
 end)
 
-addEventHandler("saveloadtest_return", root, function(command)
-	if command == "new" or command == "open" then lastGamemode = nil end
+addEventHandler("syncMapSettings", root, function(_, mapChanged)
+	if mapChanged then lastGamemode, lastGridGamemode = nil, nil end
 end)
 
 function isTesting()

@@ -18,6 +18,9 @@ local function hide(action)
 	history.justCreated[element] = nil
 	action.children = {}
 	detachChildren(element, EditorState.map.container, action.children)
+	-- Let EDF scripts splice links before clearing any remaining references.
+	setElementData(element, "me:hidden", true, false)
+	triggerEvent("onElementDestroy", element, true)
 	action.references = {}
 	for owner, property in pairs(getElementData(element, "me:references") or {}) do
 		if isElement(owner) and edf.edfGetElementProperty(owner, property) == element then
@@ -25,8 +28,6 @@ local function hide(action)
 			edf.edfSetElementProperty(owner, property, nil)
 		end
 	end
-	-- World objects use these same lifecycle events to restore/remove their models.
-	triggerEvent("onElementDestroy", element)
 	triggerClientEvent(root, "onClientElementDestroyed", element)
 	return true
 end
@@ -35,6 +36,7 @@ local function show(action)
 	local element = action.element
 	if not edf.edfSetElementDimension(element, getWorkingDimension()) then return false end
 	action.hidden = false
+	removeElementData(element, "me:hidden")
 	for _, child in ipairs(action.children) do
 		if isElement(child) then setElementData(child, "me:parent", element) end
 	end
@@ -42,7 +44,7 @@ local function show(action)
 		if isElement(owner) then edf.edfSetElementProperty(owner, property, element) end
 	end
 	action.children, action.references = nil, nil
-	triggerEvent("onElementCreate", element)
+	triggerEvent("onElementCreate", element, true)
 	triggerClientEvent(root, "onClientElementCreate", element)
 	return true
 end

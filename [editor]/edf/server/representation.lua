@@ -92,6 +92,14 @@ local function createNestedChild(kind, resource, data, restricted, replacing)
 	return component
 end
 
+local function countActive(kind, parent)
+	local count = 0
+	for _, element in ipairs(getElementsByType(kind, parent or root)) do
+		if not getElementData(element, "me:hidden") then count = count + 1 end
+	end
+	return count
+end
+
 function edfRepresentElement(theElement, resource, parentData, editorMode, restricted, replacing)
 	local elementType = getElementType(theElement)
 
@@ -106,8 +114,8 @@ function edfRepresentElement(theElement, resource, parentData, editorMode, restr
 
 	local limit = elementDefinition.limit
 	-- Staged loads keep the previous map alive until the replacement succeeds.
-	if limit and replacing then limit = limit + #getElementsByType(elementType, replacing) end
-	if limit and #getElementsByType(elementType) > limit then
+	if limit and replacing then limit = limit + countActive(elementType, replacing) end
+	if limit and countActive(elementType) > limit then
 		outputDebugString("'"..elementType.."' limit exceeded, not representing.",2)
 		return false
 	end

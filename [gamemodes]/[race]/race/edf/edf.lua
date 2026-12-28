@@ -36,8 +36,16 @@ addEventHandler ( "onMapOpened", root,
 )
 
 addEventHandler ( "onElementCreate", root,
-	function()
+	function(restoring)
 		if getElementType(source) == "checkpoint" then
+			if restoring then
+				local previous = getElementData(source, "me:previousCheckpoint", false)
+				if isElement(previous) then
+					exports.edf:edfSetElementProperty(previous, "nextid", source)
+					removeElementData(source, "me:previousCheckpoint")
+				end
+				return
+			end
 			--Find the first non-destroyed element without a nextid
 			for i,checkpoint in ipairs(getElementsByType"checkpoint") do
 				if checkpoint ~= source and not exports.edf:edfGetElementProperty ( checkpoint, "nextid" ) and getElementDimension(getRepresentation(checkpoint,"marker")) == exports.editor_main:getWorkingDimension() then
@@ -54,10 +62,11 @@ addEventHandler ( "onElementCreate", root,
 )
 
 addEventHandler ( "onElementDestroy", root,
-	function()
+	function(hiding)
 		if getElementType(source) == "checkpoint" then
 			for i,checkpoint in ipairs(getElementsByType"checkpoint") do
-				if checkpoint ~= source and exports.edf:edfGetElementProperty ( checkpoint, "nextid" ) == source then
+				if checkpoint ~= source and not getElementData(checkpoint, "me:hidden") and exports.edf:edfGetElementProperty ( checkpoint, "nextid" ) == source then
+					if hiding then setElementData(source, "me:previousCheckpoint", checkpoint, false) end
 					local nextcp = exports.edf:edfGetElementProperty ( source, "nextid" )
 					exports.edf:edfSetElementProperty ( checkpoint, "nextid", nextcp )
 					if not nextcp then

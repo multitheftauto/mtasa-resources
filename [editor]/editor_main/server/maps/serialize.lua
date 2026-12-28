@@ -21,7 +21,11 @@ local specialSyncers = {
 	rotation = function() end,
 	scale = function(element) return edf.edfGetElementScale(element) end,
 	dimension = function(element) return getElementData(element, "me:dimension") or 0 end,
-	interior = function(element) return edf.edfGetElementInterior(element) end,
+	interior = function(element)
+		local interior = edf.edfGetElementInterior(element)
+		if interior == 0 and getElementType(element) == "removeWorldObject" and tonumber(getElementData(element, "interior")) == -1 then return -1 end
+		return interior
+	end,
 	alpha = function(element) return edf.edfGetElementAlpha(element) end,
 	parent = function(element) return getElementData(element, "me:parent") end,
 }
@@ -118,9 +122,11 @@ local function createElementAttributesForSaving(xmlNode, element)
 			end
 		elseif ( dataName == "rotX" or dataName == "rotY" or dataName == "rotZ") then
 			xmlNodeSetAttribute(elementNode, dataName, toAttribute(round(dataValue, 3)))
-		elseif ( dataName ~= "color1" and dataName ~= "color2" and dataName ~= "color3" and dataName ~= "color4" and ( not specialSyncers[dataName] or dataValue ~= getWorkingDimension() ) ) then
+		elseif not dataName:match("^color[1-4]$") then
 			local dataDefinition = dataFields[dataName]
-			if not dataDefinition or dataDefinition.persistDefault == true or dataDefinition.default ~= dataValue then
+			-- Defined appearance fields were saved from live values above.
+			local skip = specialSyncers[dataName] and (dataDefinition or dataValue == getWorkingDimension())
+			if not skip and (not dataDefinition or dataDefinition.persistDefault or dataDefinition.default ~= dataValue) then
 				xmlNodeSetAttribute(elementNode, dataName, toAttribute(dataValue))
 			end
 		end
