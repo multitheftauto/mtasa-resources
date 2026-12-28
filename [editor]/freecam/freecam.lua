@@ -1,6 +1,5 @@
 -- state variables
-local speed = 0
-local strafespeed = 0
+local speed, strafespeed = 0, 0
 local rotX, rotY = 0,0
 local velocityX, velocityY, velocityZ
 local width, height = guiGetScreenSize()
@@ -33,14 +32,8 @@ local options = {
 }
 
 local controlToKey = {
-	["forwards"] = "w",
-	["backwards"] = "s",
-	["left"] = "a",
-	["right"] = "d",
-	["accelerate"] = "w",
-	["brake_reverse"] = "s",
-	["vehicle_left"] = "a",
-	["vehicle_right"] = "d",
+	forwards = "w", backwards = "s", left = "a", right = "d",
+	accelerate = "w", brake_reverse = "s", vehicle_left = "a", vehicle_right = "d",
 }
 
 local mouseFrameDelay = 0
@@ -59,8 +52,7 @@ end
 local rawKeys = {lshift = true, lalt = true, arrow_u = true, arrow_d = true, arrow_l = true, arrow_r = true}
 
 local function active(key, dead)
-	if rawKeys[key] then return getKeyState(key) end
-	if dead then return getKeyState(controlToKey[key] or key) end
+	if dead or rawKeys[key] then return getKeyState(controlToKey[key] or key) end
 	return getPedControlState(key)
 end
 
@@ -157,34 +149,23 @@ function getFreecamVelocity()
 	return velocityX,velocityY,velocityZ
 end
 
--- params: x, y, z  sets camera's position (optional)
-function setFreecamEnabled (x, y, z)
-	if isFreecamEnabled() then
-		return false
-	end
-
-	if (x and y and z) then
-	    setCameraMatrix ( x, y, z, nil, nil, nil, 0, options.fov )
-	end
+function setFreecamEnabled(x, y, z)
+	if isFreecamEnabled() then return false end
+	if x and y and z then setCameraMatrix(x, y, z, nil, nil, nil, 0, options.fov) end
 	lastFrameTick = getTickCount()
 	addEventHandler("onClientRender", root, freecamFrame)
-	addEventHandler("onClientCursorMove",root, freecamMouse)
+	addEventHandler("onClientCursorMove", root, freecamMouse)
 	setElementData(localPlayer, "freecam:state", true)
-
 	return true
 end
 
 function setFreecamDisabled()
-	if not isFreecamEnabled() then
-		return false
-	end
-
-	velocityX,velocityY,velocityZ = 0,0,0
+	if not isFreecamEnabled() then return false end
+	velocityX, velocityY, velocityZ = 0, 0, 0
 	speed, strafespeed = 0, 0
 	removeEventHandler("onClientRender", root, freecamFrame)
-	removeEventHandler("onClientCursorMove",root, freecamMouse)
+	removeEventHandler("onClientCursorMove", root, freecamMouse)
 	setElementData(localPlayer, "freecam:state", false)
-
 	return true
 end
 
@@ -202,17 +183,13 @@ function setFreecamOption(name, value)
 	return true
 end
 
-addEvent("doSetFreecamEnabled", true)
-addEventHandler("doSetFreecamEnabled", root, setFreecamEnabled)
+for event, handler in pairs({
+	doSetFreecamEnabled = setFreecamEnabled,
+	doSetFreecamDisabled = setFreecamDisabled,
+	doSetFreecamOption = setFreecamOption,
+}) do
+	addEvent(event, true)
+	addEventHandler(event, root, handler)
+end
 
-addEvent("doSetFreecamDisabled", true)
-addEventHandler("doSetFreecamDisabled", root, setFreecamDisabled)
-
-addEvent("doSetFreecamOption", true)
-addEventHandler("doSetFreecamOption", root, setFreecamOption)
-
-addEventHandler("onClientResourceStop", resourceRoot, function()
-	if getElementData(localPlayer, "freecam:state") then
-		setElementData(localPlayer, "freecam:state", false)
-	end
-end)
+addEventHandler("onClientResourceStop", resourceRoot, setFreecamDisabled)

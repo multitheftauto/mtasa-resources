@@ -64,41 +64,23 @@ function Create(x, y, text, foreground, background, border)
 	return tooltip
 end
 
-local function setTooltipColor(tooltip, key, color)
-	if not isValidTooltip(tooltip) or type(color) ~= "number" then return false end
-	setElementData(tooltip, key, colorToTable(color))
-	return true
+local function colorAccessors(key)
+	local function set(tooltip, color)
+		if not isValidTooltip(tooltip) or type(color) ~= "number" then return false end
+		setElementData(tooltip, key, colorToTable(color))
+		return true
+	end
+	local function get(tooltip)
+		if not isValidTooltip(tooltip) then return false end
+		local color = getElementData(tooltip, key)
+		return color.r, color.g, color.b
+	end
+	return set, get
 end
 
-local function getTooltipColor(tooltip, key)
-	if not isValidTooltip(tooltip) then return false end
-	local color = getElementData(tooltip, key)
-	return color.r, color.g, color.b
-end
-
-function SetForegroundColor(tooltip, color)
-	return setTooltipColor(tooltip, "foreground", color)
-end
-
-function GetForegroundColor(tooltip)
-	return getTooltipColor(tooltip, "foreground")
-end
-
-function SetBackgroundColor(tooltip, color)
-	return setTooltipColor(tooltip, "background", color)
-end
-
-function GetBackgroundColor(tooltip)
-	return getTooltipColor(tooltip, "background")
-end
-
-function SetBorderColor(tooltip, color)
-	return setTooltipColor(tooltip, "border", color)
-end
-
-function GetBorderColor(tooltip)
-	return getTooltipColor(tooltip, "border")
-end
+SetForegroundColor, GetForegroundColor = colorAccessors("foreground")
+SetBackgroundColor, GetBackgroundColor = colorAccessors("background")
+SetBorderColor, GetBorderColor = colorAccessors("border")
 
 function GetState(tooltip)
 	return isValidTooltip(tooltip) and getElementData(tooltip, "state") or false
