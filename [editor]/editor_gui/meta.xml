@@ -11,7 +11,6 @@
 	<script src="client/controls/base.lua" type="client" />
 	<script src="client/controls/inputs.lua" type="client" />
 	<script src="client/controls/element.lua" type="client" />
-	<script src="client/controls/catalog.lua" type="client" />
 	<script src="client/controls/dropdown.lua" type="client" />
 	<script src="client/controls/slider.lua" type="client" />
 	<script src="client/controls/coordinates.lua" type="client" />
