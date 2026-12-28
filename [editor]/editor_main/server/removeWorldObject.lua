@@ -1,4 +1,4 @@
-local function updateWorldObject(element, update)
+function MapIO.updateWorldObject(element, update)
 	local model = getElementData ( element, "model" )
 	local lodModel = getElementData ( element, "lodModel" )
 	local posX = getElementData ( element, "posX" )
@@ -13,7 +13,7 @@ end
 local function onWorldObjectCreateOrDestroy()
 	-- Discarding an already hidden element fires the native destroy event again.
 	if source ~= EditorState.history.discarding and getElementType(source) == "removeWorldObject" then
-		updateWorldObject(source, eventName == "onElementCreate" and removeWorldModel or restoreWorldModel)
+		MapIO.updateWorldObject(source, eventName == "onElementCreate" and removeWorldModel or restoreWorldModel)
 	end
 end
 addEventHandler("onElementCreate", root, onWorldObjectCreateOrDestroy)
@@ -22,7 +22,7 @@ addEventHandler("onElementDestroy", root, onWorldObjectCreateOrDestroy)
 local function applyWorldObjectRemoval()
 	for _, element in ipairs(getElementsByType("removeWorldObject", EditorState.map.container)) do
 		if getElementDimension(element) == getWorkingDimension() then
-			updateWorldObject(element, removeWorldModel)
+			MapIO.updateWorldObject(element, removeWorldModel)
 		end
 	end
 end

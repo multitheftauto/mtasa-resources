@@ -10,16 +10,52 @@ local CROSSHAIR_WORLD = 2
 local CROSSHAIR_WATER = 3
 local CROSSHAIR_MOUSEOVER = 4
 local CROSSHAIR_SENSITIVE = 5
-local g_showLabels = true
 local g_showCrosshair = true
 
 local g_mouseOver = true
 
-local DISTANCE_DECIMAL_PLACES = 3
 local INFO_COLOR = -3618561
 local INFO_SCALE,INFO_FONT = 1,"default"
 
 local DRAG_CAMERA_MINIMAL_DISTANCE = 2
+
+local colors = {
+	[CROSSHAIR_NOTHING] = tocolor(255, 255, 255, 102),
+	[CROSSHAIR_WORLD] = tocolor(255, 255, 255, 255),
+	[CROSSHAIR_WATER] = tocolor(80, 203, 227, 255),
+	[CROSSHAIR_MOUSEOVER] = tocolor(191, 203, 134, 255),
+	[CROSSHAIR_SENSITIVE] = tocolor(255, 0, 0, 255),
+}
+
+function setCrosshairState(state)
+	if not g_showCrosshair then return end
+	dxDrawImage(g_screenX / 2 - 16, g_screenY / 2 - 16, 32, 32, "client/images/crosshair.png", 0, 0, 0, colors[state] or colors[CROSSHAIR_NOTHING], false)
+end
+
+function setCursorCrosshairState(state)
+	if state == CROSSHAIR_NOTHING or state == CROSSHAIR_WORLD then return end
+	local x, y = getCursorPosition()
+	dxDrawImage(g_screenX * x - 2, g_screenY * y - 1, 15, 15, "client/images/cursor.png", 0, 0, 0, colors[state], true)
+end
+
+local function distanceLabel(x, y, z)
+	local cx, cy, cz = getCameraMatrix()
+	return string.format("%.3f m", math.sqrt((x - cx)^2 + (y - cy)^2 + (z - cz)^2))
+end
+
+local function drawLine(x, y, text, height, shadow, color)
+	local halfWidth = dxGetTextWidth(text, INFO_SCALE, INFO_FONT) / 2
+	dxDrawText(text, x - halfWidth + 1, y + 1, x + halfWidth, y + height, shadow, INFO_SCALE, INFO_FONT)
+	dxDrawText(text, x - halfWidth, y, x + halfWidth, y + height, color, INFO_SCALE, INFO_FONT)
+end
+
+function createHighlighterText(x, y, title, kind, distance)
+	local height = dxGetFontHeight(INFO_SCALE, INFO_FONT)
+	drawLine(x, y - 48, title, height, -16777216, INFO_COLOR)
+	drawLine(x, y - 32, kind, height, -1728053248, -1714894593)
+	drawLine(x, y + 16, distance, height, -16777216, INFO_COLOR)
+	return true
+end
 
 addEventHandler("onClientRender", root,
 	function ()
@@ -69,43 +105,24 @@ addEventHandler("onClientRender", root,
 				g_targetedElement = edf.edfGetAncestor(targetElement)
 			end
 
-			local camX2, camY2, camZ2 = getCameraMatrix()
-			local distance = math.sqrt( (targetX - camX2)^2 + (targetY - camY2)^2 + (targetZ - camZ2)^2 )
-			local roundedDistance = string.format("%." .. (DISTANCE_DECIMAL_PLACES) .. "f", distance)
-			createHighlighterText ( labelCenterX,labelCenterY,
-							getElementID(g_targetedElement) or "",
-							"["..getElementType(g_targetedElement).."]",
-							roundedDistance .. " m"
-			)
+			createHighlighterText(labelCenterX, labelCenterY, getElementID(g_targetedElement) or "",
+				"["..getElementType(g_targetedElement).."]", distanceLabel(targetX, targetY, targetZ))
 		else
-			if g_targetedElement then
-				g_targetedPart = nil
-				g_targetedElement = nil
-			end
+			g_targetedPart, g_targetedElement = nil, nil
 		end
 
-        -- HUD when selecting a world building
 		editor.worldBuildingInfo = nil
-        if editor.selectWorldBuilding then
-            local line1 = ( not editor.removeWorldBuilding and "[SELECT WORLD OBJECT]" or "[REMOVE WORLD OBJECT]" )
-            local line2 = ""
-            local line3 = ""
+		if editor.selectWorldBuilding then
+			local title = editor.removeWorldBuilding and "[REMOVE WORLD OBJECT]" or "[SELECT WORLD OBJECT]"
 			if not targetElement and buildingInfo then
-				local camX2, camY2, camZ2 = getCameraMatrix()
-				local distance = math.sqrt( (targetX - camX2)^2 + (targetY - camY2)^2 + (targetZ - camZ2)^2 )
-				local roundedDistance = string.format("%." .. (DISTANCE_DECIMAL_PLACES) .. "f", distance)
-				local modelName = tostring( engineGetModelNameFromID( buildingInfo.id ) )
-				if ( buildingInfo.LODid ~= nil ) then
-					line1 = buildingInfo.id .. " (" .. modelName .. ")" .. " LOD: " .. buildingInfo.LODid
-				else
-					line1 = buildingInfo.id .. " (" .. modelName .. ")"
-				end
-				line2 = "[world]"
-				line3 = roundedDistance .. " m"
+				title = buildingInfo.id.." ("..tostring(engineGetModelNameFromID(buildingInfo.id))..")"
+				if buildingInfo.LODid ~= nil then title = title.." LOD: "..buildingInfo.LODid end
 				editor.worldBuildingInfo = buildingInfo
+				createHighlighterText(labelCenterX, labelCenterY, title, "[world]", distanceLabel(targetX, targetY, targetZ))
+			else
+				createHighlighterText(labelCenterX, labelCenterY, title, "", "")
 			end
-			createHighlighterText ( labelCenterX,labelCenterY, line1, line2, line3 )
-        end
+		end
 
 		if editor.sensitivityMode then
 			crosshairState(CROSSHAIR_SENSITIVE)
@@ -119,90 +136,25 @@ addEventHandler("onClientRender", root,
 			local groundCollision, gCX, gCY, gCZ =
 				processLineOfSight(camX, camY, camZ, endX, endY, endZ, true, true, true, true, true, true, false, true, localPlayer)
 
-			if waterCollision and groundCollision then
-				if getDistanceBetweenPoints3D(wCX, wCY, wCZ, camX, camY, camZ) <= getDistanceBetweenPoints3D(gCX, gCY, gCZ, camX, camY, camZ) then
-					crosshairState(CROSSHAIR_WATER)
-				else
-					crosshairState(CROSSHAIR_WORLD)
-				end
-			elseif waterCollision then
+			if waterCollision and (not groundCollision or
+				getDistanceBetweenPoints3D(wCX, wCY, wCZ, camX, camY, camZ) <= getDistanceBetweenPoints3D(gCX, gCY, gCZ, camX, camY, camZ)) then
 				crosshairState(CROSSHAIR_WATER)
-			elseif groundCollision then
-				crosshairState(CROSSHAIR_WORLD)
 			else
-				crosshairState(CROSSHAIR_NOTHING)
+				crosshairState(groundCollision and CROSSHAIR_WORLD or CROSSHAIR_NOTHING)
 			end
 		end
 	end
 )
 
 function createCrosshair()
-	g_showLabels = true
 	setCrosshairState(CROSSHAIR_NOTHING)
 end
 
-function createHighlighterText ( absX,absY,text1,text2,text3 )
-	if not g_showLabels then return false end
-	local height = dxGetFontHeight ( INFO_SCALE, INFO_FONT )
-	--
-	local extent = dxGetTextWidth ( text1, INFO_SCALE, INFO_FONT )
-	local xPos = absX - (extent/2)
-	local yPos = absY - 48
-	--First one is for the shadow
-	dxDrawText ( text1, xPos + 1, yPos + 1, xPos + extent, yPos + height, -16777216, INFO_SCALE, INFO_FONT )
-	dxDrawText ( text1, xPos, yPos, xPos + extent, yPos + height, INFO_COLOR, INFO_SCALE, INFO_FONT )
-	--
-	extent = dxGetTextWidth ( text2, INFO_SCALE, INFO_FONT )
-	xPos = absX - (extent/2)
-	yPos = absY - 32
-	dxDrawText ( text2, xPos + 1, yPos + 1, xPos + extent, yPos + height, -1728053248, INFO_SCALE, INFO_FONT )
-	dxDrawText ( text2, xPos, yPos, xPos + extent, yPos + height, -1714894593, INFO_SCALE, INFO_FONT )
-	--
-	extent = dxGetTextWidth ( text3, INFO_SCALE, INFO_FONT )
-	xPos = absX - (extent/2)
-	yPos = absY + 16
-	dxDrawText ( text3, xPos + 1, yPos + 1, xPos + extent, yPos + height, -16777216, INFO_SCALE, INFO_FONT )
-	dxDrawText ( text3, xPos, yPos, xPos + extent, yPos + height, INFO_COLOR, INFO_SCALE, INFO_FONT )
-	return true
-end
-
-function setCrosshairState(state)
-	if not g_showCrosshair then return end
-	local color = tocolor(255,255,255,102)
-	if state == CROSSHAIR_WORLD then
-		color = tocolor(255,255,255,255)
-	elseif state == CROSSHAIR_WATER then
-		color = tocolor(80,203,227,255)
-	elseif state == CROSSHAIR_MOUSEOVER then
-		color = tocolor(191,203,134,255)
-	elseif state == CROSSHAIR_SENSITIVE then
-		color = tocolor(255,0,0,255)
-	end
-	dxDrawImage ( g_screenX/2 - 16, g_screenY/2 - 16, 32, 32, "client/images/crosshair.png",0,0,0,color,false)
-end
-
-function setCursorCrosshairState(state)
-	local color
-	if state == CROSSHAIR_NOTHING or state == CROSSHAIR_WORLD then
-		return
-	elseif state == CROSSHAIR_WATER then
-		color = tocolor(80,203,227,255)
-	elseif state == CROSSHAIR_MOUSEOVER then
-		color = tocolor(191,203,134,255)
-	elseif state == CROSSHAIR_SENSITIVE then
-		color = tocolor(255,0,0,255)
-	end
-	local x,y = getCursorPosition()
-	dxDrawImage ( g_screenX*x - 2, g_screenY*y - 1, 15, 15,  "client/images/cursor.png", 0,0,0,color,true )
-end
-
-function showCrosshair(status,labelStatus)
+function showCrosshair(status)
 	g_showCrosshair = status
-	-- g_showLabels = labelStatus
 	return true
 end
 
-function enableMouseOver ( bool )
-	g_mouseOver = bool
-	return
+function enableMouseOver(enabled)
+	g_mouseOver = enabled
 end

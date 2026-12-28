@@ -118,21 +118,30 @@ function doSaveNewMapSettings( newMapSettings, hidden )
 end
 addEventHandler ( "doSaveMapSettings", root, doSaveNewMapSettings )
 
+local function listGamemodes(resource)
+	local selected, available, added = {}, {}, {}
+	if resource then
+		for _, name in ipairs(split(getResourceInfo(resource, "gamemodes") or "", ",")) do
+			selected[name] = true
+		end
+	end
+	for _, mode in ipairs(mapmanager.getGamemodes()) do
+		local name = getResourceName(mode)
+		if selected[name] then
+			table.insert(added, name)
+		elseif resource or name:lower() ~= "freeroam" then
+			table.insert(available, name)
+		end
+	end
+	return available, added
+end
+
 function setupMapSettings()
 	resetMapInfo()
 	if getResourceState( mapmanager.res ) ~= "running" then
 		return
 	end
-	--get the gamemodes
-	local gamemodes = mapmanager.getGamemodes()
-	mapState.settings.availGamemodes = {}
-
-	for k,v in ipairs(gamemodes) do
-		local name = getResourceName ( v )
-		if string.lower(name) ~= "freeroam" then
-			table.insert ( mapState.settings.availGamemodes, name )
-		end
-	end
+	mapState.settings.availGamemodes = listGamemodes()
 	for setting, value in pairs(mapState.settings) do
 		if mapSettingAction[setting] then
 			mapSettingAction[setting](value)
@@ -150,15 +159,7 @@ addEventHandler ( "onClientGUILoaded", root,
 function passDefaultMapSettings()
 	mapState.settings = makeSettingsDefault()
 	mapState.settings.gamemodeSettings = {}
-	mapState.settings.availGamemodes = {}
-	mapState.settings.addedGamemodes = {}
-	local gamemodes = mapmanager.getGamemodes()
-	for k,v in ipairs(gamemodes) do
-		local name = getResourceName ( v )
-		if string.lower(name) ~= "freeroam" then
-			table.insert ( mapState.settings.availGamemodes, name )
-		end
-	end
+	mapState.settings.availGamemodes, mapState.settings.addedGamemodes = listGamemodes()
 	doSaveNewMapSettings(mapState.settings, true)
 
 	definitionState.reset()
@@ -193,25 +194,7 @@ function passNewMapSettings()
 	end
 	mapState.settings.minplayers =	settings.minplayers or mapState.settings.minplayers
 	mapState.settings.maxplayers =	settings.maxplayers or mapState.settings.maxplayers
-	--Resource info
-	local gamemodesString = getResourceInfo(mapResource,"gamemodes") or ""
-	--compile the added gamemodes into an array
-	local gamemodesArray = {}
-	for k,gamemodeName in ipairs(split(gamemodesString,string.byte(','))) do
-		gamemodesArray[gamemodeName] = true
-	end
-
-	mapState.settings.availGamemodes = {}
-	mapState.settings.addedGamemodes = {}
-	local gamemodes = mapmanager.getGamemodes()
-	for k,gamemodeRes in ipairs(gamemodes) do
-		local gamemodeName = getResourceName ( gamemodeRes )
-		if ( gamemodesArray[gamemodeName] ) then
-			table.insert ( mapState.settings.addedGamemodes, gamemodeName )
-		else
-			table.insert ( mapState.settings.availGamemodes, gamemodeName )
-		end
-	end
+	mapState.settings.availGamemodes, mapState.settings.addedGamemodes = listGamemodes(mapResource)
 	mapState.settings.metaName = getResourceInfo(mapResource,"name") or ""
 	mapState.settings.metaAuthor = getResourceInfo(mapResource,"author") or ""
 	mapState.settings.metaVersion = getResourceInfo(mapResource,"version") or "1.0"

@@ -5,124 +5,63 @@ local COL_CREATE_FRAME = 100 -- Objects to create per frame
 local COL_RESTORE_FRAME = 20 -- Files to restore and destroy per frame
 local COL_DESTROY_FRAME = 100 -- Objects to destroy per frame
 
-local g_colData -- Contains collision data from patches.col file
-local g_colElements -- Contains loaded col
-local g_placementData -- Contains placement data from placement.list
-local g_placementObjs -- Contains created objs as [obj] = {} pairs
-local g_placementIDObjs -- Contains [model] = {obj, ...} pairs
-
-local g_threadCoroutine
-local g_threadTimer
-local function threadHandler()
-	-- Resume coroutine if not finished
-	if coroutine.status(g_threadCoroutine) == "suspended" then
-		return coroutine.resume(g_threadCoroutine)
-	end
-
-	killTimer(g_threadTimer)
-	g_threadCoroutine = nil
-	g_threadTimer = nil
-end
-
-local function initThread(fn)
-	g_threadTimer = setTimer(threadHandler, 0, 0)
-	g_threadCoroutine = coroutine.create(fn)
-	coroutine.resume(g_threadCoroutine)
-	return true
-end
-
--- Called from editor_gui options_actions.lua
-function toggleColPatch(value)
-	-- Archive not loaded?
-	if not g_colData then
-		return false, false
-	end
-	-- Placements not loaded?
-	if not g_placementData then
-		return false, false
-	end
-
-	-- Get current state
-	local isLoaded = g_colElements and true or false
-
-	-- Are we busy
-	if g_threadCoroutine then return false, isLoaded end
-
-	if value then
-		-- Already loaded?
-		if g_colElements then return false, isLoaded end
-
-		return initThread(loadAndReplaceCollision)
-	end
-
-	-- Not loaded?
-	if not g_colElements then return false, isLoaded end
-	return initThread(restoreAndDestroyCollision)
-end
-
-function createColPatchObjects()
-	g_placementObjs = {}
-	g_placementIDObjs = {}
-
-	if g_placementData then
-		for k,v in ipairs(g_placementData) do
-			if k % COL_CREATE_FRAME == 0 then
-				coroutine.yield()
-			end
-
-			local obj = createObject(v.id, v.x, v.y, v.z, v.rx, v.ry, v.rz)
-			if obj then
-				setElementDimension(obj, getWorkingDimension())
-				setElementAlpha(obj, 0)
-				if v.int > 0 and v.int < 256 then
-					setElementInterior(obj, v.int)
-				end
-				g_placementObjs[obj] = v
-
-				if not g_placementIDObjs[v.id] then
-					g_placementIDObjs[v.id] = {}
-				end
-				table.insert(g_placementIDObjs[v.id], obj)
-			end
-		end
-	end
-
-	applyRemovedColPatches()
-	return true
-end
+local archive, placements
+local collisions, objects, byModel -- objects maps live handles to placements, byModel includes hidden placements
 
 function isColPatchObject(obj)
-	return g_placementObjs and g_placementObjs[obj] or false
+	return objects and objects[obj] or false
 end
 
-function destroyColPatchObjects()
-	local i = 0
-	if g_placementObjs then
-		for obj in pairs(g_placementObjs) do
-			if i % COL_DESTROY_FRAME == 0 then
-				coroutine.yield()
+local function createPatch(p)
+	local obj = createObject(p.id, p.x, p.y, p.z, p.rx, p.ry, p.rz)
+	if not obj then return end
+	setElementDimension(obj, getWorkingDimension())
+	setElementAlpha(obj, 0)
+	if p.int > 0 and p.int < 256 then setElementInterior(obj, p.int) end
+	p.object = obj
+	objects[obj] = p
+end
+
+local function destroyPatch(p)
+	local obj = p.object
+	p.object, objects[obj] = nil, nil
+	destroyElement(obj)
+end
+
+local function updatePatches(element, restore)
+	local matches = byModel[getElementData(element, "model")]
+	if not matches then return end
+	local x, y, z = getElementData(element, "posX"), getElementData(element, "posY"), getElementData(element, "posZ")
+	local radius = getElementData(element, "radius")
+	for _, p in ipairs(matches) do
+		if getDistanceBetweenPoints3D(p.x, p.y, p.z, x, y, z) <= radius then
+			if restore and not p.object then
+				createPatch(p)
+			elseif not restore and p.object then
+				destroyPatch(p)
 			end
-			destroyElement(obj)
-			i = i + 1
 		end
 	end
-
-	g_placementObjs = nil
-	g_placementIDObjs = nil
-	return true
 end
+
+local function onWorldObjectChange()
+	if byModel and getElementType(source) == "removeWorldObject" then
+		updatePatches(source, eventName == "onClientElementDestroyed")
+	end
+end
+addEventHandler("onClientElementCreate", resourceRoot, onWorldObjectChange)
+addEventHandler("onClientElementDestroyed", resourceRoot, onWorldObjectChange)
 
 function loadColPatchPlacements()
 	local file = fileOpen(PLACEMENT_FILENAME, true)
 	if not file then return false end
 
-	g_placementData = {}
+	placements = {}
 	local fileStr = fileRead(file, fileGetSize(file))
 	fileClose(file)
 
-	local fileLines = split(fileStr, "\n")
-	for k,v in ipairs(fileLines) do
-		v = split(v, ",")
+	for _, line in ipairs(split(fileStr, "\n")) do
+		local v = split(line, ",")
 		local pl = {
 			id = tonumber(v[1]),
 			int = tonumber(v[2]),
@@ -134,7 +73,7 @@ function loadColPatchPlacements()
 			rz = tonumber(v[8]),
 		}
 		if pl.id and pl.int and pl.x and pl.y and pl.z and pl.rx and pl.ry and pl.rz then
-			table.insert(g_placementData, pl)
+			table.insert(placements, pl)
 		end
 	end
 
@@ -145,15 +84,11 @@ function loadColPatchArchive()
 	local file = fileOpen(COL_FILENAME, true)
 	if not file then return false end
 
-	g_colData = {}
+	archive = {}
 	local fileSize = fileGetSize(file)
 
 	local filePos = 0
-	while true do
-		-- Are we at EOF
-		if filePos == fileSize then
-			break
-		end
+	while filePos < fileSize do
 		-- First 4 bytes contain col version COLL/COL2/COL3
 		fileSetPos(file, filePos + 4)
 		-- Next 4 bytes contain file size after this value
@@ -169,138 +104,76 @@ function loadColPatchArchive()
 		local colFile = fileRead(file, colSize + 8)
 		filePos = fileGetPos(file)
 
-		local id = engineGetModelIDFromName(colName)
-		table.insert(g_colData, {["colName"] = colName, ["colID"] = id, ["colFile"] = colFile})
+		table.insert(archive, {id = engineGetModelIDFromName(colName), data = colFile})
 	end
 
 	fileClose(file)
 	return true
 end
 
-function loadAndReplaceCollision()
-	g_colElements = {}
-	if g_colData then
-		for k,colData in ipairs(g_colData) do
-			if k % COL_LOAD_FRAME == 0 then
-				coroutine.yield()
-			end
-
-			local col = engineLoadCOL(colData.colFile)
-			if col then
-				if engineReplaceCOL(col, colData.colID) then
-					table.insert(g_colElements, col)
-				else
-					destroyElement(col)
-				end
-			end
-		end
-	end
-
-	createColPatchObjects()
-end
-
-function restoreAndDestroyCollision()
-	if g_colData then
-		for k,colData in ipairs(g_colData) do
-			if k % COL_RESTORE_FRAME == 0 then
-				coroutine.yield()
-			end
-			engineRestoreCOL(colData.colID)
-		end
-	end
-	if g_colElements then
-		for k,col in ipairs(g_colElements) do
-			if isElement(col) then
-				if k % COL_RESTORE_FRAME == 0 then
-					coroutine.yield()
-				end
+local function enablePatches()
+	collisions = {}
+	for i, entry in ipairs(archive) do
+		if i % COL_LOAD_FRAME == 0 then coroutine.yield() end
+		local col = engineLoadCOL(entry.data)
+		if col then
+			if engineReplaceCOL(col, entry.id) then
+				table.insert(collisions, col)
+			else
 				destroyElement(col)
 			end
 		end
-		g_colElements = nil
 	end
 
-	destroyColPatchObjects()
-end
-
--- Called after we finish loading to apply removed world objects in current map
-function applyRemovedColPatches()
-	if not g_placementIDObjs then return end
-	if not g_placementObjs then return end
-	for i,element in ipairs(getElementsByType("removeWorldObject")) do
-		local model = getElementData(element, "model")
-		if g_placementIDObjs[model] then
-			local posX = getElementData(element, "posX")
-			local posY = getElementData(element, "posY")
-			local posZ = getElementData(element, "posZ")
-			local radius = getElementData(element, "radius")
-
-			for k,v in ipairs(g_placementIDObjs[model]) do
-				-- Is it a created object
-				if type(v) == "userdata" then
-					-- Is it within radius
-					if getDistanceBetweenPoints3D(g_placementObjs[v].x, g_placementObjs[v].y, g_placementObjs[v].z, posX, posY, posZ) <= radius then
-						-- Store the placement data here instead
-						g_placementIDObjs[model][k] = g_placementObjs[v]
-						-- Destroy the object
-						g_placementObjs[v] = nil
-						destroyElement(v)
-					end
-				end
-			end
-		end
+	objects, byModel = {}, {}
+	for i, p in ipairs(placements) do
+		if i % COL_CREATE_FRAME == 0 then coroutine.yield() end
+		createPatch(p)
+		byModel[p.id] = byModel[p.id] or {}
+		table.insert(byModel[p.id], p)
+	end
+	for _, element in ipairs(getElementsByType("removeWorldObject")) do
+		updatePatches(element, false)
 	end
 end
 
-local function onClientElementCreateDestroy()
-	if not g_placementData then return end
-	if not g_placementIDObjs then return end
-	if not g_placementObjs then return end
-	if (getElementType(source) ~= "removeWorldObject") then return end
-
-	local model = getElementData(source, "model")
-	if not g_placementIDObjs[model] then return end
-	local posX = getElementData(source, "posX")
-	local posY = getElementData(source, "posY")
-	local posZ = getElementData(source, "posZ")
-	local radius = getElementData(source, "radius")
-	if (eventName == "onClientElementCreate") then
-		for k,v in ipairs(g_placementIDObjs[model]) do
-			-- Is it a created object
-			if type(v) == "userdata" then
-				-- Is it within radius
-				if getDistanceBetweenPoints3D(g_placementObjs[v].x, g_placementObjs[v].y, g_placementObjs[v].z, posX, posY, posZ) <= radius then
-					-- Store the placement data here instead
-					g_placementIDObjs[model][k] = g_placementObjs[v]
-					-- Destroy the object
-					g_placementObjs[v] = nil
-					destroyElement(v)
-				end
-			end
-		end
-	else
-		for k,v in ipairs(g_placementIDObjs[model]) do
-			-- Is it a destroyed object
-			if type(v) == "table" then
-				-- Is it within radius
-				if getDistanceBetweenPoints3D(v.x, v.y, v.z, posX, posY, posZ) <= radius then
-					-- Create the object again
-					local obj = createObject(v.id, v.x, v.y, v.z, v.rx, v.ry, v.rz)
-					if obj then
-						setElementDimension(obj, getWorkingDimension())
-						setElementAlpha(obj, 0)
-						if v.int > 0 and v.int < 256 then
-							setElementInterior(obj, v.int)
-						end
-						g_placementObjs[obj] = v
-						-- Store it as an object again
-						g_placementIDObjs[model][k] = obj
-					end
-				end
-			end
-		end
+local function disablePatches()
+	byModel = nil
+	for i, entry in ipairs(archive) do
+		if i % COL_RESTORE_FRAME == 0 then coroutine.yield() end
+		engineRestoreCOL(entry.id)
 	end
-end
-addEventHandler("onClientElementCreate", resourceRoot, onClientElementCreateDestroy)
-addEventHandler("onClientElementDestroyed", resourceRoot, onClientElementCreateDestroy)
+	for i, col in ipairs(collisions) do
+		if i % COL_RESTORE_FRAME == 0 then coroutine.yield() end
+		if isElement(col) then destroyElement(col) end
+	end
+	collisions = nil
 
+	local count = 0
+	for _, p in pairs(objects) do
+		if count % COL_DESTROY_FRAME == 0 then coroutine.yield() end
+		destroyPatch(p)
+		count = count + 1
+	end
+	objects = nil
+end
+
+local worker, timer
+local function runBatch()
+	local ok, err = coroutine.resume(worker)
+	if not ok then outputDebugString("Collision patches: " .. tostring(err), 1) end
+	if coroutine.status(worker) == "suspended" then return end
+	killTimer(timer)
+	worker, timer = nil, nil
+end
+
+function toggleColPatch(value)
+	if not archive or not placements then return false, false end
+	local loaded = collisions ~= nil
+	if worker or loaded == (not not value) then return false, loaded end
+
+	worker = coroutine.create(value and enablePatches or disablePatches)
+	timer = setTimer(runBatch, 0, 0)
+	runBatch()
+	return true
+end

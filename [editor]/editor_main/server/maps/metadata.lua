@@ -1,34 +1,17 @@
 local mapState = EditorState.map
 
 local function syncMapMinVersion(mapXml)
-	local metaFile = xmlLoadFile("meta.xml")
-
-	if not metaFile then
-		return false
-	end
-
-	local editorMinVer = xmlFindChild(metaFile, "min_mta_version", 0)
-
-	if editorMinVer then
-		local mapVersionNode = xmlFindChild(mapXml, "min_mta_version", 0) or xmlCreateChild(mapXml, "min_mta_version")
-
-		if mapVersionNode then
-			local clientMinVer = xmlNodeGetAttribute(editorMinVer, "client")
-			local serverMinVer = xmlNodeGetAttribute(editorMinVer, "server")
-
-			if clientMinVer then
-				xmlNodeSetAttribute(mapVersionNode, "client", clientMinVer)
-			end
-
-			if serverMinVer then
-				xmlNodeSetAttribute(mapVersionNode, "server", serverMinVer)
-			end
+	local meta = xmlLoadFile("meta.xml")
+	if not meta then return end
+	local version = xmlFindChild(meta, "min_mta_version", 0)
+	if version then
+		local node = xmlFindChild(mapXml, "min_mta_version", 0) or xmlCreateChild(mapXml, "min_mta_version")
+		for _, side in ipairs({"client", "server"}) do
+			local value = xmlNodeGetAttribute(version, side)
+			if node and value then xmlNodeSetAttribute(node, side, value) end
 		end
 	end
-
-	xmlUnloadFile(metaFile)
-
-	return true
+	xmlUnloadFile(meta)
 end
 
 function MapIO.writeMetadata( xml, extraNodes, resource, filename, test )
@@ -36,27 +19,15 @@ function MapIO.writeMetadata( xml, extraNodes, resource, filename, test )
 		return false
 	end
 
-	local dimension = 0
-	extraNodes = extraNodes or {}
-
-	-- Fetch min_mta_version from editor_main meta.xml
-
+	local current, defaults = mapState.settings, mapState.defaults
 	syncMapMinVersion(xml)
 
-	--Add OOP support
-	--[[local oopNode = xmlCreateChild(xml, "oop")
-	xmlNodeSetValue(oopNode, "true")]]
-
-	--[[ info tag ]]--
 	local infoNode = xmlCreateChild(xml, "info")
-
-	local info = {}
-	info.author = mapState.settings.metaAuthor
-	info.type = "map"
-	info.gamemodes = table.concat(mapState.settings.addedGamemodes or {},",")
-	info.name = mapState.settings.metaName
-	info.description = mapState.settings.metaDescription
-	info.version = mapState.settings.metaVersion
+	local info = {
+		author = current.metaAuthor, type = "map", name = current.metaName,
+		description = current.metaDescription, version = current.metaVersion,
+		gamemodes = table.concat(current.addedGamemodes or {}, ","),
+	}
 	if test then
 		info["edf:represent"] = "false"
 	end
@@ -70,31 +41,26 @@ function MapIO.writeMetadata( xml, extraNodes, resource, filename, test )
 	--Add the actual map
 	local mapNode = xmlCreateChild ( xml, "map" )
 	xmlNodeSetAttribute ( mapNode, "src", filename )
-	xmlNodeSetAttribute ( mapNode, "dimension", tostring(dimension) )
+	xmlNodeSetAttribute ( mapNode, "dimension", "0" )
 
-	--[[ mapmanager settings ]]--
-	local settings = {}
-
-	settings["#time"] = (mapState.settings.timeHour or mapState.defaults.timeHour)..":"..(mapState.settings.timeMinute or mapState.defaults.timeMinute)
-	settings["#gamespeed"] = toJSON(mapState.settings.gamespeed or mapState.defaults.gamespeed)
-	settings["#gravity"] = toJSON(tonumber(mapState.settings.gravity or mapState.defaults.gravity)) --!FIXME
-	settings["#weather"] = toJSON(mapState.settings.weather or mapState.defaults.weather)
-	settings["#waveheight"] = toJSON(mapState.settings.waveheight or mapState.defaults.waveheight)
-	settings["#locked_time"] = toJSON(mapState.settings.locked_time or mapState.defaults.locked_time)
-	settings["#useLODs"] = toJSON(mapState.settings.useLODs or mapState.defaults.useLODs)
-	settings["#removeMapElementData"] = toJSON(mapState.settings.removeMapElementData == true)
-	settings["#minplayers"] = toJSON(mapState.settings.minplayers or mapState.defaults.minplayers)
-	settings["#maxplayers"] = toJSON(mapState.settings.maxplayers or mapState.defaults.maxplayers)
+	local settings = {
+		["#time"] = (current.timeHour or defaults.timeHour)..":"..(current.timeMinute or defaults.timeMinute),
+		["#gravity"] = toJSON(tonumber(current.gravity or defaults.gravity)),
+		["#removeMapElementData"] = toJSON(current.removeMapElementData == true),
+	}
+	for _, key in ipairs({"gamespeed", "weather", "waveheight", "locked_time", "useLODs", "minplayers", "maxplayers"}) do
+		settings["#"..key] = toJSON(current[key] or defaults[key])
+	end
 
 	-- Add any gamemode settings to the info table
-	if ( mapState.settings.gamemodeSettings and #mapState.settings.gamemodeSettings > 0 ) then
+	if ( current.gamemodeSettings and #current.gamemodeSettings > 0 ) then
 
-		for row, value in pairs(mapState.settings.gamemodeSettings) do
-			local data = mapState.settings.rowData[row].internalName
+		for row, value in pairs(current.gamemodeSettings) do
+			local data = current.rowData[row].internalName
 			settings['#'..data] = toJSON(value)
 		end
 	else -- Try currentMapSettings.newSettings
-		for row, value in pairs(mapState.settings.newSettings or {}) do
+		for row, value in pairs(current.newSettings or {}) do
 			-- Loaded settings also contain the old values of the editor controls.
 			local name = '#'..row
 			if settings[name] == nil then
@@ -114,7 +80,7 @@ function MapIO.writeMetadata( xml, extraNodes, resource, filename, test )
 	end
 
 	--Add any copied files to meta as well
-	for fileType,files in pairs(extraNodes) do
+	for fileType,files in pairs(extraNodes or {}) do
 		for key,attr in ipairs(files) do
 			local fileNode = xmlCreateChild(xml,fileType)
 			for attributeName,attributeValue in orderedPairs(attr) do
@@ -123,36 +89,20 @@ function MapIO.writeMetadata( xml, extraNodes, resource, filename, test )
 		end
 	end
 
-	--Add the mapEditorScriptingExtension scripts to meta
-	local scriptName = "mapEditorScriptingExtension_s.lua"
-	local foundScriptInMeta = false
-	for i, child in ipairs(xmlNodeGetChildren(xml)) do
-		if (xmlNodeGetAttribute(child, "src") == scriptName) then
-			foundScriptInMeta = true
-			break
+	local existing = {}
+	for _, child in ipairs(xmlNodeGetChildren(xml)) do
+		local src = xmlNodeGetAttribute(child, "src")
+		if src then existing[src] = true end
+	end
+	for _, side in ipairs({"server", "client"}) do
+		local name = "mapEditorScriptingExtension_"..side:sub(1, 1)..".lua"
+		if not existing[name] then
+			local node = xmlCreateChild(xml, "script")
+			xmlNodeSetAttribute(node, "src", name)
+			xmlNodeSetAttribute(node, "type", side)
+			if side == "client" then xmlNodeSetAttribute(node, "validate", "false") end
 		end
+		if side == "client" then fileCopy("client/"..name, ":"..getResourceName(resource).."/"..name, true) end
 	end
-	if (not foundScriptInMeta) then
-		local scriptNode = xmlCreateChild(xml, "script")
-		xmlNodeSetAttribute(scriptNode, "src", scriptName)
-		xmlNodeSetAttribute(scriptNode, "type", "server")
-	end
-
-	scriptName = "mapEditorScriptingExtension_c.lua"
-	foundScriptInMeta = false
-	for i, child in ipairs(xmlNodeGetChildren(xml)) do
-		if (xmlNodeGetAttribute(child, "src") == scriptName) then
-			foundScriptInMeta = true
-			break
-		end
-	end
-	if (not foundScriptInMeta) then
-		local scriptNode = xmlCreateChild(xml, "script")
-		xmlNodeSetAttribute(scriptNode, "src", scriptName)
-		xmlNodeSetAttribute(scriptNode, "type", "client")
-		xmlNodeSetAttribute(scriptNode, "validate", "false")
-	end
-	fileCopy("client/"..scriptName, ":"..getResourceName(resource).."/"..scriptName, true)
-
 	return xmlSaveFile(xml)
 end

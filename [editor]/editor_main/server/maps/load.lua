@@ -17,15 +17,7 @@ end
 
 local function removeWorldObjects(mapElement)
 	for _, element in ipairs ( getElementChildren ( mapElement, "removeWorldObject" ) ) do
-		local model = getElementData ( element, "model" )
-		local lodModel = getElementData ( element, "lodModel" )
-		local posX = getElementData ( element, "posX" )
-		local posY = getElementData ( element, "posY" )
-		local posZ = getElementData ( element, "posZ" )
-		local interior = getElementData ( element, "interior" )
-		local radius = getElementData ( element, "radius" )
-		removeWorldModel ( model, radius, posX, posY, posZ, interior )
-		removeWorldModel ( lodModel, radius, posX, posY, posZ, interior )
+		MapIO.updateWorldObject(element, removeWorldModel)
 	end
 end
 
