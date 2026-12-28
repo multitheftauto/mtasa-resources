@@ -5,8 +5,6 @@ addEvent "onClientDropDownOpen"
 addEvent "onClientControlBrowserLaunch"
 addEvent "onClientControlBrowserClose"
 
--- Prototypes share the control methods below. Each create call owns its
--- widgets, child controls, event handlers and key bindings.
 editingControl = {}
 
 local function destroyElementsInTable( t )
@@ -19,140 +17,69 @@ local function destroyElementsInTable( t )
 	end
 end
 
-local base = {
-	create = function( control, info )
-		info = info or {}
-		if not getmetatable(info) then
-			setmetatable(info, control.default)
-		end
-
-		local newControl = setmetatable({}, {__index = control})
-		newControl.GUI = {}
-		newControl.WGUI = {}
-		newControl.handlers = {}
-		newControl.binds = {}
-		newControl.changeHandlers = {}
-		newControl.children = {}
-
-		-- Apply common values for controls
-		newControl.datafield = info.datafield
-		newControl.label = info.label
-
-		return newControl:constructor(info)
-	end,
-
-	getLabel = function( control )
-		return control.label
-	end,
-
-	getType = function( control )
-		return control.name
-	end,
-
-	getDataField = function( control )
-		return control.datafield
-	end,
-
-	destroy = function( control )
-		if control.changeHandler then
-			removeEventHandler(unpack(control.changeHandler))
-		end
-		for i, packedHandler in ipairs( control.handlers ) do
-			removeEventHandler(unpack(packedHandler))
-		end
-		for i, packedBind in ipairs(control.binds) do
-			unbindKey(unpack(packedBind))
-		end
-		for name, childControl in pairs( control.children ) do
-			childControl:destroy()
-		end
-		destroyElementsInTable( control.GUI )
-		destroyElementsInTable( control.WGUI )
-		setmetatable(control, nil)
-	end,
-
-	setChangeHandler = function ( control, mtaEvent, fromElement, handlerFunction, getPropagated )
-		if control.changeHandler then
-			removeEventHandler(unpack(control.changeHandler))
-		end
-		fromElement = fromElement or root
-		local wrapperFunction = function(...) handlerFunction(control, ...) end
-		control.changeHandler = { mtaEvent, fromElement, wrapperFunction }
-		addEventHandler(mtaEvent, fromElement, wrapperFunction, (getPropagated == true))
-	end,
-
-	addChangeHandler = function ( control, handlerFunction )
-		if not handlerFunction then error("handlerFunction is nil", 2) end
-		table.insert( control.changeHandlers, handlerFunction )
-	end,
-
-	callChangeHandlers = function ( control )
-		for k,handler in ipairs(control.changeHandlers) do
-			handler( control )
-		end
-	end,
-
-	addHandler = function ( control, mtaEvent, fromElement, handlerFunction, getPropagated )
-		if not handlerFunction then error("handlerFunction is nil", 2) end
-		fromElement = fromElement or root
-		-- generate a function that sends the control, then the parameters, to the real handler
-		local wrapperFunction = function(...) handlerFunction(control, ...) end
-		-- register it in a table so we can remove it on destroy
-		table.insert( control.handlers, {mtaEvent, fromElement, wrapperFunction} )
-		-- register it as the event's handler
-		addEventHandler( mtaEvent, fromElement, wrapperFunction, (getPropagated == true) )
-
-		return #control.handlers
-	end,
-
-	removeHandler = function ( control, handlerIndex )
-		local packedHandler = control.handlers[handlerIndex or #control.handlers]
-		if packedHandler then
-			table.remove(control.handlers, handlerIndex)
-			return removeEventHandler(unpack(packedHandler))
-		else
-			return false
-		end
-	end,
-
-	addBind = function ( control, key, keyState, handlerFunction, ... )
-		if not handlerFunction then error("handlerFunction is nil", 2) end
-		local wrapperFunction = function(...) handlerFunction(control, ...) end
-		table.insert( control.binds, {key, keyState, wrapperFunction} )
-		bindKey(key, keyState, wrapperFunction, ...)
-
-		return #control.binds
-	end,
-
-	removeBind = function ( control, bindIndex )
-		local packedBind = control.binds[bindIndex or #control.binds]
-		if packedBind then
-			table.remove(control.binds, bindIndex)
-			return unbindKey(unpack(packedBind))
-		else
-			return false
-		end
-	end,
-}
+local base = {}
 base.__index = base
 
+function base:create(info)
+	info = info or {}
+	if not getmetatable(info) then setmetatable(info, self.default) end
+	local control = setmetatable({
+		GUI = {}, WGUI = {}, children = {}, handlers = {}, changeHandlers = {},
+		datafield = info.datafield, label = info.label,
+	}, {__index = self})
+	return control:constructor(info)
+end
+
+function base:getLabel()
+	return self.label
+end
+
+function base:getDataField()
+	return self.datafield
+end
+
+function base:destroy()
+	for _, handler in ipairs(self.handlers) do removeEventHandler(unpack(handler)) end
+	for _, child in pairs(self.children) do child:destroy() end
+	destroyElementsInTable(self.GUI)
+	destroyElementsInTable(self.WGUI)
+	setmetatable(self, nil)
+end
+
+function base:addChangeHandler(handler)
+	assert(handler, "Missing change handler")
+	table.insert(self.changeHandlers, handler)
+end
+
+function base:callChangeHandlers()
+	for _, handler in ipairs(self.changeHandlers) do handler(self) end
+end
+
+function base:addHandler(event, element, handler, propagate)
+	assert(handler, "Missing event handler")
+	local function dispatch(...) handler(self, ...) end
+	element = element or root
+	addEventHandler(event, element, dispatch, propagate == true)
+	table.insert(self.handlers, {event, element, dispatch})
+	return #self.handlers
+end
+
+function base:removeHandler(index)
+	local handler = table.remove(self.handlers, index or #self.handlers)
+	return handler and removeEventHandler(unpack(handler)) or false
+end
+
 function base:screenPosition(element)
-	local x,y = guiGetPosition(element,false)
+	local x, y = guiGetPosition(element, false)
 	local parent = getElementParent(element)
-	while getElementType(parent) ~= "guiroot" do
-		local parentX,parentY = guiGetPosition(parent,false)
-		x = x + parentX
-		y = y + parentY
-		if getElementType(parent) == "gui-window" then --Account for the title bar
-			y = y + 20
-		end
+	while parent and getElementType(parent) ~= "guiroot" do
+		local px, py = guiGetPosition(parent, false)
+		x, y = x + px, y + py
+		if getElementType(parent) == "gui-window" then y = y + 20 end
 		parent = getElementParent(parent)
 	end
-	local width,height = guiGetSize(element,false)
-	x = x + (width/2)
-	y = y + (height/2)
-	y = y + 7 --Account for the mouse's height
-	return x,y
+	local width, height = guiGetSize(element, false)
+	return x + width / 2, y + height / 2 + 7
 end
 
 function editingControl.register(name, prototype)

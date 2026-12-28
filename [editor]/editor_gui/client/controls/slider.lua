@@ -1,5 +1,3 @@
-local guiRoot = getResourceGUIElement(getThisResource())
-
 editingControl.register("slider", {
 	default = {
 		x = 0,
@@ -12,8 +10,6 @@ editingControl.register("slider", {
 		max = 100,
 	},
 	constructor = function ( self, info )
-		self.relative = info.relative
-
 		self.min = info.min
 		self.max = info.max
 		self.range = info.max - info.min
@@ -24,28 +20,18 @@ editingControl.register("slider", {
 
 		self.GUI.bar = guiCreateProgressBar ( info.x, info.y, info.width, info.height, info.relative, info.parent )
 
-		local absoluteBarWidth = (guiGetSize(self.GUI.bar, false))
-		local padLeft  = 10 --px
-		local padRight = 10 --px
-
-		self.GUI.minLabel = guiCreateLabel ( 0, 0, 0, 0, tostring(self.min), false, self.GUI.bar )
-		local minHeight = guiLabelGetFontHeight(self.GUI.minLabel)
-		local minExtent = guiLabelGetTextExtent(self.GUI.minLabel)
-		guiSetPosition(self.GUI.minLabel, padLeft, minHeight/2, false)
-		guiSetSize(self.GUI.minLabel, minExtent, minHeight, false)
-		guiSetFont(self.GUI.minLabel, "default-bold-small")
-		guiLabelSetColor(self.GUI.minLabel, 0, 0, 0)
-
-		self.GUI.maxLabel = guiCreateLabel ( 0, 0, 0, 0, tostring(self.max), false, self.GUI.bar )
-		local maxHeight = guiLabelGetFontHeight(self.GUI.maxLabel)
-		local maxExtent = guiLabelGetTextExtent(self.GUI.maxLabel)
-		guiSetPosition(self.GUI.maxLabel, absoluteBarWidth - maxExtent - padRight, maxHeight/2, false)
-		guiSetSize(self.GUI.maxLabel, maxExtent, maxHeight, false)
-		guiSetFont(self.GUI.maxLabel, "default-bold-small")
-		guiLabelSetColor(self.GUI.maxLabel, 0, 0, 0)
-
-		-- It's safe to call setValue in the constructor, since there shouldn't be
-		-- any change handlers registered at this moment. -- ryden
+		local function label(value, right)
+			local widget = guiCreateLabel(0, 0, 0, 0, tostring(value), false, self.GUI.bar)
+			guiSetFont(widget, "default-bold-small")
+			local width, height = guiLabelGetTextExtent(widget), guiLabelGetFontHeight(widget)
+			local x = right and guiGetSize(self.GUI.bar, false) - width - 10 or 10
+			guiSetPosition(widget, x, height / 2, false)
+			guiSetSize(widget, width, height, false)
+			guiLabelSetColor(widget, 0, 0, 0)
+			return widget
+		end
+		self.GUI.minLabel = label(self.min)
+		self.GUI.maxLabel = label(self.max, true)
 		self:setValue(info.value)
 
 		self:addHandler( "onClientGUIClick", self.GUI.bar, self.sliderClicked, true )
@@ -71,23 +57,11 @@ editingControl.register("slider", {
 			return
 		end
 
-		local clickedX
-		if self.relative then
-			clickedX = getCursorPosition() * (guiGetScreenSize())
-		else
-			clickedX = getCursorPosition()
-		end
-
-		local currentStartX = guiGetPosition( self.GUI.bar, false )
-		local currentWidth = guiGetSize( self.GUI.bar, false )
-
-		local guiParent = getElementParent( self.GUI.bar )
-		while guiParent ~= guiRoot do
-			currentStartX = currentStartX + guiGetPosition(guiParent, false)
-			guiParent = getElementParent( guiParent )
-		end
-
-		local percent = 100 * ( clickedX - currentStartX ) / currentWidth
+		local cursor = getCursorPosition()
+		if not cursor then return end
+		local center = self:screenPosition(self.GUI.bar)
+		local width = guiGetSize(self.GUI.bar, false)
+		local percent = 50 + 100 * (cursor * GUIState.screenX - center) / width
 		percent = math.min(math.max(percent, 0),100) --clamp value
 
 		if self.tickwidth then
@@ -98,10 +72,11 @@ editingControl.register("slider", {
 	end,
 	dragHandler = function ( self, button, state, absoluteX, absoluteY )
 		if state == "down" then
-			if not isCursorShowing() then return end
-			self:addHandler( "onClientMouseMove", self.GUI.bar, self.sliderClicked, true )
-		elseif state == "up" then
-			self:removeHandler(3)
+			if self.drag or not isCursorShowing() then return end
+			self.drag = self:addHandler( "onClientMouseMove", self.GUI.bar, self.sliderClicked, true )
+		elseif state == "up" and self.drag then
+			self:removeHandler(self.drag)
+			self.drag = nil
 		end
 	end,
 	focus = function(self)

@@ -1,3 +1,7 @@
+local function cameraLabel(eye)
+	return table.concat({math.ceil(eye[1]), math.ceil(eye[2]), math.ceil(eye[3])}, ",")
+end
+
 editingControl.register("camera", {
 	default = {
 		x = 0,
@@ -9,9 +13,7 @@ editingControl.register("camera", {
 	},
 	constructor = function( self, info )
 		self.value = info.value
-		local eye = info.value[1]
-
-		local current = tostring(math.ceil(eye[1]))..","..tostring(math.ceil(eye[2]))..","..tostring(math.ceil(eye[3]))
+		local current = cameraLabel(info.value[1])
 		self.GUI.showButton = guiCreateButton( info.x, info.y, info.width/2, info.height, current, info.relative, info.parent )
 		self.GUI.grabButton = guiCreateButton( info.x+info.width/2, info.y, info.width/2, info.height, "Get current", info.relative, info.parent )
 		guiSetFont ( self.GUI.showButton, "default-bold-small" )
@@ -23,8 +25,7 @@ editingControl.register("camera", {
 	end,
 	setValue = function( self, value )
 		self.value = value
-		local eye = value[1]
-		local current = tostring(math.ceil(eye[1]))..","..tostring(math.ceil(eye[2]))..","..tostring(math.ceil(eye[3]))
+		local current = cameraLabel(value[1])
 		guiSetText ( self.GUI.showButton, current )
 
 		self:callChangeHandlers()
@@ -56,33 +57,32 @@ editingControl.register("coord3d", {
 		value = {0,0,0},
 	},
 	constructor = function( self, info )
-		local heightThird = info.height/3
-		local info_mt = {__index=info}
-		local labelX = guiCreateLabel ( info.x, info.y + 3, 10, 23, "x:", false, info.parent )
-		local infoX = setmetatable( {value=info.value[1], x=info.x + 14, height = heightThird, width = info.width - 14, y=info.y + 2 }, info_mt )
-		local labelY = guiCreateLabel ( info.x, info.y + 26, 10, 23, "y:", false, info.parent )
-		local infoY = setmetatable( {value=info.value[2], x=info.x + 14, height = heightThird, width = info.width - 14, y=info.y + 25 }, info_mt )
-		local labelZ = guiCreateLabel ( info.x, info.y + 48, 10, 23, "z:", false, info.parent )
-		local infoZ = setmetatable( {value=info.value[3], x=info.x + 14, height = heightThird, width = info.width - 14, y=info.y + 48 }, info_mt )
-		self.children.numberX = editingControl.number:create( infoX )
-		self.children.numberY = editingControl.number:create( infoY )
-		self.children.numberZ = editingControl.number:create( infoZ )
-
-		self.children.numberX:addChangeHandler(function() self:callChangeHandlers() end)
-		self.children.numberY:addChangeHandler(function() self:callChangeHandlers() end)
-		self.children.numberZ:addChangeHandler(function() self:callChangeHandlers() end)
-
-		self.GUI = { self.children.numberX.GUI.editField, self.children.numberY.GUI.editField, self.children.numberZ.GUI.editField, labelX, labelY, labelZ }
-
+		local height = info.height / 3
+		local inherited = {__index = info}
+		local function changed() self:callChangeHandlers() end
+		for i, axis in ipairs({"x:", "y:", "z:"}) do
+			local y = info.y + (i - 1) * height + 2
+			local child = editingControl.number:create(setmetatable({
+				x = info.x + 14, y = y, width = info.width - 14, height = height, value = info.value[i],
+			}, inherited))
+			child:addChangeHandler(changed)
+			self.children[i] = child
+			self.GUI[i] = child.GUI.editField
+			self.GUI[i + 3] = guiCreateLabel(info.x, y + 1, 10, height, axis, false, info.parent)
+		end
 		return self
 	end,
-	setValue = function( self, value )
-		return self.children.numberX:setValue(value[1]) and self.children.numberY:setValue(value[2]) and self.children.numberZ:setValue(value[3])
+	setValue = function(self, value)
+		for i, child in ipairs(self.children) do
+			if not child:setValue(value[i]) then return false end
+		end
+		return true
 	end,
-	getValue = function( self )
-		return {self.children.numberX:getValue(), self.children.numberY:getValue(), self.children.numberZ:getValue()}
+	getValue = function(self)
+		local fields = self.children
+		return {fields[1]:getValue(), fields[2]:getValue(), fields[3]:getValue()}
 	end,
 	focus = function(self)
-		setCursorPosition ( self:screenPosition(self.children.numberX.GUI.editField) )
+		self.children[1]:focus()
 	end,
 })
