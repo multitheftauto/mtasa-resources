@@ -9,12 +9,13 @@ function loadsave_getResources(dialog, player)
 	if not event then return false end
 
 	player = client or player or source
+	local mapmanager = exports.mapmanager
 	local resources = {}
 	for _, resource in ipairs(getResources()) do
 		local name = getResourceName(resource)
-		if mapmanager.isMap(resource) then
+		if mapmanager:isMap(resource) then
 			local modes = {}
-			for i, mode in ipairs(mapmanager.getGamemodesCompatibleWithMap(resource)) do
+			for i, mode in ipairs(mapmanager:getGamemodesCompatibleWithMap(resource)) do
 				modes[i] = getResourceName(mode)
 			end
 			resources[#resources + 1] = {
