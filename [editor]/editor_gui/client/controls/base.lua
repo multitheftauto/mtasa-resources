@@ -1,6 +1,4 @@
 addEvent "onClientGUIMouseDown"
-addEvent "onClientDropDownSelect"
-addEvent "onClientDropDownOpen"
 
 addEvent "onClientControlBrowserLaunch"
 addEvent "onClientControlBrowserClose"

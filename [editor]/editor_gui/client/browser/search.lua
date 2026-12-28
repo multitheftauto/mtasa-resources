@@ -7,12 +7,9 @@ local function setupSearch(browser, filter)
 		if gui.dropdown then gui.dropdown:destroy() end
 		gui.dropdown = editingControl.dropdown:create{
 			x = 12, y = 25, width = width, height = 20, dropWidth = width, dropHeight = 200,
-			relative = false, parent = parent, rows = labels,
+			relative = false, parent = parent, rows = labels, value = selected,
 		}
-		gui.dropdown:setValue(selected)
-		addEventHandler("onClientDropDownSelect", gui.dropdown.GUI.gridlist, function()
-			browser.prepareSearch()
-		end, false)
+		gui.dropdown:addChangeHandler(function() browser.prepareSearch() end)
 	end
 
 	local function setText(text)

@@ -24,18 +24,25 @@ for _, label in ipairs(weapons) do
 end
 dropdownTypes.weaponID, dropdownTypes.pickupType = weapons, pickups
 
+local dropdown = {
+	default = {
+		x = 0, y = 0, width = 200, height = 23, relative = false,
+		labelLeftPadding = 10, labelTopPadding = 1, visibleOptions = 3, enabled = true,
+	},
+}
+editingControl.register("dropdown", dropdown)
+editingControl.shortcut("selection", dropdown)
+for name in pairs(dropdownTypes) do editingControl.shortcut(name, dropdown) end
+
 local function findRow(self, value, occurrence)
-	if self.ids then
-		local id = tonumber(value) or value
-		for row, label in ipairs(self.rows) do
-			if self.ids[label] == id then return row end
-		end
-	elseif type(value) == "number" then
+	if not self.ids and type(value) == "number" then
 		local row = math.abs(math.floor(value))
-		if self.rows[row] then return row end
+		return self.rows[row] and row
 	end
+	local id = tonumber(value) or value
 	occurrence = occurrence or 1
 	for row, label in ipairs(self.rows) do
+		if self.ids and self.ids[label] == id then return row end
 		if label == value then
 			if occurrence == 1 then return row end
 			occurrence = occurrence - 1
@@ -43,133 +50,103 @@ local function findRow(self, value, occurrence)
 	end
 end
 
-editingControl.register("dropdown", {
-	default = {
-		x = 0,
-		y = 0,
-		width = 200,
-		height = 23,
-		labelLeftPadding = 10,
-		labelTopPadding = 1,
-		relative = false,
-		visibleOptions = 3,
-		enabled = true,
-	},
-	constructor = function ( self, info )
-		local rows = dropdownTypes[info.type] or info.validvalues or info.rows
-		assert(type(rows) == "table" and #rows > 0, "Expected non-empty dropdown rows")
-		self.rows = rows
-		if rows == weapons or rows == pickups then self.ids = ids end
+local function resize(self)
+	guiSetSize(self.GUI.gridlist, self.outsideHandler and self.dropWidth or self.width,
+		self.outsideHandler and self.dropHeight or self.height, self.relative)
+end
 
-		self.GUI.gridlist = guiCreateGridList ( info.x, info.y, info.width, info.height, info.relative, info.parent )
+local function close(self)
+	if not self.outsideHandler then return end
+	self:removeHandler(self.outsideHandler)
+	self.outsideHandler = nil
+	resize(self)
+	guiGridListSetSelectedItem(self.GUI.gridlist, self.row - 1, 1)
+end
 
-		guiGridListSetScrollBars ( self.GUI.gridlist, false, false )
-		guiGridListAddColumn ( self.GUI.gridlist, " ", 0.85 )
+local function outsideClick(self)
+	if source ~= self.GUI.gridlist and source ~= self.GUI.button then close(self) end
+end
 
-		self.GUI.label = guiCreateLabel ( info.labelLeftPadding, info.labelTopPadding, GUIState.screenX, 16, "", false, self.GUI.gridlist )
+local function selectRow(self, row)
+	if not row then return false end
+	self.row = row
+	guiGridListSetSelectedItem(self.GUI.gridlist, row - 1, 1)
+	guiSetText(self.GUI.label, self.rows[row])
+	self:callChangeHandlers()
+	return true
+end
 
-		guiGridListSetSortingEnabled ( self.GUI.gridlist, false )
-		guiGridListSetSelectionMode ( self.GUI.gridlist, 2 )
+local function open(self)
+	self.outsideHandler = self:addHandler("onClientGUIClick", root, outsideClick, true)
+	resize(self)
+	guiBringToFront(self.GUI.button)
+end
 
-		--create a button as a hitbox instead of the header, make it invisible.
-		self.GUI.button = guiCreateButton ( 0, 0, 1, 1, "", true, self.GUI.gridlist )
-		guiSetAlpha ( self.GUI.button, 0 )
+local function click(self)
+	if not self.enabled or (source ~= self.GUI.gridlist and source ~= self.GUI.button) then return end
+	if not self.outsideHandler then return open(self) end
+	local row = guiGridListGetSelectedItem(self.GUI.gridlist)
+	close(self)
+	selectRow(self, row == -1 and self.row or row + 1)
+end
 
-		self.width = info.width
-		self.height = info.height
-		self.relative = info.relative
-		self.dropWidth = info.dropWidth or info.width
-		self.dropHeight = info.dropHeight or info.height * (math.min(info.visibleOptions, #rows) + .5)
-		self.isOpen = false
+function dropdown:constructor(info)
+	local rows = dropdownTypes[info.type] or info.validvalues or info.rows
+	assert(type(rows) == "table" and #rows > 0, "Expected non-empty dropdown rows")
+	self.rows = rows
+	if rows == weapons or rows == pickups then self.ids = ids end
+	self.width, self.height, self.relative = info.width, info.height, info.relative
+	self.dropWidth = info.dropWidth or info.width
+	self.dropHeight = info.dropHeight or info.height * (math.min(info.visibleOptions, #rows) + 0.5)
 
-		if info.enabled then self:enable() else self:disable() end
-		for _, label in ipairs(rows) do
-			guiGridListSetItemText(self.GUI.gridlist, guiGridListAddRow(self.GUI.gridlist), 1, label, false, false)
-		end
-		self.row = findRow(self, rows.initial or info.value) or 1
-		guiGridListSetSelectedItem(self.GUI.gridlist, self.row - 1, 1)
-		guiSetText(self.GUI.label, rows[self.row])
-		return self
-	end,
-	selectRow = function(self, row)
-		if not row then return false end
-		self.row = row
-		guiGridListSetSelectedItem(self.GUI.gridlist, row - 1, 1)
-		guiSetText(self.GUI.label, self.rows[row])
-		guiBringToFront(self.GUI.button)
-		self:callChangeHandlers()
-		return true
-	end,
-	setValue = function(self, value, occurrence)
-		return self:selectRow(findRow(self, value, occurrence))
-	end,
-	getValue = function(self)
-		local label = self.rows[self.row]
-		return self.ids and self.ids[label] or label
-	end,
-	getRow = function(self)
-		return self.row
-	end,
-	dropdownClick = function(self, button)
-		local clicked = type(button) == "string" and source or button
-		local grid = self.GUI.gridlist
-		if clicked ~= grid and clicked ~= self.GUI.button then
-			if self.isOpen and clicked ~= root then
-				self.isOpen = false
-				guiSetSize(grid, self.width, self.height, self.relative)
-				guiGridListSetSelectedItem(grid, self.row - 1, 1)
-			end
-			return
-		end
-		self.isOpen = not self.isOpen
-		if self.isOpen then
-			guiSetSize(grid, self.dropWidth, self.dropHeight, self.relative)
-			guiBringToFront(self.GUI.button)
-			guiSetSize(self.GUI.button, GUIState.screenX, 23, false)
-			triggerEvent("onClientDropDownOpen", grid)
-		else
-			local row = guiGridListGetSelectedItem(grid)
-			guiSetSize(grid, self.width, self.height, self.relative)
-			self:selectRow(row == -1 and self.row or row + 1)
-			triggerEvent("onClientDropDownSelect", grid, row)
-		end
-	end,
-	enable = function(self)
-		if self.enabled then return false end
-		self.enabled = true
-		self:addHandler("onClientGUIClick", root, self.dropdownClick, true)
-		guiLabelSetColor(self.GUI.label, 255, 255, 255)
-		return true
-	end,
-	disable = function(self)
-		if self.enabled == false then return false end
-		if self.enabled then self:removeHandler() end
-		self.enabled = false
-		guiLabelSetColor(self.GUI.label, 112, 112, 112)
-		return true
-	end,
-	isEnabled = function ( self )
-		return self.enabled
-	end,
-	setSize = function ( self, width, height, dropWidth, dropHeight, relative )
-		self.width = width
-		self.height = height
-		self.relative = relative
-		self.dropWidth = dropWidth or width
-		self.dropHeight = dropHeight or self.dropHeight
-		if ( self.isOpen ) then
-			guiSetSize ( self.GUI.gridlist, self.dropWidth, self.dropHeight, self.relative )
-		else
-			guiSetSize ( self.GUI.gridlist, self.width, self.height, self.relative )
-		end
-	end,
-	focus = function(self)
-		setCursorPosition ( self:screenPosition(self.GUI.gridlist) )
-		self:dropdownClick(self.GUI.gridlist)
-	end,
-})
+	local grid = guiCreateGridList(info.x, info.y, info.width, info.height, info.relative, info.parent)
+	self.GUI.gridlist = grid
+	guiGridListSetScrollBars(grid, false, false)
+	guiGridListAddColumn(grid, " ", 0.85)
+	guiGridListSetSortingEnabled(grid, false)
+	guiGridListSetSelectionMode(grid, 2)
+	for _, label in ipairs(rows) do
+		guiGridListSetItemText(grid, guiGridListAddRow(grid), 1, label, false, false)
+	end
 
-editingControl.shortcut("selection", editingControl.dropdown)
-for name in pairs(dropdownTypes) do
-	editingControl.shortcut(name, editingControl.dropdown)
+	-- Only the header needs a hitbox. The grid handles clicks on the rows.
+	self.GUI.label = guiCreateLabel(info.labelLeftPadding, info.labelTopPadding, GUIState.screenX, 16, "", false, grid)
+	self.GUI.button = guiCreateButton(0, 0, GUIState.screenX, 23, "", false, grid)
+	guiSetAlpha(self.GUI.button, 0)
+	self:addHandler("onClientGUIClick", grid, click, true)
+	self:setEnabled(info.enabled)
+	selectRow(self, findRow(self, rows.initial or info.value) or 1)
+	return self
+end
+
+function dropdown:setValue(value, occurrence)
+	return selectRow(self, findRow(self, value, occurrence))
+end
+
+function dropdown:getValue()
+	local label = self.rows[self.row]
+	return self.ids and self.ids[label] or label
+end
+
+function dropdown:getRow()
+	return self.row
+end
+
+function dropdown:setEnabled(enabled)
+	if not enabled then close(self) end
+	self.enabled = enabled
+	local shade = enabled and 255 or 112
+	guiLabelSetColor(self.GUI.label, shade, shade, shade)
+end
+
+function dropdown:setSize(width, height, dropWidth, dropHeight, relative)
+	self.width, self.height, self.relative = width, height, relative
+	self.dropWidth, self.dropHeight = dropWidth or width, dropHeight or self.dropHeight
+	resize(self)
+end
+
+function dropdown:focus()
+	if not self.enabled then return end
+	setCursorPosition(self:screenPosition(self.GUI.gridlist))
+	if not self.outsideHandler then open(self) end
 end
