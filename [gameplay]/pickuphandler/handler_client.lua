@@ -24,7 +24,7 @@ addEventHandler ( "ph_onClientPickupHit", root,
 		local p_slot = getSlotFromWeapon ( p_weapon )
 		local weapon = getPedWeapon ( localPlayer, p_slot )
 		if ( not weapon ) or ( weapon == 0 ) or ( getPedTotalAmmo ( localPlayer, p_slot ) == 0 ) or ( weapon == p_weapon ) then
-			triggerServerEvent ( "ph_onPlayerPickupAccept", source, localPlayer )
+			triggerServerEvent ( "ph_onPlayerPickupAccept", localPlayer, source )
 		else
 			local key = next(getBoundKeys"Replace weapon") or 'Replace Weapon'
 			overlayText = "Press '"..key.."' to switch '"..getWeaponNameFromID ( weapon ).."' for '"..getWeaponNameFromID ( p_weapon ).."'"
@@ -44,7 +44,7 @@ function pickupWeapon ()
 			local x, y, z = getElementPosition ( lastPickup )
 			if ( getDistanceBetweenPoints3D ( x, y, z, getElementPosition ( localPlayer ) ) < 2 ) then
 				hideOverlay()
-				triggerServerEvent ( "ph_onPlayerPickupAccept", lastPickup, localPlayer )
+				triggerServerEvent ( "ph_onPlayerPickupAccept", localPlayer, lastPickup )
 				lastPickup = nil
 			end
 		end
