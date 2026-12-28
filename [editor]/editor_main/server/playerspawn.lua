@@ -60,12 +60,9 @@ addEventHandler ( "onPlayerWasted", root,
 	end
 )
 
-function disablePickups(bool)
-	if bool and not pickupsDisabled then
-		pickupsDisabled = true
-		addEventHandler ( "onPickupHit", root, disable )
-	else
-		pickupsDisabled = false
-		removeEventHandler ( "onPickupHit", root, disable )
-	end
+function disablePickups(disabled)
+	if pickupsDisabled == disabled then return end
+	pickupsDisabled = disabled
+	local change = disabled and addEventHandler or removeEventHandler
+	change("onPickupHit", root, disable)
 end

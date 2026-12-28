@@ -1,7 +1,7 @@
 -- state variables
 local speed, strafespeed = 0, 0
 local rotX, rotY = 0,0
-local velocityX, velocityY, velocityZ
+local velocityX, velocityY, velocityZ = 0, 0, 0
 local width, height = guiGetScreenSize()
 local lastFrameTick
 local baseFrameTime = 1000 / 60
@@ -49,7 +49,7 @@ local function inputBlocked()
 	return isMTAWindowActive() or not isMTAWindowFocused()
 end
 
-local rawKeys = {lshift = true, lalt = true, arrow_u = true, arrow_d = true, arrow_l = true, arrow_r = true}
+local rawKeys = {w = true, a = true, s = true, d = true, lshift = true, lalt = true, arrow_u = true, arrow_d = true, arrow_l = true, arrow_r = true}
 
 local function active(key, dead)
 	if dead or rawKeys[key] then return getKeyState(controlToKey[key] or key) end

@@ -19,7 +19,7 @@ function update.vehicleID(vehicle, z, reused)
 	if reused then fixVehicle(vehicle) end
 	if getVehicleType(vehicle) == "Train" then setTrainDerailed(vehicle, true) end
 	setElementPosition(vehicle, preview.x, preview.y, z)
-	local radius = getElementRadius(vehicle)
+	local radius = getElementRadius(vehicle) or 3
 	local distance = radius * 2.4
 	local elevation = radius * 0.6
 	local offset = radius * 0.2
@@ -36,8 +36,8 @@ function update.objectID(object, z)
 	setElementDoubleSided(object, guiCheckBoxGetSelected(browser.gui.doubleside))
 	setElementPosition(object, preview.x, preview.y, z)
 	local _, _, minZ, _, _, maxZ = getElementBoundingBox(object)
-	local vertical = math.sqrt(minZ * minZ + maxZ * maxZ) * 2
-	local radius = math.max(7, getElementRadius(object) * 2.1, vertical)
+	local vertical = minZ and math.sqrt(minZ * minZ + maxZ * maxZ) * 2 or 0
+	local radius = math.max(7, (getElementRadius(object) or 0) * 2.1, vertical)
 	local offset = radius * 0.2
 	browser.look.distance = radius
 	setCameraMatrix(preview.x - radius - offset, preview.y + offset, z + radius * 0.25,
@@ -85,9 +85,11 @@ function preview.setModel(model)
 
 	local element = browser.mainElement
 	local reused = isElement(element)
-	if reused then
-		if not setElementModel(element, model) then return false end
-	else
+	if reused and getElementModel(element) ~= model and not setElementModel(element, model) then
+		preview.clearModel()
+		reused = false
+	end
+	if not reused then
 		element = create[kind](model, z)
 		if not element then return false end
 		browser.mainElement = element

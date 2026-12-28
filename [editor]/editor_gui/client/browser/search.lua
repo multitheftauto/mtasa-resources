@@ -1,5 +1,5 @@
 -- Each browser owns its timer and focus, even when both windows are open.
-local function setupSearch(browser, filter)
+local function setupSearch(browser)
 	local gui = browser.gui
 	local timer, editing, changing
 
@@ -23,6 +23,10 @@ local function setupSearch(browser, filter)
 		timer = nil
 	end
 
+	function browser.flushSearch()
+		if timer then browser.prepareSearch() end
+	end
+
 	function browser.stopSearch()
 		browser.cancelSearch()
 		if editing then guiSetInputEnabled(false) end
@@ -33,10 +37,6 @@ local function setupSearch(browser, filter)
 		if changing or not (browser.session or browser.showing) then return end
 		local text = guiGetText(gui.search)
 		if text == "Search..." then return end
-		if filter then
-			local cleaned = text:gsub(filter, "")
-			if cleaned ~= text then setText(cleaned) end
-		end
 		browser.cancelSearch()
 		timer = setTimer(function()
 			timer = nil
@@ -59,7 +59,7 @@ end
 
 local browser = GUIState.browser
 local gui = browser.gui
-setupSearch(browser, "[^%w^_^%s]")
+setupSearch(browser)
 setupSearch(GUIState.currentElements)
 
 function browser.prepareSearch(initialModel)
@@ -67,12 +67,11 @@ function browser.prepareSearch(initialModel)
 	if not browser.session then return end
 	local query = guiGetText(gui.search)
 	query = query == "Search..." and "" or query:lower()
-	local number = tonumber(query)
 	local rows, seen, selected = {}, {}, nil
 	for _, item in ipairs(browser.categories[gui.dropdown:getRow()]) do
 		local model = tonumber(item[2])
-		if not seen[model] and (query == "" or item.search:find(query, 1, true)
-			or (number and string.find(model, number, 1, true))) then
+		if model and not seen[model] and (query == "" or item.search:find(query, 1, true)
+			or tostring(item[2]):find(query, 1, true)) then
 			seen[model] = true
 			rows[#rows + 1] = item
 			if model == initialModel then selected = #rows end

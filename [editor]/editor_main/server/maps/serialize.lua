@@ -33,6 +33,11 @@ local specialSyncers = {
 local illegalPrefixes = { ["me"]=true,["edf"]=true }
 local function getMapElementData ( element )
 	local elementData = getAllElementData ( element )
+	-- The native pickup can cap amounts or respawn times on load.
+	if getElementType(element) == "pickup" then
+		if elementData.amount ~= "random" then elementData.amount = nil end
+		elementData.respawn = nil
+	end
 	for dataName,dataValue in pairs(elementData) do
 		local prefix = dataName:match('^(.-):')
 		if prefix and illegalPrefixes[prefix] then

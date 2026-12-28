@@ -20,10 +20,16 @@ function Movement.getSpeed(speeds)
 	return speeds.medium
 end
 
+function Movement.rotationSpeed()
+	local precision = exports.editor_gui:sx_getOptionData("enablePrecisionRotation")
+	if precision then return tonumber(exports.editor_gui:sx_getOptionData("precisionRotLevel")), true end
+	return Movement.getSpeed(Movement.rotateSpeed), false
+end
+
 local zoomSpeed = {slow = 0.5, medium = 2, fast = 6}
 
 function Movement.zoom(key)
-	if getCommandState("mod_rotate") then return false end
+	if getCommandState("mod_rotate") or getCommandState("mod_rotate_local") then return false end
 
 	local speed = Movement.getSpeed(zoomSpeed)
 	if key == "zoom_in" then

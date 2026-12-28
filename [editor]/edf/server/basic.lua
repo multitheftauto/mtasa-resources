@@ -2,12 +2,13 @@
 EDFServer.constructors = {
 	object = function(cdata)
 		local object = createObject(cdata.model, cdata.position[1], cdata.position[2], cdata.position[3], cdata.rotation[1], cdata.rotation[2], cdata.rotation[3])
-		setObjectScale(object, cdata.scale)
+		if object then setObjectScale(object, cdata.scale) end
 		return object
 	end,
 	vehicle = function(cdata)
 		local vehicle = createVehicle(cdata.model, cdata.position[1], cdata.position[2], cdata.position[3], cdata.rotation[1], cdata.rotation[2], cdata.rotation[3], cdata.plate)
-		if (getElementType(vehicle) == "vehicle" and getVehicleType(vehicle) == "Train") then
+		if not vehicle then return false end
+		if getVehicleType(vehicle) == "Train" then
 			setTrainDerailed(vehicle, true)
 			setElementPosition(vehicle, cdata.position[1], cdata.position[2], cdata.position[3])
 			setElementRotation(vehicle, cdata.rotation[1], cdata.rotation[2], cdata.rotation[3])
@@ -15,6 +16,11 @@ EDFServer.constructors = {
 		if cdata.color then
 			setVehicleColor ( vehicle, unpack(cdata.color) )
 		end
+		for slot = 1, 4 do
+			local key = "color" .. slot
+			if cdata[key] then EDFProperties.types.vehicle[key].set(vehicle, cdata[key]) end
+		end
+		if cdata.paintjob then setVehiclePaintjob(vehicle, cdata.paintjob) end
 		if cdata.upgrades then
 			for i, upgrade in ipairs(cdata.upgrades) do
 				addVehicleUpgrade(vehicle, upgrade)
@@ -42,30 +48,17 @@ EDFServer.constructors = {
 		return marker
 	end,
 	pickup = function(cdata)
-		local pType, pAmount, pAmmo
-		if cdata.type == "health" then
-			pType = 0
-			pAmount = cdata.amount
-		elseif cdata.type == "armor" then
-			pType = 1
-			pAmount = cdata.amount
-		else
-			pType = 2
-			pAmount = tonumber(cdata.type)
-			pAmmo = cdata.amount
-		end
-
+		local x, y, z = unpack(cdata.position)
+		local kind = cdata.type == "health" and 0 or cdata.type == "armor" and 1 or 2
 		local pickup
-		if pAmmo then
-			pickup = createPickup(cdata.position[1], cdata.position[2], cdata.position[3], pType, pAmount, cdata.respawn, pAmmo)
+		if kind == 2 then
+			pickup = createPickup(x, y, z, kind, tonumber(cdata.type), cdata.respawn, cdata.amount)
 		else
-			pickup = createPickup(cdata.position[1], cdata.position[2], cdata.position[3], pType, pAmount, cdata.respawn)
+			pickup = createPickup(x, y, z, kind, cdata.amount, cdata.respawn)
 		end
-
-		--! workaround
-		setElementData(pickup, "amount", pAmount)
+		if not pickup then return false end
+		setElementData(pickup, "amount", cdata.amount)
 		setElementData(pickup, "respawn", cdata.respawn)
-
 		return pickup
 	end,
 	blip = function(cdata)
@@ -95,7 +88,7 @@ EDFServer.constructors = {
 	end,
 	ped = function(cdata)
 		local ped = createPed ( cdata.model, cdata.position[1], cdata.position[2], cdata.position[3] )
-		setElementRotation ( ped, 0, 0, (cdata.rotZ or 0) )
+		if ped then setElementRotation(ped, 0, 0, cdata.rotZ or 0) end
 		return ped
 	end,
 	water = function(cdata)

@@ -10,6 +10,7 @@ preview.angle = 0
 local function rotateObject(element, angle)
 	-- Preserve the original offset for models with an off-centre origin.
 	local minX, minY, minZ, maxX, maxY, maxZ = getElementBoundingBox(element)
+	if not minX then return end
 	local x = (minX + maxX) * 0.25
 	local y = (minY + maxY) * 0.25
 	local z = (minZ + maxZ) * 0.25

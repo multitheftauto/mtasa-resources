@@ -91,6 +91,6 @@ function browser.loadCatalog(elementType, category)
 	reloadFavourites()
 
 	local selected = browser.categories[category] and category or 1
-	browser.setCategories(gui.window, GUIState.screenX * 0.25, catalog.labels, selected)
+	browser.setCategories(gui.window, guiGetSize(gui.search, false), catalog.labels, selected)
 	return true
 end

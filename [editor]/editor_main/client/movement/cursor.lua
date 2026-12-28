@@ -63,7 +63,6 @@ local function selection(element, cursor)
 		element = element, cursor = cursor, bounds = bounds, rotatable = bounds or marker,
 		lift = (kind == "pickup" or kind == "marker") and 1 or 0,
 	}
-	if cursor then state.cx, state.cy, state.cz = getCameraMatrix() end
 	if bounds then
 		local represented = kind == "object" and exports.edf:edfGetParent(element) ~= element
 		if represented then
@@ -79,11 +78,11 @@ end
 
 local function rotateSelection(state, key)
 	local element = state.element
-	local speed = Movement.getSpeed(Movement.rotateSpeed)
+	local speed = Movement.rotationSpeed()
 	if key == "quick_rotate_decrease" then speed = -speed end
 
 	if getElementType(element) ~= "ped" then
-		local _, _, rz = applyIncrementalRotation(element, "yaw", speed)
+		local _, _, rz = applyIncrementalRotation(element, "yaw", speed, not getCommandState("mod_rotate_local"))
 		-- Attached peds do not inherit their parent's rotation.
 		for _, child in ipairs(getAttachedElements(element)) do
 			if getElementType(child) == "ped" then
@@ -119,7 +118,9 @@ local function setup(mode, cursor)
 			if not u or not v then return end
 			x, y = u * screenX, v * screenY
 		end
-		aim(state, state.cx, state.cy, state.cz, getWorldFromScreenPosition(x, y, Movement.zoomLimit))
+		local cx, cy, cz = getCameraMatrix()
+		local tx, ty, tz = getWorldFromScreenPosition(x, y, Movement.zoomLimit)
+		if tx then aim(state, cx, cy, cz, tx, ty, tz) end
 	end
 
 	local function move(_, _, x, y)
@@ -131,13 +132,14 @@ local function setup(mode, cursor)
 	end
 
 	local function rotate(key)
-		if not state or not state.rotatable or not getCommandState("mod_rotate") then return end
+		if not state or not state.rotatable then return end
+		if not getCommandState("mod_rotate") and not getCommandState("mod_rotate_local") then return end
 		if not isElement(state.element) then return end
 		rotateSelection(state, key)
 	end
 
 	local function zoom(key)
-		if Movement.zoom(key) and cursor then move() end
+		if Movement.zoom(key) and cursor then update() end
 	end
 
 	local function bindWheel(bind)
@@ -154,7 +156,12 @@ local function setup(mode, cursor)
 		addEventHandler(event, root, move)
 		bindWheel(bindControl)
 		-- Wait for MTA to finish switching cursor modes.
-		if cursor then initialMove = setTimer(update, 50, 1) end
+		if cursor then
+			initialMove = setTimer(function()
+				ignoreFirst = false
+				update()
+			end, 50, 1)
+		end
 		return true
 	end
 

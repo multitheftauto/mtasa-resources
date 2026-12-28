@@ -82,9 +82,8 @@ end
 
 local function setUpgrades(vehicle, upgrades)
 	if type(upgrades) ~= "table" then return false end
-	for slot = 0, 16 do
-		local upgrade = getVehicleUpgradeOnSlot(vehicle, slot)
-		if upgrade then removeVehicleUpgrade(vehicle, upgrade) end
+	for _, upgrade in ipairs(getVehicleUpgrades(vehicle) or {}) do
+		removeVehicleUpgrade(vehicle, upgrade)
 	end
 	for _, upgrade in ipairs(upgrades) do
 		addVehicleUpgrade(vehicle, upgrade)
@@ -111,12 +110,17 @@ local function getPickupKind(element)
 	if kind == 3 then return "Custom" end
 end
 
-local function setPickupKind(element, kind)
-	if not kind then return false end
-	local amount = getPickupAmount(element)
-	if kind == "health" then return setPickupType(element, 0, amount) end
-	if kind == "armor" then return setPickupType(element, 1, amount) end
-	if kind == "custom" or kind == "Custom" then return setPickupType(element, 3) end
+local function pickupAmount(element)
+	if getPickupType(element) == 2 then return getPickupAmmo(element) end
+	return getPickupAmount(element)
+end
+
+local function setPickup(element, kind, amount)
+	if not kind or not amount or amount < 0 then return false end
+	if kind == "health" or kind == "armor" then
+		return setPickupType(element, kind == "health" and 0 or 1, math.min(amount, 100))
+	end
+	if not tonumber(kind) then return false end
 	return setPickupType(element, 2, kind, amount)
 end
 
@@ -190,7 +194,16 @@ local types = {
 		targetsize = field(getTargetSize),
 	},
 	pickup = {
-		type = field(getPickupKind, setPickupKind),
+		type = field(getPickupKind, function(element, kind)
+			local amount = pickupAmount(element)
+			-- Switching to health caps the live amount at 100. Keep ammo for undo.
+			if getPickupType(element) ~= 2 then amount = tonumber(getElementData(element, "amount")) or amount end
+			return setPickup(element, kind, amount)
+		end),
+		amount = field(pickupAmount, function(element, amount)
+			return setPickup(element, getPickupKind(element), tonumber(amount))
+		end),
+		respawn = field(getPickupRespawnInterval, setPickupRespawnInterval),
 	},
 	radararea = {
 		sizeX = field(function(element) return (getRadarAreaSize(element)) end, function(element, x)

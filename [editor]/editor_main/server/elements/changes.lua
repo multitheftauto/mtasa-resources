@@ -155,7 +155,7 @@ local function apply(action, forward)
 	local to = forward and action.after or action.before
 	for index, field in ipairs(action.fields) do
 		if not syncField(action.element, field, to[field]) then
-			for i = index - 1, 1, -1 do
+			for i = 1, index - 1 do
 				local previous = action.fields[i]
 				syncField(action.element, previous, from[previous])
 			end
@@ -224,6 +224,13 @@ function ElementEdit.setProperties(player, element, values, previous)
 	end
 	if #fields == 0 and after.id == nil then return true end
 
+	-- Changing a model resets upgrades. Pickup amounts depend on the type.
+	for index, field in ipairs(fields) do
+		if field == "model" or field == "type" then
+			fields[1], fields[index] = field, fields[1]
+			break
+		end
+	end
 	local action = {
 		kind = "properties", element = element, apply = apply,
 		autoID = after.id ~= nil and getElementData(element, "me:autoID"),

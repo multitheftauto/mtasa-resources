@@ -45,15 +45,9 @@ local function rotateAxis(state, axis, positive, negative, speed, world)
 	state.rx, state.ry, state.rz = applyIncrementalRotation(state.element, axis, angle, world)
 end
 
-local function rotationSpeed()
-	local precision = exports.editor_gui:sx_getOptionData("enablePrecisionRotation")
-	if precision then return tonumber(exports.editor_gui:sx_getOptionData("precisionRotLevel")), true end
-	return Movement.getSpeed(Movement.rotateSpeed), false
-end
-
 function keyboard.rotate(state, kind, world)
 	if not state.rx then return end
-	local speed, precision = rotationSpeed()
+	local speed, precision = Movement.rotationSpeed()
 	local right = pressed(state, "element_move_right", precision)
 	local left = pressed(state, "element_move_left", precision)
 	if kind == "ped" or kind == "player" then
@@ -88,7 +82,7 @@ function keyboard.resetRotation(state, kind)
 end
 
 function keyboard.rotateWheel(state, key)
-	local speed = rotationSpeed()
+	local speed = Movement.rotationSpeed()
 	if key == "quick_rotate_decrease" then speed = -speed end
 	keyboard.readRotation(state)
 	local element = state.element
