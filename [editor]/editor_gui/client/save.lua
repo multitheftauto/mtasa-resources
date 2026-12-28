@@ -74,6 +74,10 @@ function saveCallback(callbackResult)
 	end
 end
 
+function restoreSaveDialog()
+	guiSetProperty(saveDialog.window, "Disabled", "False")
+end
+
 addEvent ( "saveAsShowDialog", true )
 function saveShowDialog( resources, directory )
 	if ( exports.editor_main:getMode() ~= 2 ) then
