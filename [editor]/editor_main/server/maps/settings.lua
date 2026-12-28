@@ -166,47 +166,44 @@ function passDefaultMapSettings()
 	triggerClientEvent(root, "syncMapSettings", root, mapState.settings)
 end
 
-function passNewMapSettings()
-
-	if mapState.name == false then return end
-
-	local mapResource = getResourceFromName(mapState.name)
-
+function mapState.readSettings(mapResource)
+	local current = {gamemodeSettings = {}}
 	--General settings
 	local settings = getSettings(mapResource)
+	if not settings then return false end
 	for settingName,settingValue in pairs(defaults) do
 		if settings[settingName] then
-			mapState.settings[settingName] = fromJSON(settings[settingName])
-			if mapState.settings[settingName] == nil then
-				mapState.settings[settingName] = settings[settingName]
+			current[settingName] = fromJSON(settings[settingName])
+			if current[settingName] == nil then
+				current[settingName] = settings[settingName]
 			end
 		else
-			mapState.settings[settingName] = defaults[settingName]
+			current[settingName] = defaults[settingName]
 		end
 	end
 	if settings.time then
-		mapState.settings.timeHour = gettok ( settings.time, 1, 58 )
-		mapState.settings.timeMinute = gettok ( settings.time, 2, 58 )
+		current.timeHour = gettok ( settings.time, 1, 58 )
+		current.timeMinute = gettok ( settings.time, 2, 58 )
 	end
 	--Gamemode settings
 	for settingName,settingValue in pairs(settings) do
 		settings[settingName] = fromJSON(settingValue)
 	end
-	mapState.settings.minplayers =	settings.minplayers or mapState.settings.minplayers
-	mapState.settings.maxplayers =	settings.maxplayers or mapState.settings.maxplayers
-	mapState.settings.availGamemodes, mapState.settings.addedGamemodes = listGamemodes(mapResource)
-	mapState.settings.metaName = getResourceInfo(mapResource,"name") or ""
-	mapState.settings.metaAuthor = getResourceInfo(mapResource,"author") or ""
-	mapState.settings.metaVersion = getResourceInfo(mapResource,"version") or "1.0"
-	mapState.settings.metaDescription = getResourceInfo(mapResource,"description") or ""
+	current.minplayers =	settings.minplayers or current.minplayers
+	current.maxplayers =	settings.maxplayers or current.maxplayers
+	current.availGamemodes, current.addedGamemodes = listGamemodes(mapResource)
+	current.metaName = getResourceInfo(mapResource,"name") or ""
+	current.metaAuthor = getResourceInfo(mapResource,"author") or ""
+	current.metaVersion = getResourceInfo(mapResource,"version") or "1.0"
+	current.metaDescription = getResourceInfo(mapResource,"description") or ""
 	--
-	mapState.settings.newSettings = settings
-	-- sync it
-	triggerClientEvent ( root, "syncMapSettings", root, mapState.settings )
+	current.newSettings = settings
+	return current
 end
 
 function getSettings(resource)
 	local meta = xmlLoadFile( ':' .. getResourceName(resource) .. '/' .. "meta.xml" )
+	if not meta then return false end
 	local settings = {}
 	local settingsNode = xmlFindChild ( meta, "settings" ,0 )
 	if not settingsNode then xmlUnloadFile ( meta ) return settings end

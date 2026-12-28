@@ -7,23 +7,19 @@ function isEditorOpeningResource()
 	return opening
 end
 
-local function loadDefinitions(mapNode)
-	local usedDefinitions = xmlNodeGetAttribute(mapNode, "edf:definitions")
-	if usedDefinitions then
-		local catalog = definitionState.select(split(usedDefinitions, 44))
-		reloadEDFDefinitions(catalog, true)
-	end
-end
-
-local function removeWorldObjects(mapElement)
-	for _, element in ipairs ( getElementChildren ( mapElement, "removeWorldObject" ) ) do
+local function finishOpen(job)
+	local old = mapState.container
+	mapState.container, job.staging = job.staging, nil
+	mapState.name = job.name
+	mapState.settings = job.settings
+	resetEditorHistory()
+	destroyElement(old)
+	restoreAllWorldModels()
+	for _, element in ipairs(getElementChildren(mapState.container, "removeWorldObject")) do
 		MapIO.updateWorldObject(element, removeWorldModel)
 	end
-end
-
-local function finishOpen(job)
-	mapState.name = job.name
-	passNewMapSettings()
+	if job.prepared then reloadEDFDefinitions(definitionState.select(job.definitions), true) end
+	triggerClientEvent(root, "syncMapSettings", root, mapState.settings)
 	local elapsed = math.floor(getTickCount() - job.started)
 	if job.onStart then
 		mapState.name = MapIO.dumpResource
@@ -39,7 +35,7 @@ local function finishOpen(job)
 		outputConsole(message)
 	end
 
-	for _, object in ipairs(getElementsByType("object")) do
+	for _, object in ipairs(getElementsByType("object", mapState.container)) do
 		setElementCollisionsEnabled(object, true)
 	end
 	mapState.lastTestGamemodeName = nil
@@ -48,23 +44,48 @@ local function finishOpen(job)
 end
 
 local function loadFiles(job)
+	job.settings = mapState.readSettings(job.resource)
+	if not job.settings then return false end
+	job.staging = createElement("mapContainer")
+	if not job.staging then return false end
+
+	-- Release IDs temporarily so references resolve within the incoming map.
+	for _, element in ipairs(getElementChildren(mapState.container)) do
+		local id = getElementID(element)
+		if id and id ~= "" then
+			job.ids[element] = id
+			setElementID(element, "")
+		end
+	end
+
+	local maps, seen = {}, {}
 	for _, path in ipairs(job.files) do
 		local node = xmlLoadFile(":" .. job.name .. "/" .. path)
 		if not node then return false end
-		loadDefinitions(node)
-		local element = loadMapData(node, mapState.container, false)
+		local names = xmlNodeGetAttribute(node, "edf:definitions")
+		if names then
+			job.definitions = job.definitions or {}
+			for _, name in ipairs(split(names, 44)) do
+				if not seen[name] then table.insert(job.definitions, name) end
+				seen[name] = true
+			end
+		end
+		local element = loadMapData(node, job.staging, false)
 		xmlUnloadFile(node)
 		if not element then return false end
-		job.element = element
+		table.insert(maps, element)
+	end
+	if job.definitions then
+		local ready
+		ready, job.prepared = definitionState.prepare(job.definitions)
+		if not ready then return false end
+	end
+	for _, element in ipairs(maps) do
 		local count = #getElementChildren(element)
 		mapState.flattenedCount = 0
-		if count > 500 then
-			triggerClientEvent(root, "saveLoadProgressBar", root, 0, count)
-		end
-		removeWorldObjects(element)
-		flattenTree(element, mapState.container)
+		if count > 500 then triggerClientEvent(root, "saveLoadProgressBar", root, 0, count) end
+		if not flattenTree(element, job.staging) then return false end
 		destroyElement(element)
-		job.element = nil
 	end
 	-- Let newly created elements settle before syncing map settings.
 	coroutine.yield()
@@ -93,20 +114,19 @@ function openResource(resourceName, onStart)
 	end
 
 	local job = {
-		resource = resource, name = getResourceName(resource), files = files,
+		ids = {}, resource = resource, name = getResourceName(resource), files = files,
 		player = client or source, onStart = onStart, started = getTickCount(),
 	}
 	opening = true
-	resetEditorHistory()
-	for _, child in ipairs(getElementChildren(mapState.container)) do
-		destroyElement(child)
-	end
-	restoreAllWorldModels()
 	editor_gui.outputMessage("Opening map " .. job.name .. "...", root, 0, 0, 255, 600000)
 
 	MapIO.run(loadFiles, 50, function(ok, loaded)
 		if not ok or not loaded then
-			if isElement(job.element) then destroyElement(job.element) end
+			if isElement(job.staging) then destroyElement(job.staging) end
+			for element, id in pairs(job.ids) do
+				if isElement(element) then setElementID(element, id) end
+			end
+			if job.prepared then reloadEDFDefinitions(definitionState.catalog, true) end
 			if isElement(job.player) then
 				triggerClientEvent(job.player, "saveloadtest_return", job.player, "open", false)
 			end

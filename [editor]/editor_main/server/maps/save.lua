@@ -20,6 +20,7 @@ end
 local function prepareResource(job)
 	local resource = getResourceFromName(job.resourceName)
 	if job.quick then
+		if not resource then return false, "Map resource not found." end
 		if not job.dump then backupMapFiles(job.resourceName) end
 	elseif resource then
 		if not mapmanager.isMap(resource) then
@@ -47,12 +48,76 @@ local function prepareResource(job)
 			return false, "Could not overwrite " .. job.resourceName .. ": " .. tostring(reason)
 		end
 		for _, path in ipairs(files) do
-			if not removeEditorResourceFile(resource, path, fileType) then
-				return false, "Could not overwrite " .. job.resourceName .. ". The resource may be in .zip format."
-			end
+			job.obsolete[path:lower()] = path
 		end
 	end
 	return resource
+end
+
+-- Never edit a live file while generating its replacement. Keep each original
+-- beside it until the entire batch (including meta.xml) has been installed.
+local function stage(job, name)
+	local path = job.prefix .. name
+	local temp = path .. job.suffix
+	if fileExists(temp) then return false end
+	job.obsolete[name:lower()] = nil
+	table.insert(job.files, {path = path, temp = temp})
+	return temp
+end
+
+local function stageExtras(job, source, nodes)
+	for _, kind in ipairs(fileTypes) do
+		if kind ~= "map" then
+			local paths, attributes = getResourceFiles(source, kind)
+			if not paths then return false end
+			nodes[kind] = {}
+			for _, name in ipairs(paths) do
+				if name ~= "mapEditorScriptingExtension_s.lua" and name ~= "mapEditorScriptingExtension_c.lua" then
+					if not job.copied[name] then
+						if not job.obsolete[name:lower()] and fileExists(job.prefix .. name) then return false end
+						local temp = stage(job, name)
+						if not temp or not fileCopy(":"..getResourceName(source).."/"..name, temp, false) then return false end
+						job.copied[name] = true
+					end
+					local data = attributes[name]
+					data.src = name
+					table.insert(nodes[kind], data)
+				end
+			end
+		end
+	end
+	return true
+end
+
+local function install(job)
+	for _, file in ipairs(job.files) do
+		if fileExists(file.path) then
+			local backup = file.path .. job.suffix .. ".old"
+			if fileExists(backup) or not fileRename(file.path, backup) then return false end
+			file.backup = backup
+		end
+		if file.temp then
+			if not fileRename(file.temp, file.path) then return false end
+			file.installed = true
+		end
+	end
+	return true
+end
+
+local function cleanup(job, saved)
+	for i = #job.files, 1, -1 do
+		local file = job.files[i]
+		if file.temp and fileExists(file.temp) then fileDelete(file.temp) end
+		if not saved and file.installed then fileDelete(file.path) end
+		if file.backup then
+			if saved then
+				fileDelete(file.backup)
+			elseif not fileRename(file.backup, file.path) then
+				job.reason = "Map recovery needed: original retained at " .. file.backup
+				outputDebugString(job.reason, 1)
+			end
+		end
+	end
 end
 
 local function writeMap(job)
@@ -61,38 +126,50 @@ local function writeMap(job)
 		job.reason = reason
 		return false
 	end
+	job.prefix = ":" .. getResourceName(resource) .. "/"
+	job.suffix = ".editor-" .. job.started .. ".tmp"
 
-	local extraNodes = {}
-	if job.quick then
-		clearResourceMeta(resource, true)
-	elseif mapState.name and mapState.name ~= job.resourceName then
-		extraNodes = copyResourceFiles(getResourceFromName(mapState.name), resource)
-	end
-
-	job.xml = createEditorMapFile(resource, job.filename)
-	if not job.xml then
-		job.reason = "Could not create " .. job.filename
-		return false
-	end
+	job.reason = "Could not write " .. job.filename
+	local map = stage(job, job.filename)
+	if not map then return false end
+	job.xml = xmlCreateFile(map, "map")
+	if not job.xml then return false end
 	MapIO.writeElements(job.xml, job.started)
-	local saved = xmlSaveFile(job.xml)
+	if not xmlSaveFile(job.xml) then return false end
 	xmlUnloadFile(job.xml)
 	job.xml = nil
-	if not saved then
-		job.reason = "Could not write " .. job.filename
-		return false
-	end
 
-	local scriptSaved = MapIO.writeScriptingExtension(resource)
-	if not job.quick then clearResourceMeta(resource, not job.test) end
-	job.xml = xmlLoadFile(":" .. getResourceName(resource) .. "/meta.xml")
-	if not job.xml or not MapIO.writeMetadata(job.xml, extraNodes, resource, job.filename, job.test) then
-		job.reason = "Could not save the map metadata."
-		return false
+	job.reason = "Could not copy the map files."
+	local extraNodes = {}
+	if not job.quick and mapState.name and mapState.name ~= job.resourceName then
+		if not stageExtras(job, getResourceFromName(mapState.name), extraNodes) then return false end
 	end
-	if not scriptSaved then
-		job.reason = "Could not write the map scripting extension."
-		return false
+	local server = stage(job, "mapEditorScriptingExtension_s.lua")
+	local clientScript = stage(job, "mapEditorScriptingExtension_c.lua")
+	if not server or not clientScript or not MapIO.writeScriptingExtension(server)
+		or not fileCopy("client/mapEditorScriptingExtension_c.lua", clientScript, false) then return false end
+
+	job.reason = "Could not save the map metadata."
+	for _, name in pairs(job.obsolete) do
+		table.insert(job.files, {path = job.prefix .. name})
+	end
+	local meta = stage(job, "meta.xml")
+	if not meta or not fileCopy(job.prefix.."meta.xml", meta, false) then return false end
+	job.xml = xmlLoadFile(meta)
+	if not job.xml then return false end
+	local old = clearResourceMeta(job.xml, job.quick, not job.test)
+	local saved, info = MapIO.writeMetadata(job.xml, extraNodes, resource, job.filename, job.test)
+	if not saved then return false end
+	xmlUnloadFile(job.xml)
+	job.xml = nil
+
+	job.reason = "Could not replace the map files."
+	if not install(job) then return false end
+	for key in pairs(old) do
+		if not info[key] or info[key] == "" then setResourceInfo(resource, key, false) end
+	end
+	for key, value in pairs(info) do
+		if value ~= "" then setResourceInfo(resource, key, value, false) end
 	end
 	return true
 end
@@ -100,6 +177,7 @@ end
 local function finishSave(job, saved)
 	saving = false
 	if job.xml then xmlUnloadFile(job.xml) end
+	cleanup(job, saved)
 	if job.test then
 		job.finished(saved)
 		return
@@ -138,6 +216,7 @@ local function finishSave(job, saved)
 end
 
 local function startSave(job)
+	job.files, job.obsolete, job.copied = {}, {}, {}
 	job.started = getTickCount()
 	job.filename = (job.quick and mapState.name or job.resourceName) .. ".map"
 	saving = true
@@ -182,7 +261,8 @@ addEventHandler("quickSaveResource", root, quickSave)
 function saveResource(resourceName, _, directory)
 	if type(resourceName) ~= "string" or resourceName == "" then return false end
 	if ( client and not isPlayerAllowedToDoEditorAction(client, "saveAs") ) then
-		editor_gui.outputMessage ("You don't have permissions to save the map!", client,255,0,0)
+		triggerClientEvent(client, "saveloadtest_return", client, "save", false, resourceName,
+			"You don't have permissions to save the map!")
 		return false
 	end
 	if ( isEditorOpeningResource() ) then

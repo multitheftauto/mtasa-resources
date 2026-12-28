@@ -9,7 +9,7 @@ local function collectUsedObjectModels()
 end
 
 -- Write a per-map server script with a LOD_MAP only using used objects
-function MapIO.writeScriptingExtension(resource)
+function MapIO.writeScriptingExtension(outPath)
     local usedModels = collectUsedObjectModels()
     local pairsOut = {}
     for model in pairs(usedModels) do
@@ -225,15 +225,8 @@ LOD_MAP = {
 
     local out = header .. body .. footer
 
-    local outPath = ":" .. getResourceName(resource) .. "/mapEditorScriptingExtension_s.lua"
-    if fileExists(outPath) then
-		fileDelete(outPath)
-	end
     local fh = fileCreate(outPath)
-    if not fh then
-		return false
-	end
-    fileWrite(fh, out)
-    fileClose(fh)
-    return true
+    if not fh then return false end
+    local written = fileWrite(fh, out)
+    return fileClose(fh) and written == #out
 end

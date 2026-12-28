@@ -34,7 +34,6 @@ function MapIO.writeMetadata( xml, extraNodes, resource, filename, test )
 	for attributeName, attributeValue in pairs(info) do
 		if attributeValue ~= "" then
 			xmlNodeSetAttribute(infoNode, attributeName, attributeValue)
-			setResourceInfo ( resource, attributeName, attributeValue )
 		end
 	end
 
@@ -101,7 +100,6 @@ function MapIO.writeMetadata( xml, extraNodes, resource, filename, test )
 			xmlNodeSetAttribute(node, "type", side)
 			if side == "client" then xmlNodeSetAttribute(node, "validate", "false") end
 		end
-		if side == "client" then fileCopy("client/"..name, ":"..getResourceName(resource).."/"..name, true) end
 	end
-	return xmlSaveFile(xml)
+	return xmlSaveFile(xml), info
 end

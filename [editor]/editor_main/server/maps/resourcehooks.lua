@@ -1,19 +1,5 @@
 local mapState = EditorState.map
 
-function createEditorMapFile(resource, filename)
-	if not resource then return false end
-	local currentFiles = getResourceFiles ( resource, "map" )
-	for k,path in ipairs(currentFiles) do
-		if path == filename then
-			return false
-		end
-	end
-	--
-	local newMap = xmlCreateFile ( ':' .. getResourceName(resource) .. '/' .. filename, "map" )
-	xmlSaveFile ( newMap )
-	return newMap
-end
-
 function insertResourceFile ( resource, path, filetype )
 	local metaPath = ':' .. getResourceName(resource) .. '/meta.xml'
 	local metaNode = xmlLoadFile ( metaPath )
@@ -51,46 +37,20 @@ end
 
 local quickRemove = { map=true, setting=true, settings=true }
 
-function clearResourceMeta ( resource, quick ) --removes settings and info nodes
-	local metaNode = xmlLoadFile ( ':' .. getResourceName(resource) .. '/' .. "meta.xml" )
-	while true do
-		local infoNode = xmlFindChild(metaNode, "info", 0)
-		if infoNode then
-			--Remove the resource info from memory before removing from xml
-			local attributes = xmlNodeGetAttributes ( infoNode )
-			for attributesName in pairs(attributes) do
-				setResourceInfo ( resource, attributesName, nil )
-			end
-			xmlDestroyNode(infoNode)
-		else
-			break
+-- Edit the staged copy only. Keep unrelated metadata on ordinary saves.
+function clearResourceMeta(xml, quick, preserve)
+	local oldInfo = {}
+	for _, node in ipairs(xmlNodeGetChildren(xml)) do
+		local tag = xmlNodeGetName(node)
+		local src = xmlNodeGetAttribute(node, "src") or ""
+		if tag == "info" then oldInfo = xmlNodeGetAttributes(node) end
+		if not preserve or tag == "info" or tag == "oop" or quickRemove[tag]
+			or (tag == "script" and src:find("mapEditorScriptingExtension"))
+			or (not quick and (tag == "script" or tag == "file" or tag == "config" or tag == "html")) then
+			xmlDestroyNode(node)
 		end
 	end
-	--Destroy leftover OOP nodes
-	while true do
-		local oopNode = xmlFindChild(metaNode, 'oop', 0)
-		if oopNode then
-			xmlDestroyNode(oopNode)
-		else
-			break
-		end
-	end
-	--Destroy any other nodes
-	local nodes = xmlNodeGetChildren ( metaNode )
-	for key, node in ipairs(nodes) do
-		if quick then
-			local name = xmlNodeGetAttribute ( node, "src" ) or ""
-			local nodeName = xmlNodeGetName ( node )
-			if ( quickRemove [ nodeName ] or nodeName == "script" and name:find ( "mapEditorScriptingExtension" ) ) then
-				xmlDestroyNode ( node )
-			end
-		else
-			xmlDestroyNode ( node )
-		end
-	end
-	xmlSaveFile ( metaNode )
-	xmlUnloadFile ( metaNode )
-	return true
+	return oldInfo
 end
 
 function getResourceFiles ( resource, fileType )
@@ -126,33 +86,6 @@ function getResourceFiles ( resource, fileType )
 	return files,fileAttributes
 end
 
-local fileTypes = { "script","file","config","html" }
-function copyResourceFiles ( fromResource, targetResource )
-	local targetPaths = {}
-	local copiedFiles = {}
-	for i, fileType in ipairs(fileTypes) do
-		targetPaths[fileType] = {}
-		local paths, attr = getResourceFiles(fromResource, fileType)
-		if paths then
-			for j,filePath in ipairs(paths) do
-				local copyPath, copyTarget = ":" .. getResourceName(fromResource) .. "/" .. filePath, ":" .. getResourceName(targetResource) .. "/" .. filePath
-				if fileExists(copyTarget) then
-					outputDebugString("copyResourceFiles: File '".. copyTarget .."' has duplicate meta entries, cannot overwrite.")
-				else
-					fileCopy ( copyPath, copyTarget, false )
-					local data = attr[filePath]
-					data.src = filePath
-					table.insert ( targetPaths[fileType], data )
-				end
-			end
-		else
-			outputDebugString("copyResourceFiles: getResourceFiles returned "..tostring(paths).." and "..tostring(attr).." for "..tostring(fromResource).." and "..tostring(fileType))
-		end
-	end
-	--Return a table of new target paths
-	return targetPaths
-end
-
 local function recursiveDimensionSet(baseElement, dimension)
 	for i, element in ipairs(getElementChildren(baseElement)) do
 		recursiveDimensionSet(element, dimension)
@@ -179,7 +112,6 @@ function flattenTree ( baseElement, newParent, newEditorParent, resourceTable )
 		if resourceTable[elementType] and not edf.edfIsRepresentation(element) then
 			local fromResource = resourceTable[elementType]
 			local edfElements = EditorState.definitions.loaded[fromResource].elements
-			local elementID = getElementID(element)
 			local elementDimension = edf.edfGetElementDimension(element) or 0
 
 			local creationParameters = {}
@@ -198,17 +130,18 @@ function flattenTree ( baseElement, newParent, newEditorParent, resourceTable )
 			creationParameters.alpha = edf.edfGetElementAlpha(element) or 255
 
 			local editorElement = edf.edfRepresentElement(element, fromResource, creationParameters, true)
+			if not editorElement then return false end
 			if newEditorParent then
 				setElementData(editorElement, "me:parent", newEditorParent)
 			end
 			assignID(editorElement)
-			setElementParent(editorElement, newParent)
+			if not setElementParent(editorElement, newParent) then return false end
 			recursiveDimensionSet(editorElement, getWorkingDimension())
 			ElementEdit.makeStatic(editorElement)
 
 			setElementData(editorElement, "me:dimension", elementDimension)
 
-			flattenTree ( element, newParent, editorElement, resourceTable )
+			if not flattenTree(element, newParent, editorElement, resourceTable) then return false end
 		end
 
 		if getTickCount() >= tick + 500 or ( EditorState.debugLoadSave and i < 40 ) then

@@ -60,6 +60,23 @@ local function updateResources(names, loaded, enable)
 	return valid
 end
 
+-- Keep the current definitions alive until the replacement map is ready.
+function definitionState.prepare(names)
+	if client and not isPlayerAllowedToDoEditorAction(client, "definitions") then
+		-- Loading with already active definitions does not require changing them.
+		local loaded = loadedResources()
+		for _, name in ipairs(names) do
+			if not loaded[getResourceFromName(name)] then return false end
+		end
+		return true, false
+	end
+	updateResources(names, loadedResources(), true)
+	for _, name in ipairs(names) do
+		if not definitionState.loaded[getResourceFromName(name)] then return false, true end
+	end
+	return true, true
+end
+
 function definitionState.reset()
 	local catalog = definitionState.catalog
 	catalog.addedEDF = updateResources(catalog.addedEDF, loadedResources(), false)

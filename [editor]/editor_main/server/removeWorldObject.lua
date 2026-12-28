@@ -11,6 +11,7 @@ function MapIO.updateWorldObject(element, update)
 end
 
 local function onWorldObjectCreateOrDestroy()
+	if isEditorOpeningResource() then return end
 	-- Discarding an already hidden element fires the native destroy event again.
 	if source ~= EditorState.history.discarding and getElementType(source) == "removeWorldObject" then
 		MapIO.updateWorldObject(source, eventName == "onElementCreate" and removeWorldModel or restoreWorldModel)
