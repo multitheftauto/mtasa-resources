@@ -11,17 +11,6 @@ local function findField(name)
 	end
 end
 
-local function linkUpgrades(upgrades)
-	local model = findField("model")
-	if not model then return end
-	model:addChangeHandler(function()
-		local value = model:getValue()
-		if value ~= upgrades:getCurrentModel() then
-			upgrades:addCompatibleUpgrades(value)
-		end
-	end)
-end
-
 -- Keep the bottom of the model at the same height when its bounds change.
 local function adjustModelHeight(control, element)
 	local previous = select(3, getElementBoundingBox(element)) or 0
@@ -55,12 +44,20 @@ local function addControl(field, definition, value, preview)
 	parameters.window, parameters.dropHeight = ui.window, 200
 	parameters.label, parameters.datafield = label, field
 	parameters.validvalues, parameters.value = definition.validvalues, value
-	if prototype == editingControl.vehicleupgrades then parameters.vehicle = ui.element end
+	local model
+	if prototype == editingControl.vehicleupgrades then
+		model = findField("model")
+		parameters.vehicle = ui.element or (model and model:getValue())
+	end
 
 	local control = prototype:create(parameters)
 	control:addChangeHandler(changed)
 	if preview then control:addChangeHandler(preview) end
-	if prototype == editingControl.vehicleupgrades then linkUpgrades(control) end
+	if model then
+		model:addChangeHandler(function()
+			control:setVehicle(ui.element or model:getValue())
+		end)
+	end
 	if field == "model" and ui.element and (ui.elementType == "object" or ui.elementType == "vehicle") then
 		adjustModelHeight(control, ui.element)
 	end

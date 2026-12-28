@@ -8,7 +8,6 @@
 	<!-- Client-side logic -->
 	<script src="client/state.lua" type="client" />
 	<!-- Client utils -->
-	<script src="client/vehicleupgrades.lua" type="client" />
 	<script src="client/controls/base.lua" type="client" />
 	<script src="client/controls/inputs.lua" type="client" />
 	<script src="client/controls/element.lua" type="client" />

@@ -14,10 +14,3 @@ function guiCreateMinimalLabel(x, y, width, height, text, relative, parent)
 	guiSetSize(label, guiLabelGetTextExtent(label), 16, false)
 	return label
 end
-
-function GUIState.findKey(items, value)
-	for key, item in pairs(items) do
-		if item == value then return key end
-	end
-	return false
-end

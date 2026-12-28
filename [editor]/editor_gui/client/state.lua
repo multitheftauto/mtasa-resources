@@ -17,7 +17,6 @@ GUIState = {
 	},
 	currentElements = {gui = {}},
 	tutorial = {step = {}},
-	vehicles = {},
 }
 
 GUIState.screenX, GUIState.screenY = guiGetScreenSize()
