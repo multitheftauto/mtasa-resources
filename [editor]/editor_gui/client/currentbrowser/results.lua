@@ -1,13 +1,17 @@
 local browser = GUIState.currentElements
 local gui = browser.gui
 
+local function matchesResource(actual, expected)
+	return actual == expected or (actual == "edf" and expected == "editor_main")
+end
+
 local function matches(element, resource, dimension)
 	if browser.ignored[element] or isElementLocal(element) then return false end
 	if getElementDimension(element) ~= dimension or editor_main.isEditorElement(element) then return false end
 	if edf.edfGetParent(element) ~= element then return false end
 	local creator = edf.edfGetCreatorResource(element)
 	local name = creator and getResourceName(creator)
-	return name == resource or (name == "edf" and resource == "editor_main")
+	return matchesResource(name, resource)
 end
 
 local function formatRow(element, kind)
@@ -43,12 +47,12 @@ function browser.prepareSearch()
 	gui.gridlist:setRows(rows)
 end
 
-local function allowsType(name, resource)
-	if not browser.allowedTypes then return true end
-	for _, entry in ipairs(browser.allowedTypes) do
+function browser.allowsType(types, name, resource)
+	if not types then return true end
+	for _, entry in ipairs(types) do
 		if entry == name then return true end
 		if type(entry) == "table" and entry.elementName == name
-			and (not entry.resourceName or entry.resourceName == resource) then
+			and (not entry.resourceName or matchesResource(resource, entry.resourceName)) then
 			return true
 		end
 	end
@@ -63,7 +67,7 @@ function browser.update(elementType, resourceName)
 	local selected = 1
 	for resource, elements in pairs(GUIState.definitions.elements) do
 		for name, definition in pairs(elements) do
-			if allowsType(name, resource) then
+			if browser.allowsType(browser.allowedTypes, name, resource) then
 				local row = #labels + 1
 				counts[name] = (counts[name] or 0) + 1
 				labels[row] = definition.friendlyname or name

@@ -104,7 +104,7 @@ function closeCurrentBrowser()
 	gui.gridlist:disable()
 	guiSetVisible(gui.browser, false)
 	Options.saveControl("autosnap")
-	if callback then callback(element and getElementID(element) or false) end
+	if callback then callback(element) end
 end
 
 function isCurrentBrowserShowing()

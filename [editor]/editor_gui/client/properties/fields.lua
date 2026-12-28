@@ -97,10 +97,9 @@ function ui.getParent(element)
 end
 
 local function setupParent(element, definition)
-	ui.parent:setTypes(definition.parents)
 	local ignored = {element}
 	collectChildren(element, getResourceRootElement(getResourceFromName("editor_main")), ignored)
-	ui.parent:setIgnoredElements(ignored)
+	ui.parent:setFilter(definition.parents, ignored)
 	ui.parent:setValue(ui.getParent(element))
 	guiSetText(ui.parentLabel, definition.parentName or "parent")
 	ui.describeControl(ui.parent, ui.parentLabel, definition.parentDescription or "This element's parent for the map tree structure")
