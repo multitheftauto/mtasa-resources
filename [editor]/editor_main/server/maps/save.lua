@@ -29,7 +29,7 @@ local function prepareResource(job)
 		backupMapFiles(job.resourceName)
 	else
 		local directory = get("mapResourceOrganizationalDirectory")
-		if directory and directory ~= "none" and directory:match("%[(%a+)%]") then
+		if directory and directory ~= "none" and directory:match("^%[([%w_%-]+)%]$") then
 			resource = createResource(job.resourceName, directory)
 		else
 			resource = createResource(job.resourceName)
@@ -37,6 +37,7 @@ local function prepareResource(job)
 		if not resource then
 			return false, "Could not create resource. The resource directory may already exist or be invalid."
 		end
+		job.created = resource
 		return resource
 	end
 
@@ -113,9 +114,15 @@ local function cleanup(job, saved)
 			if saved then
 				fileDelete(file.backup)
 			elseif not fileRename(file.backup, file.path) then
+				job.created = nil -- Keep the recovery copy.
 				job.reason = "Map recovery needed: original retained at " .. file.backup
 				outputDebugString(job.reason, 1)
 			end
+		end
+	end
+	if not saved and job.created and getResourceFromName(job.resourceName) == job.created then
+		if not deleteResource(job.created) then
+			job.reason = (job.reason or "Save failed.") .. " Could not remove the incomplete resource " .. job.resourceName .. "."
 		end
 	end
 end
@@ -161,7 +168,8 @@ local function writeMap(job)
 	job.xml = xmlLoadFile(meta)
 	if not job.xml then return false end
 	local old = clearResourceMeta(job.xml, job.quick, not job.test)
-	local saved, info = MapIO.writeMetadata(job.xml, extraNodes, resource, job.filename, job.test)
+	local sourceName = not job.quick and mapState.name ~= job.resourceName and mapState.name
+	local saved, info = MapIO.writeMetadata(job.xml, extraNodes, resource, job.filename, job.test, sourceName)
 	if not saved then return false end
 	xmlUnloadFile(job.xml)
 	job.xml = nil

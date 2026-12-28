@@ -75,7 +75,8 @@ local function click(button, state)
 			focus(list)
 			local row = guiGridListGetSelectedItem(source)
 			list:setSelected(row >= 0 and list.startKey + row or 0)
-			if button == "right" and list.rightClick then list.rightClick(list.gridlist) end
+			-- Only the editor event carries a state. The native event sends coordinates.
+			if button == "right" and state == "down" and list.rightClick then list.rightClick(list.gridlist) end
 			return
 		end
 	end

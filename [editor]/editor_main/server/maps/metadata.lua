@@ -1,33 +1,59 @@
 local mapState = EditorState.map
 
-local function syncMapMinVersion(mapXml)
-	local meta = xmlLoadFile("meta.xml")
-	if not meta then return end
-	local version = xmlFindChild(meta, "min_mta_version", 0)
-	if version then
-		local node = xmlFindChild(mapXml, "min_mta_version", 0) or xmlCreateChild(mapXml, "min_mta_version")
-		for _, side in ipairs({"client", "server"}) do
-			local value = xmlNodeGetAttribute(version, side)
-			if node and value then xmlNodeSetAttribute(node, side, value) end
-		end
+local function newer(a, b)
+	if not a or not b then return a or b end
+	local parts = b:gmatch("%d+")
+	for number in a:gmatch("%d+") do
+		local left, right = tonumber(number), tonumber(parts() or "0")
+		if left ~= right then return left > right and a or b end
 	end
-	xmlUnloadFile(meta)
+	return b
 end
 
-function MapIO.writeMetadata( xml, extraNodes, resource, filename, test )
-	if not resource then
-		return false
+local function syncMapMinVersion(xml, original)
+	local meta = xmlLoadFile("meta.xml")
+	local versions = {}
+	for _, document in ipairs({xml, original ~= xml and original, meta}) do
+		local node = document and xmlFindChild(document, "min_mta_version", 0)
+		if node then
+			local both = xmlNodeGetAttribute(node, "both")
+			for _, side in ipairs({"client", "server"}) do
+				versions[side] = newer(versions[side], both or xmlNodeGetAttribute(node, side) or nil)
+			end
+		end
+	end
+	if meta then xmlUnloadFile(meta) end
+	local old = xmlFindChild(xml, "min_mta_version", 0)
+	if old then xmlDestroyNode(old) end
+	if next(versions) then
+		local node = xmlCreateChild(xml, "min_mta_version")
+		for side, value in pairs(versions) do xmlNodeSetAttribute(node, side, value) end
+	end
+end
+
+function MapIO.writeMetadata(xml, extraNodes, resource, filename, test, sourceName)
+	if not resource then return false end
+	local original = xml
+	if sourceName then
+		original = xmlLoadFile(":" .. sourceName .. "/meta.xml")
+		if not original then return false end
+	end
+	local current, defaults = mapState.settings, mapState.defaults
+	syncMapMinVersion(xml, original)
+	local previous = xmlFindChild(original, "info", 0)
+	local info = previous and xmlNodeGetAttributes(previous) or {}
+	if original ~= xml then
+		local oop = xmlFindChild(original, "oop", 0)
+		if oop then xmlNodeSetValue(xmlCreateChild(xml, "oop"), xmlNodeGetValue(oop)) end
+		xmlUnloadFile(original)
+	elseif previous then
+		xmlDestroyNode(previous)
 	end
 
-	local current, defaults = mapState.settings, mapState.defaults
-	syncMapMinVersion(xml)
-
 	local infoNode = xmlCreateChild(xml, "info")
-	local info = {
-		author = current.metaAuthor, type = "map", name = current.metaName,
-		description = current.metaDescription, version = current.metaVersion,
-		gamemodes = table.concat(current.addedGamemodes or {}, ","),
-	}
+	info.author, info.type, info.name = current.metaAuthor, "map", current.metaName
+	info.description, info.version = current.metaDescription, current.metaVersion
+	info.gamemodes = table.concat(current.addedGamemodes or {}, ",")
 	if test then
 		info["edf:represent"] = "false"
 	end

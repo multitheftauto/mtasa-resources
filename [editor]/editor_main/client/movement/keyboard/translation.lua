@@ -18,11 +18,11 @@ function keyboard.toggleLocalMoveSpace()
 	exports.editor_gui:outputMessage("Local Move Space Mode " .. (localSpace and "Enabled" or "Disabled"), 50, 255, 50)
 end
 
-local function localPosition(element, x, y, z)
-	local m = getElementMatrix(element)
-	return x * m[1][1] + y * m[2][1] + z * m[3][1] + m[4][1],
-		x * m[1][2] + y * m[2][2] + z * m[3][2] + m[4][2],
-		x * m[1][3] + y * m[2][3] + z * m[3][3] + m[4][3]
+local function localPosition(state, x, y, z)
+	local m = getElementMatrix(state.element)
+	return x * m[1][1] + y * m[2][1] + z * m[3][1] + state.x,
+		x * m[1][2] + y * m[2][2] + z * m[3][2] + state.y,
+		x * m[1][3] + y * m[2][3] + z * m[3][3] + state.z
 end
 
 -- Preserve the editor's heading conversion at 45-degree axis-lock boundaries.
@@ -53,7 +53,7 @@ function keyboard.translate(state)
 	local speed = Movement.getSpeed(speeds)
 	x, y, z = x * speed, y * speed, z * speed
 	if localSpace then
-		x, y, z = localPosition(state.element, x, y, z)
+		x, y, z = localPosition(state, x, y, z)
 	else
 		x, y, z = cameraPosition(state, x, y, z)
 	end

@@ -91,7 +91,7 @@ addEvent("saveAsShowDialog", true)
 addEventHandler("saveAsShowDialog", root, function(resources, directory)
 	if exports.editor_main:getMode() ~= 2 then exports.editor_main:setMode(2) end
 	guiSetText(save.name, "")
-	guiSetText(save.directory, type(directory) == "string" and directory:match("%[(%a+)%]") or "")
+	guiSetText(save.directory, type(directory) == "string" and directory:match("^%[([%w_%-]+)%]$") or "")
 	guiGridListClear(save.list)
 	resourceTypes = {}
 	for _, resource in ipairs(resources) do

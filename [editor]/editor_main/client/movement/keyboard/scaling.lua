@@ -6,7 +6,7 @@ function keyboard.setScalingSpeeds(slow, medium, fast)
 	speeds.slow, speeds.medium, speeds.fast = slow, medium, fast
 end
 
-function keyboard.scale(element, kind)
+function keyboard.scale(state, kind)
 	if kind ~= "object" and kind ~= "marker" then return end
 	local direction
 	if getCommandState("element_scale_up") then
@@ -14,12 +14,15 @@ function keyboard.scale(element, kind)
 	elseif getCommandState("element_scale_down") then
 		direction = -1
 	else
+		state.scale = nil
 		return
 	end
 
+	local element = state.element
 	local current = kind == "object" and getObjectScale(element) or getMarkerSize(element)
 	local step = tonumber(exports.editor_gui:sx_getOptionData("elemScalingSnap"))
-	local value = Movement.snap(current + direction * Movement.getSpeed(speeds), step)
+	state.scale = (state.scale or current) + direction * Movement.getSpeed(speeds)
+	local value = Movement.snap(state.scale, step)
 	if value == current then return end
 	if kind == "object" then
 		setObjectScale(element, value)

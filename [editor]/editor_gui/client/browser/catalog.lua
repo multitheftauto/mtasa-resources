@@ -30,7 +30,6 @@ end
 
 local path = "client/browser/favourites.xml"
 local file = xmlLoadFile(path) or xmlCreateFile(path, "favourite")
-local lastClick
 
 local function save()
 	if not xmlSaveFile(file) then
@@ -54,11 +53,6 @@ function browser.toggleFavourite()
 	if not file or not browser.session then return end
 	local row = gui.list:getSelectedText()
 	if not row or not tonumber(row[2]) then return end
-	-- The shared list can report the same right click more than once.
-	local now = getTickCount()
-	if lastClick and now - lastClick < 500 then return end
-	lastClick = now
-
 	local name, model = row[1], tostring(row[2])
 	local existing = findFavourite(model)
 	if existing then

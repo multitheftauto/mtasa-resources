@@ -44,8 +44,8 @@ function clearResourceMeta(xml, quick, preserve)
 		local tag = xmlNodeGetName(node)
 		local src = xmlNodeGetAttribute(node, "src") or ""
 		if tag == "info" then oldInfo = xmlNodeGetAttributes(node) end
-		if not preserve or tag == "info" or tag == "oop" or quickRemove[tag]
-			or (tag == "script" and src:find("mapEditorScriptingExtension"))
+		if not preserve or quickRemove[tag] or (not quick and (tag == "info" or tag == "oop"))
+			or (tag == "script" and src:match("^mapEditorScriptingExtension_[sc]%.lua$"))
 			or (not quick and (tag == "script" or tag == "file" or tag == "config" or tag == "html")) then
 			xmlDestroyNode(node)
 		end

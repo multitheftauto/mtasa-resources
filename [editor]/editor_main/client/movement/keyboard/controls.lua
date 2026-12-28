@@ -6,6 +6,7 @@ local enabled = false
 local function setMode(mode)
 	if state.mode == mode then return end
 	state.mode = mode
+	if mode == "move" then state.pressed = {} end
 	setMovementType(mode)
 end
 
@@ -32,7 +33,7 @@ local function render()
 		setMode(relative and "rotate_local" or "rotate_world")
 		keyboard.rotate(state, kind, not relative)
 	end
-	keyboard.scale(element, kind)
+	keyboard.scale(state, kind)
 end
 
 local function rotateWithMouseWheel(key)
