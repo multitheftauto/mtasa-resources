@@ -87,26 +87,23 @@ function refreshGamemodeSettings()
 	end
 end
 
-function saveGamemodeSettings(definitionsChanged)
+function saveGamemodeSettings()
 	resetGamemodeEditor()
 	mapState.settings.rowData = rows
 	mapState.settings.gamemodeSettings = {}
 	for row, value in pairs(values) do mapState.settings.gamemodeSettings[row] = value end
-	triggerServerEvent("doSaveMapSettings", localPlayer, mapState.settings, definitionsChanged)
+	triggerServerEvent("doSaveMapSettings", localPlayer, mapState.settings)
 end
 
-local function updateDefinitions(resource, settings, loading)
-	definitions[resource] = settings
+-- A definition notification is not a user edit. Only OK submits settings.
+addEventHandler("doLoadEDF", root, function(edf, resource)
+	definitions[resource] = edf.settings
 	refreshGamemodeSettings()
-	if not loading then saveGamemodeSettings(true) end
-end
-
-addEventHandler("doLoadEDF", root, function(edf, resource, loading)
-	updateDefinitions(resource, edf.settings, loading)
 end)
 
-addEventHandler("doUnloadEDF", root, function(resource, loading)
-	updateDefinitions(resource, nil, loading)
+addEventHandler("doUnloadEDF", root, function(resource)
+	definitions[resource] = nil
+	refreshGamemodeSettings()
 end)
 
 addEventHandler("saveloadtest_return", root, function(command)

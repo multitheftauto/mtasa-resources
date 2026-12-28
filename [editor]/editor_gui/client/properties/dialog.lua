@@ -36,6 +36,7 @@ function ui.close()
 	ui.hideActions()
 	ui.stopTooltips()
 	ui.clearControls()
+	ui.creation = nil
 	ui.element, ui.elementType, ui.resourceName, ui.creating = nil, nil, nil, false
 	editor_main.showCursor(false)
 	editor_main.resume()
@@ -69,7 +70,7 @@ local function focusShortcut(element, shortcut)
 end
 
 -- The exported creation form receives a type and resource instead of an element.
-function openPropertiesBox(element, resourceName, shortcut)
+function openPropertiesBox(element, resourceName, shortcut, parameters, attach, creationShortcut)
 	if ui.open then return false end
 	GUIState.tutorial.advance("properties")
 	closeCurrentBrowser()
@@ -80,6 +81,7 @@ function openPropertiesBox(element, resourceName, shortcut)
 	ui.creating = type(element) == "string" and type(resourceName) == "string"
 	if ui.creating then
 		ui.elementType, ui.resourceName = element, resourceName
+		ui.creation = {parameters = parameters or {}, attach = attach ~= false, shortcut = creationShortcut}
 		guiSetText(ui.window, "NEW ELEMENT: " .. element)
 	else
 		ui.element = element
@@ -95,6 +97,8 @@ function openPropertiesBox(element, resourceName, shortcut)
 	guiSetVisible(ui.id, not ui.creating)
 	guiSetVisible(ui.idLabel, not ui.creating)
 	guiSetVisible(ui.btnPullout, not ui.creating)
+	guiSetVisible(ui.parentLabel, not ui.creating)
+	for _, widget in pairs(ui.parent.GUI) do guiSetVisible(widget, not ui.creating) end
 	ui.buildFields(ui.elementType, ui.resourceName)
 	ui.setChanged(ui.creating)
 

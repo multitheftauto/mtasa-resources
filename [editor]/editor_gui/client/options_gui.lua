@@ -71,8 +71,8 @@ local function confirmSettings()
 	if backup then
 		local enabled = dialog.enableDumpSave:getValue()
 		local interval = tonumber(dialog.dumpSaveInterval:getValue())
-		if not interval or interval <= 0 then
-			outputMessage("Enter a positive backup interval in seconds.", 255, 0, 0)
+		if not interval or interval < 1 or interval > 2147483 then
+			outputMessage("Enter a backup interval from 1 to 2147483 seconds.", 255, 0, 0)
 			return
 		end
 		if enabled ~= backup.enabled or interval ~= backup.interval then

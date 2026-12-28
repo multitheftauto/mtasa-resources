@@ -13,6 +13,7 @@ local function equal(a, b)
 end
 
 function ui.cancel()
+	if ui.creating then return ui.close() end
 	for _, control in ipairs(ui.controls) do
 		local previous = control.originalValue
 		if not equal(control:getValue(), previous) then
@@ -24,13 +25,13 @@ end
 
 local function createElementFromFields()
 	local elementType, resource = ui.elementType, ui.resourceName
-	local parameters = {}
+	local parameters, attach, shortcut = ui.creation.parameters, ui.creation.attach, ui.creation.shortcut
 	for _, control in ipairs(ui.controls) do
 		parameters[control.datafield] = control:getValue()
 	end
 	ui.close()
-	if triggerEvent("onClientElementPreCreate", root, elementType, resource, parameters, false) then
-		triggerServerEvent("doCreateElement", localPlayer, elementType, resource, parameters, true)
+	if triggerEvent("onClientElementPreCreate", root, elementType, resource, parameters, attach, shortcut) then
+		triggerServerEvent("doCreateElement", localPlayer, elementType, resource, parameters, attach, shortcut)
 	end
 end
 

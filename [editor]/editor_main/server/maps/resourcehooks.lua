@@ -72,6 +72,10 @@ function getResourceFiles ( resource, fileType )
 	while xmlFindChild ( meta, fileType, i ) ~= false do
 		local node = xmlFindChild ( meta, fileType, i )
 		local file = xmlNodeGetAttribute ( node, "src" )
+		if not file or file == "" then
+			xmlUnloadFile(meta)
+			return false, "Missing src on " .. fileType .. " in meta.xml"
+		end
 		local otherAttributes = xmlNodeGetAttributes ( node )
 		otherAttributes.src = nil
 		if fileAttributes[file] then

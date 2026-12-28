@@ -139,4 +139,4 @@ function openResource(resourceName, onStart)
 	-- A failed read of an existing dump must not trigger creation over that dump.
 	if onStart then return true end
 end
-addEventHandler("openResource", root, openResource)
+addEventHandler("openResource", root, function(name) openResource(name, false) end)

@@ -48,14 +48,14 @@ function doCreateElement ( elementType, resourceName, creationParameters, attach
 	local requiresCreationBox = false
 	for dataField, dataDefinition in pairs(elementDefinitions[resourceName][elementType].data) do
 		-- if it is required, doesn't have a default, and we don't have an initial value, show the creation box
-		if dataDefinition.required and not dataDefinition.default and not creationParameters[dataField] then
+		if dataDefinition.required and dataDefinition.default == nil and creationParameters[dataField] == nil then
 			requiresCreationBox = true
 			break
 		end
 	end
 
 	if requiresCreationBox then
-		editor_gui.openPropertiesBox(elementType, resourceName)
+		editor_gui.openPropertiesBox(elementType, resourceName, nil, creationParameters, attachLater, shortcut)
 	else
 		creationParameters.interior = creationParameters.interior or getWorkingInterior()
 		creationParameters.dimension = creationParameters.dimension or getWorkingDimension()

@@ -122,7 +122,7 @@ function createLocationsMenu()
 		coordinates[i] = editingControl.number:create{x = 353, y = y, width = 245, height = 30, maxLength = 30, parent = window}
 	end
 	guiCreateLabel(276, 246, 85, 17, "interior world:", false, window)
-	worldField = editingControl.natural:create{x = 386, y = 237, width = 61, height = 30, parent = window}
+	worldField = editingControl.natural:create{max = 255, x = 386, y = 237, width = 61, height = 30, parent = window}
 
 	bookmarksXML = xmlLoadFile("bookmarks.xml")
 	if not bookmarksXML then
@@ -143,6 +143,6 @@ function createLocationsMenu()
 	button("Close", function()
 		guiSetInputEnabled(false)
 		guiSetVisible(window, false)
-		xmlSaveFile(bookmarksXML)
+		if not xmlSaveFile(bookmarksXML) then outputMessage("Could not save bookmarks.", 255, 0, 0) end
 	end, 0.780357142, 0.919444, 0.22857142, 0.05555555, true)
 end

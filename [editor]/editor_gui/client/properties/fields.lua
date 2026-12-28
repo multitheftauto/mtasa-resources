@@ -178,7 +178,12 @@ function ui.buildFields(elementType, resourceName)
 		local field = definition.data[name]
 		if supportsModel(element, field.validModels) then
 			local value, preview
-			if element then value, preview = editField(element, name, field.datatype) end
+			if element then
+				value, preview = editField(element, name, field.datatype)
+			else
+				value = ui.creation.parameters[name]
+				if value == nil then value = field.default end
+			end
 			addControl(name, field, value, preview)
 		end
 	end

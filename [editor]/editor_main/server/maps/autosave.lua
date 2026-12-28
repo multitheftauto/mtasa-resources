@@ -35,19 +35,19 @@ local function scheduleAutosave(enabled)
 	dumpTimer = enabled and setTimer(maybeDumpSave, dumpInterval, 0) or nil
 end
 
-local function showServerSettings(player, account)
-	if not account then return end
+local function canManageBackups(account)
+	if not account then return false end
 	local user = "user." .. getAccountName(account)
 	for _, name in ipairs(split(get("admingroup") or "Admin", string.byte(","))) do
 		local group = aclGetGroup(name)
-		if group then
-			for _, object in ipairs(aclGroupListObjects(group)) do
-				if object == user or object == "user.*" then
-					triggerClientEvent(player, "enableServerSettings", player, isEnabled(), dumpInterval / 1000)
-					return
-				end
-			end
-		end
+		if group and isObjectInACLGroup(user, group) then return true end
+	end
+	return false
+end
+
+local function showServerSettings(player, account)
+	if canManageBackups(account) then
+		triggerClientEvent(player, "enableServerSettings", player, isEnabled(), dumpInterval / 1000)
 	end
 end
 
@@ -57,8 +57,9 @@ end)
 
 addEvent("dumpSaveSettings", true)
 addEventHandler("dumpSaveSettings", root, function(enabled, interval)
+	if not client or not canManageBackups(getPlayerAccount(client)) then return end
 	interval = tonumber(interval)
-	if type(enabled) ~= "boolean" or not interval or interval <= 0 then return end
+	if type(enabled) ~= "boolean" or not interval or interval < 1 or interval > 2147483 or interval ~= math.floor(interval) then return end
 	if interval * 1000 == dumpInterval and enabled == isEnabled() then return end
 	set("dumpSaveInterval", tostring(interval))
 	set("enableDumpSave", tostring(enabled))
@@ -81,11 +82,13 @@ end
 
 function MapIO.startAutosave()
 	if isEnabled() then
-		awaitingRestore = true
-		if openResource(MapIO.dumpResource, true) == false then
-			awaitingRestore = false
-			outputConsole("No dump found. Creating new dump.")
-			saveResource(MapIO.dumpResource, false)
+		if getResourceFromName(MapIO.dumpResource) then
+			awaitingRestore = true
+			if openResource(MapIO.dumpResource, true) == false then
+				outputDebugString("Cannot read editor_dump. Backups paused until a map is opened or created.", 2)
+			end
+		else
+			dumpSave()
 		end
 		scheduleAutosave(true)
 	end

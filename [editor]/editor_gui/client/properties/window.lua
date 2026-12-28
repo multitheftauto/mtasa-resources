@@ -39,7 +39,7 @@ end
 function ui.setChanged(changed)
 	if ui.changed == changed then return end
 	ui.changed = changed
-	guiSetVisible(ui.btnCancel, changed and not ui.creating)
+	guiSetVisible(ui.btnCancel, changed)
 end
 
 local function markChanged()

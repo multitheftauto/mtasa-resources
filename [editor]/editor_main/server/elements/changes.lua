@@ -5,14 +5,14 @@ local function syncElementPosition(element, value)
 	return edf.edfSetElementPosition(element, x, y, z)
 end
 
-local function syncElementRotation(element, value)
+local function syncElementRotation(element, value, order)
 	local rx, ry, rz
 	if type(value) == "number" then --Z rotation
 		rx, ry, rz = 0, 0, value
 	else --XYZ rotation
 		rx, ry, rz = unpack(value)
 	end
-	return edf.edfSetElementRotation(element, rx, ry, rz, "ZYX")
+	return edf.edfSetElementRotation(element, rx, ry, rz, order)
 end
 
 local function syncElementScale(element, scale)
@@ -67,9 +67,9 @@ local specialSyncers = {
 
 local history = EditorState.history
 
-local function syncField(element, property, value)
+local function syncField(element, property, value, order)
 	if specialSyncers[property] then
-		return specialSyncers[property](element, value) ~= false
+		return specialSyncers[property](element, value, order) ~= false
 	end
 
 	local definition = definitionState.loaded[edf.edfGetCreatorResource(element)]
@@ -139,7 +139,7 @@ function ElementEdit.move(player, element, changes)
 	if standalone then history.beginMovement(element, before) end
 	-- Apply position before marker targets and roll back failed batches.
 	for _, field in ipairs(movementFields) do
-		if changes[field] ~= nil and not syncField(element, field, changes[field]) then
+		if changes[field] ~= nil and not syncField(element, field, changes[field], "ZYX") then
 			history.restoreMovement(element, before)
 			if standalone then history.selected[element] = nil end
 			return false
@@ -181,12 +181,7 @@ end
 
 local function previousValue(element, field)
 	if field == "position" then return {edf.edfGetElementPosition(element)} end
-	if field == "rotation" then
-		local handle = edf.edfGetHandle(element) or element
-		local kind = getElementType(handle)
-		if kind == "object" or kind == "vehicle" then return {getElementRotation(handle, "ZYX")} end
-		return {edf.edfGetElementRotation(element)}
-	end
+	if field == "rotation" then return {edf.edfGetElementRotation(element)} end
 	if field == "scale" then return edf.edfGetElementScale(element) end
 	if field == "alpha" then return edf.edfGetElementAlpha(element) end
 	if field == "interior" then return edf.edfGetElementInterior(element) end

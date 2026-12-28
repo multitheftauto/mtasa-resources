@@ -19,7 +19,6 @@ addEventHandler ( "onResourceStart", resourceRoot,
 		refreshResources(false)
 		setOcclusionsEnabled ( false )
 		restoreAllWorldModels ( )
-		destroyElement( root )
 		mapState.container = createElement("mapContainer")
 		setTimer(MapIO.startAutosave, 1000, 1)
 	end
@@ -55,13 +54,9 @@ addEventHandler("newResource", root,
 			return
 		end
 
-		if ( mapState.name ) then
-			local currentMap = getResourceFromName ( mapState.name )
-			if ( currentMap ) then
-				stopResource ( currentMap )
-				mapState.name = MapIO.dumpResource
-			end
-		end
+		local currentMap = mapState.name and getResourceFromName(mapState.name)
+		if currentMap then stopResource(currentMap) end
+		mapState.name, mapState.lastQuickSave = false, nil
 		resetEditorHistory()
 		for index, child in ipairs(getElementChildren(mapState.container)) do
 			destroyElement(child)

@@ -83,7 +83,15 @@ function MapIO.writeMetadata(xml, extraNodes, resource, filename, test, sourceNa
 		if settings[name] == nil then settings[name] = toJSON(value) end
 	end
 	for row, value in pairs(current.gamemodeSettings or {}) do
-		settings["#" .. current.rowData[row].internalName] = toJSON(value)
+		local field = current.rowData and current.rowData[row]
+		if field and field.internalName then settings["#" .. field.internalName] = toJSON(value) end
+	end
+	-- An EDF can load before anyone opens the settings dialog.
+	for _, definition in pairs(EditorState.definitions.loaded) do
+		for key, field in pairs(definition.settings or {}) do
+			local name = "#" .. key
+			if settings[name] == nil and field.default ~= nil then settings[name] = toJSON(field.default) end
+		end
 	end
 
 	--get the settings node or create one if it doesn't exist

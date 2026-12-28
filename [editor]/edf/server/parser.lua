@@ -35,7 +35,7 @@ local function readField(node, field, index)
 	field.datatype, field.validvalues = parseType(datatype)
 	field.default = xmlNodeGetAttribute(node, "default") or field.default
 	local converter = convert[field.datatype]
-	if converter then field.default = converter(field.default, field.validvalues) end
+	if converter and field.default ~= nil then field.default = converter(field.default, field.validvalues) end
 	field.description = xmlNodeGetAttribute(node, "description") or field.description
 	local models = xmlNodeGetAttribute(node, "validModels")
 	if models then field.validModels = split(models, ",") end

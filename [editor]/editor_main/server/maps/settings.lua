@@ -50,6 +50,7 @@ local mapSettingAction = {
 	gravity = function(value)
 		setGravity(value)
 		setTimer(function()
+			if mapState.settings.gravity ~= value then return end
 			for i, p in ipairs(getElementsByType("player")) do
 				setPedGravity(p, value)
 			end
@@ -116,7 +117,10 @@ function doSaveNewMapSettings( newMapSettings, hidden )
 		end
 	end
 end
-addEventHandler ( "doSaveMapSettings", root, doSaveNewMapSettings )
+addEventHandler("doSaveMapSettings", root, function(settings)
+	if not client or type(settings) ~= "table" or type(settings.addedGamemodes) ~= "table" then return end
+	doSaveNewMapSettings(settings, false)
+end)
 
 local function listGamemodes(resource)
 	local selected, available, added = {}, {}, {}

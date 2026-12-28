@@ -33,18 +33,22 @@ end
 c.color = c.colour
 
 function c.element(id, kind)
-	if isElement(id) then return id end
-	if type(id) ~= "string" then return nil end
-	if type(kind) == "table" then kind = kind[1] end
-	local element = getElementByID(id)
-	if element and (not kind or getElementType(element) == kind) then return element end
+	local element = id
+	if type(id) == "string" then element = getElementByID(id) end
+	if not isElement(element) then return nil end
+	if not kind then return element end
+	local actual = getElementType(element)
+	if type(kind) ~= "table" then return actual == kind and element or nil end
+	for _, allowed in ipairs(kind) do
+		if actual == allowed then return element end
+	end
 	return nil
 end
 
 function c.plate(value)
 	if value == nil then return nil end
 	local plate = tostring(value)
-	if #plate <= 8 then return plate:gsub("[^%d%a]", ""):upper() end
+	if #plate <= 8 then return plate:gsub("[^%d%a ]", ""):upper() end
 	return nil
 end
 

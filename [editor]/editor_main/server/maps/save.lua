@@ -151,8 +151,9 @@ local function writeMap(job)
 
 	job.reason = "Could not copy the map files."
 	local extraNodes = {}
-	if not job.quick and mapState.name and mapState.name ~= job.resourceName then
-		if not stageExtras(job, getResourceFromName(mapState.name), extraNodes) then return false end
+	local sourceName = not job.quick and mapState.name ~= job.resourceName and mapState.name
+	if sourceName then
+		if not stageExtras(job, getResourceFromName(sourceName), extraNodes) then return false end
 	end
 	local server = stage(job, "mapEditorScriptingExtension_s.lua")
 	local clientScript = stage(job, "mapEditorScriptingExtension_c.lua")
@@ -168,7 +169,6 @@ local function writeMap(job)
 	job.xml = xmlLoadFile(meta)
 	if not job.xml then return false end
 	local old = clearResourceMeta(job.xml, job.quick, not job.test)
-	local sourceName = not job.quick and mapState.name ~= job.resourceName and mapState.name
 	local saved, info = MapIO.writeMetadata(job.xml, extraNodes, resource, job.filename, job.test, sourceName)
 	if not saved then return false end
 	xmlUnloadFile(job.xml)
@@ -194,7 +194,7 @@ local function finishSave(job, saved)
 		return
 	end
 
-	local player = job.player
+	local player = isElement(job.player) and job.player
 	if not saved then
 		local reason = job.reason or "An error occurred while saving the map."
 		if player then
@@ -207,11 +207,7 @@ local function finishSave(job, saved)
 
 	if job.quick then
 		mapState.lastQuickSave = getTickCount()
-		if job.dump then return end
-		if mapState.name == MapIO.dumpResource then
-			editor_gui.loadsave_getResources("saveAs", player)
-			return
-		end
+		if job.dump or not player then return end
 		if job.saveAs then
 			triggerClientEvent(player, "saveloadtest_return", player, "save", true)
 		end
@@ -241,7 +237,7 @@ function MapIO.saveTest(finished)
 end
 
 function quickSave(saveAs, dump, fromSaveAs)
-	local client = fromSaveAs or client
+	local client = not dump and (fromSaveAs or client)
 	if ( client and not isPlayerAllowedToDoEditorAction(client, "save") ) then
 		editor_gui.outputMessage("You don't have permissions to save the map!", client, 255, 0, 0)
 		triggerClientEvent(client, "saveloadtest_return", client, "close", false)
@@ -257,7 +253,7 @@ function quickSave(saveAs, dump, fromSaveAs)
 		triggerClientEvent(client, "saveloadtest_return", client, "close", false)
 		return
 	end
-	if not mapState.name and not dump then
+	if not dump and (not mapState.name or mapState.name == MapIO.dumpResource) then
 		if client then editor_gui.loadsave_getResources("saveAs", client) end
 		return
 	end
