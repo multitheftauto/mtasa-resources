@@ -7,7 +7,7 @@ ui.controls = {}
 
 local function findField(name)
 	for _, control in ipairs(ui.controls) do
-		if control:getDataField() == name then return control end
+		if control.datafield == name then return control end
 	end
 end
 

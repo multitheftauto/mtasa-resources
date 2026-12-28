@@ -53,7 +53,7 @@ end
 
 local function focusShortcut(element, shortcut)
 	for _, control in ipairs(ui.controls) do
-		if control:getLabel() == shortcut then
+		if control.label == shortcut then
 			control:focus()
 			control:addChangeHandler(ui.apply)
 			control:addChangeHandler(function(changed)

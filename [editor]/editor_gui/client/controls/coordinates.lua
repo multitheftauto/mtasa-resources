@@ -1,62 +1,42 @@
-local function cameraLabel(eye)
-	return table.concat({math.ceil(eye[1]), math.ceil(eye[2]), math.ceil(eye[3])}, ",")
-end
-
 editingControl.register("camera", {
 	default = {
-		x = 0,
-		y = 0,
-		width = 200,
-		height = 23,
-		relative = false,
-		value = {{0,0,0},{0,0,0}}
+		x = 0, y = 0, width = 200, height = 23, relative = false,
+		value = {{0, 0, 0}, {0, 0, 0}},
 	},
-	constructor = function( self, info )
-		self.value = info.value
-		local current = cameraLabel(info.value[1])
-		self.GUI.showButton = guiCreateButton( info.x, info.y, info.width/2, info.height, current, info.relative, info.parent )
-		self.GUI.grabButton = guiCreateButton( info.x+info.width/2, info.y, info.width/2, info.height, "Get current", info.relative, info.parent )
-		guiSetFont ( self.GUI.showButton, "default-bold-small" )
-
-		self:addHandler ( "onClientGUIClick", self.GUI.showButton, self.showCamera )
-		self:addHandler ( "onClientGUIClick", self.GUI.grabButton, self.grabCamera )
-
+	constructor = function(self, info)
+		local gui, width = self.GUI, info.width / 2
+		gui.showButton = guiCreateButton(info.x, info.y, width, info.height, "", info.relative, info.parent)
+		gui.grabButton = guiCreateButton(info.x + width, info.y, width, info.height, "Get current", info.relative, info.parent)
+		guiSetFont(gui.showButton, "default-bold-small")
+		self:setValue(info.value)
+		self:addHandler("onClientGUIClick", gui.showButton, function(control)
+			local eye, target = control.value[1], control.value[2]
+			setCameraMatrix(eye[1], eye[2], eye[3], target[1], target[2], target[3])
+		end)
+		self:addHandler("onClientGUIClick", gui.grabButton, function(control)
+			local x, y, z, tx, ty, tz = getCameraMatrix()
+			control:setValue({{x, y, z}, {tx, ty, tz}})
+		end)
 		return self
 	end,
-	setValue = function( self, value )
+	setValue = function(self, value)
 		self.value = value
-		local current = cameraLabel(value[1])
-		guiSetText ( self.GUI.showButton, current )
-
+		local eye = value[1]
+		guiSetText(self.GUI.showButton, table.concat({math.ceil(eye[1]), math.ceil(eye[2]), math.ceil(eye[3])}, ","))
 		self:callChangeHandlers()
-
 		return true
 	end,
-	getValue = function( self )
+	getValue = function(self)
 		return self.value
 	end,
-	showCamera = function( self )
-		setCameraMatrix(self.value[1][1], self.value[1][2], self.value[1][3], self.value[2][1], self.value[2][2], self.value[2][3])
-	end,
-	grabCamera = function( self )
-		local camX, camY, camZ, targetX, targetY, targetZ = getCameraMatrix()
-		self:setValue({{camX, camY, camZ}, {targetX, targetY, targetZ}})
-	end,
 	focus = function(self)
-		setCursorPosition ( self:screenPosition(self.GUI.grabButton) )
+		setCursorPosition(self:screenPosition(self.GUI.grabButton))
 	end,
 })
 
 editingControl.register("coord3d", {
-	default = {
-		x = 0,
-		y = 0,
-		width = 200,
-		height = 69,
-		relative = false,
-		value = {0,0,0},
-	},
-	constructor = function( self, info )
+	default = {x = 0, y = 0, width = 200, height = 69, relative = false, value = {0, 0, 0}},
+	constructor = function(self, info)
 		local height = info.height / 3
 		local inherited = {__index = info}
 		local function changed() self:callChangeHandlers() end

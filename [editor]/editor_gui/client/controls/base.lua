@@ -1,16 +1,14 @@
-addEvent "onClientGUIMouseDown"
-
 addEvent "onClientControlBrowserLaunch"
 addEvent "onClientControlBrowserClose"
 
 editingControl = {}
 
-local function destroyElementsInTable( t )
-	for name, guiElement in pairs( t ) do
-		if type(guiElement) == "table" then
-			destroyElementsInTable(guiElement)
-		elseif isElement(guiElement) then
-			destroyElement(guiElement)
+local function destroyWidgets(widgets)
+	for _, widget in pairs(widgets) do
+		if type(widget) == "table" then
+			destroyWidgets(widget)
+		elseif isElement(widget) then
+			destroyElement(widget)
 		end
 	end
 end
@@ -24,23 +22,15 @@ function base:create(info)
 	local control = setmetatable({
 		GUI = {}, WGUI = {}, children = {}, handlers = {}, changeHandlers = {},
 		datafield = info.datafield, label = info.label,
-	}, {__index = self})
+	}, self)
 	return control:constructor(info)
 end
 
-function base:getLabel()
-	return self.label
-end
-
-function base:getDataField()
-	return self.datafield
-end
-
 function base:destroy()
-	for _, handler in ipairs(self.handlers) do removeEventHandler(unpack(handler)) end
+	while #self.handlers > 0 do self:removeHandler() end
 	for _, child in pairs(self.children) do child:destroy() end
-	destroyElementsInTable(self.GUI)
-	destroyElementsInTable(self.WGUI)
+	destroyWidgets(self.GUI)
+	destroyWidgets(self.WGUI)
 	setmetatable(self, nil)
 end
 
@@ -63,7 +53,7 @@ function base:addHandler(event, element, handler, propagate)
 end
 
 function base:removeHandler(index)
-	local handler = table.remove(self.handlers, index or #self.handlers)
+	local handler = table.remove(self.handlers, index)
 	return handler and removeEventHandler(unpack(handler)) or false
 end
 
@@ -82,6 +72,7 @@ end
 
 function editingControl.register(name, prototype)
 	prototype.default.__index = prototype.default
+	prototype.__index = prototype
 	prototype.name = name
 	editingControl[name] = setmetatable(prototype, base)
 end
@@ -93,5 +84,5 @@ function editingControl.shortcut(name, prototype)
 		info.type = name
 		return prototype:create(info)
 	end
-	editingControl[name] = setmetatable({create = create}, {__index = prototype})
+	editingControl[name] = setmetatable({create = create}, prototype)
 end

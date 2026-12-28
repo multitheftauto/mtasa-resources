@@ -26,7 +26,7 @@ local function createElementFromFields()
 	local elementType, resource = ui.elementType, ui.resourceName
 	local parameters = {}
 	for _, control in ipairs(ui.controls) do
-		parameters[control:getDataField()] = control:getValue()
+		parameters[control.datafield] = control:getValue()
 	end
 	ui.close()
 	if triggerEvent("onClientElementPreCreate", root, elementType, resource, parameters, false) then
@@ -56,7 +56,7 @@ function ui.apply()
 	local before, after = {}, {}
 	readHeader(element, before, after)
 	for _, control in ipairs(ui.controls) do
-		local field = control:getDataField()
+		local field = control.datafield
 		local value = control:getValue()
 		local previous = control.originalValue
 		if field ~= "locked" and not equal(value, previous) then

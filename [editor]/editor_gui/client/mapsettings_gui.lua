@@ -211,14 +211,10 @@ function createMapSettings()
 	)
 end
 
-function mapsettings_radioChange ()
+function mapsettings_radioChange()
 	local preset = guiRadioButtonGetSelected(mapsettings.radioPreset)
 	mapsettings.weather:setEnabled(preset)
-	if preset then
-		mapsettings.customWeather:disable()
-		if mapsettings.weather:getRow() then setWeather(mapsettings.weather:getRow() - 1) end
-	else
-		mapsettings.customWeather:enable()
-		if mapsettings.customWeather:getValue() then setWeather(mapsettings.customWeather:getValue()) end
-	end
+	mapsettings.customWeather:setEnabled(not preset)
+	local weather = preset and mapsettings.weather:getRow() - 1 or mapsettings.customWeather:getValue()
+	if weather then setWeather(weather) end
 end

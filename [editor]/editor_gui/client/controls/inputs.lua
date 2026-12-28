@@ -1,7 +1,6 @@
--- Edit fields share one change handler so listeners only see the cleaned value.
 local function cleanNumber(self, text)
-	local value = tonumber(text)
-	if not value or self.name ~= "number" then
+	local value = self.name == "number" and tonumber(text)
+	if not value then
 		local sign = text:sub(1, 1) == "-" and "-" or ""
 		if self.name == "number" then
 			local digits = text:gsub("[^%d.]", "")
@@ -27,15 +26,13 @@ end
 
 local function changed(self)
 	if self.cleaning then return end
-	if self.clean then
-		local field = self.GUI.editField
-		local text = guiGetText(field)
-		local clean = self:clean(text)
-		if clean ~= text then
-			self.cleaning = true
-			guiSetText(field, clean)
-			self.cleaning = false
-		end
+	local text = guiGetText(self.GUI.editField)
+	local clean = self:clean(text)
+	if clean ~= text then
+		-- Updating the text fires another change event.
+		self.cleaning = true
+		self:setValue(clean)
+		self.cleaning = false
 	end
 	self:callChangeHandlers()
 end
@@ -45,8 +42,8 @@ local function createEdit(self, info)
 	self.GUI.editField = field
 	if self.clean == cleanNumber and info.maxLength then guiEditSetMaxLength(field, info.maxLength) end
 	self.min, self.max = info.min, info.max
-	if info.enabled == false then self:disable() end
-	self:addHandler("onClientGUIChanged", field, changed)
+	if info.enabled == false then self:setEnabled(false) end
+	self:addHandler("onClientGUIChanged", field, self.clean and changed or self.callChangeHandlers)
 	return self
 end
 
@@ -64,9 +61,7 @@ local function registerEdit(name, clean)
 			if numeric then return tonumber(cleanNumber(self, text)) end
 			return text
 		end,
-		enable = function(self) return guiSetEnabled(self.GUI.editField, true) end,
-		disable = function(self) return guiSetEnabled(self.GUI.editField, false) end,
-		isEnabled = function(self) return guiGetEnabled(self.GUI.editField) end,
+		setEnabled = function(self, enabled) return guiSetEnabled(self.GUI.editField, enabled) end,
 		focus = function(self)
 			setCursorPosition(self:screenPosition(self.GUI.editField))
 		end,
