@@ -39,13 +39,21 @@ function browser.isolateClick()
 	if not element then guiCheckBoxSetSelected(gui.isolate, false) end
 end
 
+local function canRestore(element)
+	return element and not browser.callback and getElementType(element) == "removeWorldObject"
+		and editor_main.getSelectedElement() == element
+end
+
 function browser.gridlistClick()
 	local element = selectedElement()
+	if element and not browser.callback then
+		editor_main.selectElement(element, 2, false, element, element, true)
+	end
+	guiSetEnabled(gui.restore, canRestore(element))
 	if not element then
 		browser.clearIsolation()
 		return
 	end
-	editor_main.selectElement(element, 2, false, element, element, true)
 	if GUIState.options.autosnap:getValue() then autoSnap(element) end
 	if isolated then isolate(element) end
 end
@@ -56,7 +64,7 @@ function browser.doubleClick()
 end
 
 function restoreSelectedElement()
-	if browser.showing and selectedElement() then
+	if browser.showing and canRestore(selectedElement()) then
 		editor_main.destroySelectedElement()
 		closeCurrentBrowser()
 		setTimer(showCurrentBrowser, 100, 1)

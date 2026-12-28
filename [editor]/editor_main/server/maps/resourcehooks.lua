@@ -129,7 +129,7 @@ function flattenTree ( baseElement, newParent, newEditorParent, resourceTable )
 			creationParameters.interior = edf.edfGetElementInterior(element) or nil
 			creationParameters.alpha = edf.edfGetElementAlpha(element) or 255
 
-			local editorElement = edf.edfRepresentElement(element, fromResource, creationParameters, true)
+			local editorElement = edf.edfRepresentElement(element, fromResource, creationParameters, true, nil, mapState.container)
 			if not editorElement then return false end
 			if newEditorParent then
 				setElementData(editorElement, "me:parent", newEditorParent)

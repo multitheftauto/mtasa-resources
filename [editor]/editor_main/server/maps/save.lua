@@ -19,8 +19,8 @@ end
 
 local function prepareResource(job)
 	local resource = getResourceFromName(job.resourceName)
-	if job.quick then
-		if not resource then return false, "Map resource not found." end
+	if job.quick and not resource and not job.dump then return false, "Map resource not found." end
+	if job.quick and resource then
 		if not job.dump then backupMapFiles(job.resourceName) end
 	elseif resource then
 		if not mapmanager.isMap(resource) then
@@ -134,7 +134,10 @@ local function writeMap(job)
 	if not map then return false end
 	job.xml = xmlCreateFile(map, "map")
 	if not job.xml then return false end
-	MapIO.writeElements(job.xml, job.started)
+	if MapIO.writeElements(job.xml, job.started) == false then
+		job.reason = "A map element has a missing parent or a parent loop. Correct the parent links before saving."
+		return false
+	end
 	if not xmlSaveFile(job.xml) then return false end
 	xmlUnloadFile(job.xml)
 	job.xml = nil
@@ -246,7 +249,7 @@ function quickSave(saveAs, dump, fromSaveAs)
 		triggerClientEvent(client, "saveloadtest_return", client, "close", false)
 		return
 	end
-	if not mapState.name then
+	if not mapState.name and not dump then
 		if client then editor_gui.loadsave_getResources("saveAs", client) end
 		return
 	end
@@ -255,7 +258,7 @@ function quickSave(saveAs, dump, fromSaveAs)
 		player = client, quick = true, saveAs = saveAs, dump = dump,
 	})
 end
-addEventHandler("quickSaveResource", root, quickSave)
+addEventHandler("quickSaveResource", root, function() quickSave() end)
 
 -- Keep the legacy middle argument for existing clients. Only the test handler starts a test.
 function saveResource(resourceName, _, directory)

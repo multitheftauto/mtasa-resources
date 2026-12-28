@@ -80,7 +80,13 @@ local function choice(options)
 end
 
 c.markerType = choice({arrow = true, checkpoint = true, corona = true, cylinder = true, ring = true})
-c.colshapeType = choice({colcircle = true, colcube = true, colrectangle = true, colsphere = true, coltube = true})
+local shapes = {
+	circle = "colcircle", sphere = "colsphere", tube = "coltube",
+	rectangle = "colrectangle", square = "colrectangle", cube = "colcube", cuboid = "colcube",
+}
+function c.colshapeType(value)
+	if type(value) == "string" then return shapes[(value:gsub("^col", ""))] end
+end
 
 function c.coord3d(value)
 	if type(value) == "string" then value = split(value, 44) end

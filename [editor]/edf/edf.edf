@@ -69,11 +69,11 @@
 	</element>
 	<element name="colshape" friendlyname="Collision shape">
 		<data name="position" type="coord3d" description="XYZ position" default="0,0,0" />
-		<data name="type" type="colshapeType" description="Colshape type" default="sphere" />
+		<data name="type" type="colshapeType" description="Colshape type" default="colsphere" />
 		<data name="radius" type="number" description="Colshape radius" default="1" />
 		<data name="width" type="number" description="Colshape width" default="1" />
-		<data name="depth" type="number" description="Colshape height" default="1" />
-		<data name="height" type="number" description="Colshape depth" default="1" />
+		<data name="depth" type="number" description="Colshape depth" default="1" />
+		<data name="height" type="number" description="Colshape height" default="1" />
 		<data name="dimension" type="integer" description="MTA dimension" default="0" />
 	</element>
 	<element name="ped" friendlyname="Ped">

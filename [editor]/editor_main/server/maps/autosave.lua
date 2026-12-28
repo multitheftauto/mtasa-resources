@@ -1,4 +1,5 @@
 local dumpTimer
+local awaitingRestore = false
 local dumpInterval = (tonumber(get("dumpSaveInterval") or 60) or 60) * 1000
 local restoreMessage = "On-Exit-Save has loaded the most recent backup of the previously loaded map. Use 'new' to start a new map."
 
@@ -7,7 +8,15 @@ local function isEnabled()
 	return not value or value == "true"
 end
 
+-- An unreadable startup dump must survive until the user chooses another map.
+local function resumeDumps()
+	awaitingRestore = false
+end
+addEventHandler("onNewMap", root, resumeDumps)
+addEventHandler("onMapOpened", root, resumeDumps)
+
 function dumpSave()
+	if awaitingRestore then return end
 	if isEnabled() and not EditorState.map.testPhase and not isEditorOpeningResource() and not isEditorSaving() then
 		quickSave(false, true)
 	end
@@ -72,7 +81,9 @@ end
 
 function MapIO.startAutosave()
 	if isEnabled() then
+		awaitingRestore = true
 		if openResource(MapIO.dumpResource, true) == false then
+			awaitingRestore = false
 			outputConsole("No dump found. Creating new dump.")
 			saveResource(MapIO.dumpResource, false)
 		end

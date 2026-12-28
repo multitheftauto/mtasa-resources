@@ -43,21 +43,22 @@ function history.beginMovement(element, before)
 	history.selected[element] = before or history.captureMovement(element)
 end
 
--- Property edits have their own history entry even when applied during selection.
-function history.refreshSelection(element)
-	if history.selected[element] then history.selected[element] = history.captureMovement(element) end
-end
-
-function history.finishMovement(element, player)
+-- A property edit ends the current move without ending the selection.
+function history.finishMovement(element, player, keepSelected)
 	local before = history.selected[element]
 	local placing = history.justCreated[element]
-	history.selected[element], history.justCreated[element] = nil, nil
+	if not keepSelected then
+		history.selected[element], history.justCreated[element] = nil, nil
+	end
 	if not before then return end
 	local after = history.captureMovement(element)
 	if not moved(before, after) then return end
 	if not ElementEdit.allowed(player, "move", element) then
 		history.restoreMovement(element, before)
-	elseif not placing then
+		return
+	end
+	if keepSelected then history.selected[element] = after end
+	if not placing then
 		history.record({ kind = "move", element = element, before = before, after = after, apply = apply })
 	end
 end

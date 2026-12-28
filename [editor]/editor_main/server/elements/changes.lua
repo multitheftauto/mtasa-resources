@@ -32,6 +32,13 @@ local function syncElementAlpha(element, alpha)
 end
 
 local function syncParent(element, parent)
+	local seen = {[element] = true}
+	local ancestor = parent
+	while ancestor do
+		if seen[ancestor] or not isElement(ancestor) or getElementParent(ancestor) ~= EditorState.map.container then return false end
+		seen[ancestor] = true
+		ancestor = getElementData(ancestor, "me:parent", false)
+	end
 	return setElementData(element, "me:parent", parent)
 end
 
@@ -156,7 +163,7 @@ local function apply(action, forward)
 			return false
 		end
 	end
-	history.refreshSelection(action.element)
+	if history.selected[action.element] then history.beginMovement(action.element) end
 	return true
 end
 
@@ -218,6 +225,7 @@ function ElementEdit.setProperties(player, element, values, previous)
 		kind = "properties", element = element, apply = apply,
 		before = before, after = after, fields = fields,
 	}
+	history.finishMovement(element, player, true)
 	if not apply(action, true) then return false end
 	history.record(action)
 	return true

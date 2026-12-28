@@ -59,7 +59,7 @@ function ui.apply()
 		local field = control.datafield
 		local value = control:getValue()
 		local previous = control.originalValue
-		if field ~= "locked" and not equal(value, previous) then
+		if field and not equal(value, previous) then
 			before[field], after[field] = previous, value
 		end
 	end

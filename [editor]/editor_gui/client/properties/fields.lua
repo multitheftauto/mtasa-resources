@@ -82,13 +82,23 @@ end
 
 local definitions = GUIState.definitions.elements
 
-local function collectChildren(element, base, ignored)
-	for _, child in ipairs(getElementChildren(base)) do
-		if getElementData(child, "me:parent") == element then
-			table.insert(ignored, child)
+-- The editor stores logical parents separately from the flat map container.
+local function descendants(element)
+	local children = {}
+	for _, child in ipairs(getElementChildren(getElementParent(element))) do
+		local parent = getElementData(child, "me:parent", false)
+		if parent then
+			children[parent] = children[parent] or {}
+			table.insert(children[parent], child)
 		end
-		collectChildren(element, child, ignored)
 	end
+	local ignored = {element}
+	for _, parent in ipairs(ignored) do
+		for _, child in ipairs(children[parent] or {}) do
+			if child ~= element then table.insert(ignored, child) end
+		end
+	end
+	return ignored
 end
 
 function ui.getParent(element)
@@ -97,9 +107,7 @@ function ui.getParent(element)
 end
 
 local function setupParent(element, definition)
-	local ignored = {element}
-	collectChildren(element, getResourceRootElement(getResourceFromName("editor_main")), ignored)
-	ui.parent:setFilter(definition.parents, ignored)
+	ui.parent:setFilter(definition.parents, descendants(element))
 	ui.parent:setValue(ui.getParent(element))
 	guiSetText(ui.parentLabel, definition.parentName or "parent")
 	ui.describeControl(ui.parent, ui.parentLabel, definition.parentDescription or "This element's parent for the map tree structure")
@@ -149,7 +157,7 @@ end
 local function addSelectionLock(element)
 	-- "locked" is also a vehicle property. This control only affects the editor.
 	local locked = exports.editor_main:isElementLocked(element)
-	addControl("locked", {
+	addControl(nil, {
 		datatype = "selection", friendlyname = "locked-s",
 		description = "Locked selection", validvalues = {"false", "true"},
 	}, locked and "true" or "false", function(control)

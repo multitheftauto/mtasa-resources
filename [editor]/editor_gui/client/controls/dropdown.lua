@@ -1,6 +1,6 @@
 local dropdownTypes = {
 	markerType   = {"arrow","checkpoint","corona","cylinder","ring"},
-	colshapeType = {"colcircle","coltube","colsquare","colcube"},
+	colshapeType = {"colsphere","colcircle","coltube","colrectangle","colcube"},
 }
 
 local weapons = {

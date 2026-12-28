@@ -79,14 +79,18 @@ EDFServer.constructors = {
 		return createRadarArea(cdata.posX, cdata.posY, cdata.sizeX, cdata.sizeY, cdata.colorR, cdata.colorG, cdata.colorB, cdata.colorA)
 	end,
 	colshape = function(cdata)
-		if cdata.type == "sphere" or cdata.type == "colsphere" then
-			return createColSphere(cdata.position[1], cdata.position[2], cdata.position[3], cdata.radius)
-		elseif cdata.type == "tube" or cdata.type == "coltube" then
-			return createColTube(cdata.position[1], cdata.position[2], cdata.position[3], cdata.radius, cdata.height)
-		elseif cdata.type == "rectangle" or cdata.type == "colrectangle" then
-			return createColRectangle(cdata.position[1], cdata.position[2], cdata.position[3], cdata.width, cdata.depth)
-		elseif cdata.type == "cube" or cdata.type == "cuboid" or cdata.type == "colcube" or cdata.type == "colcuboid" then
-			return createColCuboid(cdata.position[1], cdata.position[2], cdata.position[3], cdata.width, cdata.depth, cdata.height)
+		local shape = EDFProperties.convert.colshapeType(cdata.type)
+		local x, y, z = unpack(cdata.position)
+		if shape == "colsphere" then
+			return createColSphere(x, y, z, cdata.radius)
+		elseif shape == "colcircle" then
+			return createColCircle(x, y, cdata.radius)
+		elseif shape == "coltube" then
+			return createColTube(x, y, z, cdata.radius, cdata.height)
+		elseif shape == "colrectangle" then
+			return createColRectangle(x, y, cdata.width, cdata.depth)
+		elseif shape == "colcube" then
+			return createColCuboid(x, y, z, cdata.width, cdata.depth, cdata.height)
 		end
 	end,
 	ped = function(cdata)

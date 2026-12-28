@@ -41,18 +41,19 @@ function backupMapFiles( srcResourceName )
 	local backupResource = getMapBackupResource()
 	local backupResourceName = getResourceName( backupResource )
 
-    -- Copy resource maps to backup directory
-    local files = getResourceFiles( getResourceFromName( srcResourceName ), "map" )
-    if files then
-	    for j,srcFilename in ipairs(files) do
-            local backupFilename = dateString.."_"..srcFilename;
-            local srcFilePath = ":"..srcResourceName.."/"..srcFilename
-            local backupFilePath = ":"..backupResourceName.."/"..backupFilename
-            if fileCopy( srcFilePath, backupFilePath, true ) then
-                insertResourceFile( backupResource, backupFilename, "mapbackup" )
-            end
-	    end
-    end
+	local prefix = ":" .. backupResourceName .. "/"
+	local files = getResourceFiles(getResourceFromName(srcResourceName), "map")
+	for _, filename in ipairs(files or {}) do
+		local stem = dateString .. "_" .. srcResourceName .. "_"
+		local name, index = stem .. filename, 1
+		while fileExists(prefix .. name) do
+			index = index + 1
+			name = stem .. index .. "_" .. filename
+		end
+		if fileCopy(":" .. srcResourceName .. "/" .. filename, prefix .. name, false) then
+			insertResourceFile(backupResource, name, "mapbackup")
+		end
+	end
 
     -- Tidy once
     if not doneTidyMapBackups then
@@ -84,7 +85,7 @@ function tidyMapBackups()
         local numDates, numFiles, prevDate = 0, 0, 0
         for i=#files,1,-1 do
             local backupFilename = files[i]
-            local date = string.sub( backupFilename, 0, 6 )
+            local date = backupFilename:sub(1, 8)
             if date ~= prevDate then
                 prevDate = date
                 numDates = numDates + 1

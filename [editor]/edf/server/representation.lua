@@ -77,7 +77,7 @@ local function resolveChildData(child, parent, inherited)
 	return data
 end
 
-local function createNestedChild(kind, resource, data, restricted)
+local function createNestedChild(kind, resource, data, restricted, replacing)
 	local nested = createElement(kind)
 	if not nested then return false end
 	for key, value in pairs(data) do
@@ -87,12 +87,12 @@ local function createNestedChild(kind, resource, data, restricted)
 			setElementData(nested, key, value)
 		end
 	end
-	local component = edfRepresentElement(nested, resource, data, true, restricted)
+	local component = edfRepresentElement(nested, resource, data, true, restricted, replacing)
 	if not component then destroyElement(nested) end
 	return component
 end
 
-function edfRepresentElement(theElement, resource, parentData, editorMode, restricted)
+function edfRepresentElement(theElement, resource, parentData, editorMode, restricted, replacing)
 	local elementType = getElementType(theElement)
 
 	local elementDefinition = edf[resource].elements[elementType]
@@ -105,6 +105,8 @@ function edfRepresentElement(theElement, resource, parentData, editorMode, restr
 	setElementData ( theElement, "edf:creatorResource", getResourceName(resource) )
 
 	local limit = elementDefinition.limit
+	-- Staged loads keep the previous map alive until the replacement succeeds.
+	if limit and replacing then limit = limit + #getElementsByType(elementType, replacing) end
 	if limit and #getElementsByType(elementType) > limit then
 		outputDebugString("'"..elementType.."' limit exceeded, not representing.",2)
 		return false
@@ -160,7 +162,7 @@ function edfRepresentElement(theElement, resource, parentData, editorMode, restr
 		elseif restricted[child.type] then
 			outputDebugString("Circular inclusion in element '"..elementType.."': you can't include the type '"..child.type.."' again.", 2)
 		else
-			component = createNestedChild(child.type, resource, data, restricted)
+			component = createNestedChild(child.type, resource, data, restricted, replacing)
 			if component then handle = edfGetHandle(component) end
 		end
 		if component then

@@ -147,6 +147,7 @@ local function writeChildren(parent, elements, children, checkTime)
 		checkTime(i)
 		local node = createElementAttributesForSaving(parent, element)
 		writeChildren(node, children[element], children, checkTime)
+		children[element] = nil
 	end
 end
 
@@ -192,4 +193,6 @@ function MapIO.writeElements(xml, started)
 		xmlNodeSetAttribute(xml, "edf:definitions", table.concat(names, ","))
 	end
 	writeChildren(xml, roots, children, checkTime)
+	-- A loop or missing parent leaves unreachable elements in the index.
+	return next(children) == nil
 end
