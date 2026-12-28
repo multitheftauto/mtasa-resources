@@ -5,8 +5,8 @@ local validDrivebyWeapons = { [22]=true,[23]=true,[24]=true,[25]=true,
 
 function setDriverDrivebyAbility ( ... )
 	local newTable = {...}
-	for key,weaponID in ipairs(newTable) do
-		if not validDrivebyWeapons[weaponID] then
+	for key = #newTable, 1, -1 do
+		if not validDrivebyWeapons[newTable[key]] then
 			table.remove ( newTable, key )
 		end
 	end
@@ -17,8 +17,8 @@ end
 
 function setPassengerDrivebyAbility ( ... )
 	local newTable = {...}
-	for key,weaponID in ipairs(newTable) do
-		if not validDrivebyWeapons[weaponID] then
+	for key = #newTable, 1, -1 do
+		if not validDrivebyWeapons[newTable[key]] then
 			table.remove ( newTable, key )
 		end
 	end
