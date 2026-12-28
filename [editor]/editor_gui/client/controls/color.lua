@@ -1,143 +1,106 @@
-editingControl.register("color", {
-	default = {
-		x = 0,
-		y = 0,
-		width = 200,
-		height = 20,
-		buttonWidth = .38,
-		testWidth = .6,
-		testHeight = 1,
-		relative = false,
-		value = "#ff0000ff",
-		selectWindow =
-		{
-			width = 350,
-			height = 400,
-			paletteX = 18,
-			paletteY = 30,
-			luminanceOffset = 10,
-			luminanceWidth = 15,
-			alphaOffset = 25 + 17,
-			alphaWidth = 15,
-			rgbX = 265,
-			rgbY = 300,
-			rgbWidth = 50,
-			rgbHeight = 21,
-			hslX = 190,
-			hslY = 300,
-			hslWidth = 50,
-			hslHeight = 21,
-			historyX = 18,
-			historyY = 300,
-			historyWidth = 140,
-			historyHeight = 80,
-		}
-	},
-	constructor = function( self, info )
-		self.value = self:convertColorToTable(info.value)
+local function rgba(value)
+	if type(value) == "number" then
+		value = string.format(value > 0xFFFFFF and "#%08X" or "#%06X", value)
+	end
+	if type(value) == "string" then value = {getColorFromString(value)} end
+	local result = {}
+	for i = 1, 4 do
+		local channel = type(value) == "table" and tonumber(value[i]) or 255
+		result[i] = math.max(0, math.min(255, math.floor(channel)))
+	end
+	return result
+end
 
-		self.testWidth = info.width * self.default.testWidth
-		self.testHeight = info.height * self.default.testHeight
-		self.buttonWidth = info.width * self.default.buttonWidth
+local function rgbToHsl(r, g, b)
+	r, g, b = r / 255, g / 255, b / 255
+	local high, low = math.max(r, g, b), math.min(r, g, b)
+	local light = (high + low) / 2
+	if high == low then return 0, 0, light end
+	local delta = high - low
+	local saturation = delta / (light < 0.5 and high + low or 2 - high - low)
+	local hue
+	if high == r then
+		hue = (g - b) / delta
+	elseif high == g then
+		hue = (b - r) / delta + 2
+	else
+		hue = (r - g) / delta + 4
+	end
+	return (hue % 6) / 6, saturation, light
+end
 
-		local height = 10
-		local sizeX, sizeY = guiGetSize(info.parent, false)
-		if not sizeX then
-			sizeX, sizeY = guiGetScreenSize()
+local color = {
+	default = {x = 0, y = 0, width = 200, height = 20, relative = false, value = "#ff0000ff"},
+}
+editingControl.register("color", color)
+editingControl.colour = color
+
+function color:hsl2rgb(h, s, l)
+	local high = l < 0.5 and l * (s + 1) or l + s - l * s
+	local low = 2 * l - high
+	local function channel(t)
+		t = t % 1
+		if t < 1/6 then return low + (high - low) * t * 6 end
+		if t < 1/2 then return high end
+		if t < 2/3 then return low + (high - low) * (2/3 - t) * 6 end
+		return low
+	end
+	return channel(h + 1/3), channel(h), channel(h - 1/3)
+end
+
+function color:constructor(info)
+	local width, height = guiGetSize(info.parent, false)
+	if not width then width, height = guiGetScreenSize() end
+	local unitX = info.relative and 1 / width or 1
+	local unitY = info.relative and 1 / height or 1
+	local swatchWidth = info.width * 0.6
+	local filler = string.rep("l", math.ceil(width / 2))
+	self.GUI.test = {}
+	-- Overlap the labels to make a solid swatch.
+	for row = 0, math.ceil(info.height / (10 * unitY)) - 1 do
+		local y = row * 7 * unitY
+		for column = 0, 1 do
+			local label = guiCreateLabel(info.x + column * unitX, info.y + y, swatchWidth,
+				info.height - y, filler, info.relative, info.parent)
+			table.insert(self.GUI.test, label)
 		end
-		if info.relative then
-			height = height / sizeY
-		end
-		local fillerString = string.rep('l', math.ceil(sizeX/2))
+	end
+	self.GUI.changeButton = guiCreateButton(info.x + info.width * 0.62, info.y,
+		info.width * 0.38, info.height, "Change", info.relative, info.parent)
+	self:addHandler("onClientGUIClick", self.GUI.changeButton, self.openSelect)
+	self:setValue(info.value)
+	return self
+end
 
-		self.GUI.test = { }
-		local numlabels = math.ceil(self.testHeight / height) - 1
+function color:update(value)
+	self.value = value
+	local r, g, b, a = unpack(self.value)
+	for _, label in ipairs(self.GUI.test) do
+		guiLabelSetColor(label, r, g, b)
+		guiSetAlpha(label, a / 255)
+	end
+	if self.isSelectOpen then self:refreshChannels() end
+	self:callChangeHandlers()
+	return true
+end
 
-		for i6=0,numlabels do
-			if i6 == numlabels then
-				height = self.testHeight - ((i6-1)*height)
-			end
-			self.GUI.test[(i6*2) + 1] = guiCreateLabel(info.x, info.y + 7*i6, self.testWidth, height, fillerString, info.relative, info.parent)
-			self.GUI.test[(i6*2) + 2] = guiCreateLabel(info.x+1, info.y + 7*i6, self.testWidth, height, fillerString, info.relative, info.parent)
-		end
+function color:setValue(value)
+	local channels = rgba(value)
+	self.h, self.s, self.l = rgbToHsl(unpack(channels))
+	return self:update(channels)
+end
 
-		self.GUI.changeButton = guiCreateButton(info.x + self.testWidth + sizeX * 0.02, info.y,
-		                                        self.buttonWidth, info.height,
-							"Change", info.relative, info.parent)
+function color:setHSL(h, s, l)
+	self.h, self.s, self.l = h, s, l
+	local r, g, b = self:hsl2rgb(h, s, l)
+	return self:update(rgba({r * 255, g * 255, b * 255, self.value[4]}))
+end
 
-		-- Create the color selection window
-		local screenW, screenH = guiGetScreenSize()
-		self.selectWindow = info.selectWindow
-		self.WGUI.selectWindow = guiCreateWindow(screenW - info.selectWindow.width, (screenH - info.selectWindow.height) / 2,
-		                                        info.selectWindow.width, info.selectWindow.height, "Pick a color", false)
-		guiSetVisible(self.WGUI.selectWindow, false)
-		guiWindowSetSizable(self.WGUI.selectWindow, false)
+function color:getValue()
+	return string.format("#%02X%02X%02X%02X", unpack(self.value))
+end
 
-		self.WGUI.palette = guiCreateStaticImage(self.selectWindow.paletteX, self.selectWindow.paletteY,
-		                                        256, 256, "client/images/palette.png", false, self.WGUI.selectWindow)
-		self.WGUI.alphaBar = guiCreateStaticImage(self.selectWindow.paletteX + 255 + self.selectWindow.alphaOffset, self.selectWindow.paletteY,
-		                                         self.selectWindow.alphaWidth, 255, "client/images/alpha.png", false, self.WGUI.selectWindow)
-		self:updateTest()
-
-		self:addHandler("onClientGUIClick", self.GUI.changeButton, self.openSelect, false)
-		self.isSelectOpen = false
-
-		local window = info.selectWindow
-		local defaults = {__index = info}
-		local function addChannel(key, value, row, isHSL)
-			local x = isHSL and window.hslX or window.rgbX
-			local height = isHSL and window.hslHeight or window.rgbHeight
-			local y = (isHSL and window.hslY or window.rgbY) + row * height
-			local input = editingControl.natural:create(setmetatable({
-				x = x + 10, y = y, width = isHSL and window.hslWidth or window.rgbWidth,
-				height = height, value = value, min = 0, max = key == "L" and 256 or 255,
-				parent = self.WGUI.selectWindow,
-			}, defaults))
-			self.children[key] = input
-			local update = isHSL and self.selectionManualInputHSL or self.selectionManualInputRGB
-			input:addChangeHandler(function() update(self) end)
-
-			local alpha = key == "A"
-			local label = guiCreateLabel(alpha and x - 25 or x, y + 3, alpha and 50 or 10, 20,
-				alpha and "Alpha" or key, false, self.WGUI.selectWindow)
-			self.WGUI["label" .. key] = label
-			guiSetFont(label, "default-bold-small")
-		end
-
-		for i, key in ipairs({"R", "G", "B", "A"}) do
-			addChannel(key, self.value[i], i - 1, false)
-		end
-		self.h, self.s, self.l = self:rgb2hsl(self.value[1] / 255, self.value[2] / 255, self.value[3] / 255)
-		addChannel("H", math.floor(self.h * 255), 0, true)
-		addChannel("S", math.floor(self.s * 255), 1, true)
-		addChannel("L", math.floor(self.l * 256), 2, true)
-
-		self.WGUI.historyLabel = guiCreateLabel(info.selectWindow.historyX, info.selectWindow.historyY,
-		                                       150, 15, "Recently used colors:", false, self.WGUI.selectWindow)
-
-		self.avoidRecursion = false
-
-		return self
-	end,
-	setValue = function( self, value )
-		self.value = self:convertColorToTable(value)
-
-		self:updateTest()
-		local avoidRecursion = self.avoidRecursion
-		self.avoidRecursion = true
-		self:updateSelectionWindowEdits()
-		self.avoidRecursion = avoidRecursion
-		self:callChangeHandlers()
-
-		return true
-	end,
-	getValue = function( self )
-		local colorStr = "#" .. string.format("%02X%02X%02X%02X", self.value[1], self.value[2], self.value[3], self.value[4])
-		return colorStr
-	end,
-	focus = function(self)
-		setCursorPosition ( self:screenPosition(self.WGUI.selectWindow) )
-		self:openSelect()
-	end,
-})
-editingControl.colour = editingControl.color
+function color:focus()
+	self:openSelect()
+	setCursorPosition(self:screenPosition(self.WGUI.selectWindow))
+end

@@ -20,7 +20,6 @@
 	<script src="client/controls/blip.lua" type="client" />
 	<script src="client/controls/color.lua" type="client" />
 	<script src="client/controls/colorpicker.lua" type="client" />
-	<script src="client/controls/colorconversion.lua" type="client" />
 	<script src="client/controlinterface.lua" type="client" />
 	<script src="client/interface.lua" type="client" />
 	<script src="client/guihelpers.lua" type="client" />
