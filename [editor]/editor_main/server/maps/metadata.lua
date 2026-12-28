@@ -52,9 +52,8 @@ function MapIO.writeMetadata( xml, extraNodes, resource, filename, test )
 		settings["#"..key] = toJSON(current[key] or defaults[key])
 	end
 
-	-- Add any gamemode settings to the info table
-	if ( current.gamemodeSettings and #current.gamemodeSettings > 0 ) then
-
+	-- Grid rows can be sparse when optional settings have no value.
+	if current.gamemodeSettings and next(current.gamemodeSettings) then
 		for row, value in pairs(current.gamemodeSettings) do
 			local data = current.rowData[row].internalName
 			settings['#'..data] = toJSON(value)

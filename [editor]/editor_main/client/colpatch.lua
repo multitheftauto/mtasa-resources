@@ -28,29 +28,43 @@ local function destroyPatch(p)
 	destroyElement(obj)
 end
 
+-- Each placement stays hidden until its last overlapping removal is undone.
+local hidden
 local function updatePatches(element, restore)
+	if restore then
+		for p, removals in pairs(hidden) do
+			if removals[element] then
+				removals[element] = nil
+				if not next(removals) then
+					hidden[p] = nil
+					createPatch(p)
+				end
+			end
+		end
+		return
+	end
+	if getElementDimension(element) ~= getWorkingDimension() then return end
 	local matches = byModel[getElementData(element, "model")]
 	if not matches then return end
 	local x, y, z = getElementData(element, "posX"), getElementData(element, "posY"), getElementData(element, "posZ")
 	local radius = getElementData(element, "radius")
 	for _, p in ipairs(matches) do
 		if getDistanceBetweenPoints3D(p.x, p.y, p.z, x, y, z) <= radius then
-			if restore and not p.object then
-				createPatch(p)
-			elseif not restore and p.object then
-				destroyPatch(p)
-			end
+			hidden[p] = hidden[p] or {}
+			hidden[p][element] = true
+			if p.object then destroyPatch(p) end
 		end
 	end
 end
 
 local function onWorldObjectChange()
 	if byModel and getElementType(source) == "removeWorldObject" then
-		updatePatches(source, eventName == "onClientElementDestroyed")
+		updatePatches(source, eventName ~= "onClientElementCreate")
 	end
 end
 addEventHandler("onClientElementCreate", resourceRoot, onWorldObjectChange)
 addEventHandler("onClientElementDestroyed", resourceRoot, onWorldObjectChange)
+addEventHandler("onClientElementDestroy", resourceRoot, onWorldObjectChange)
 
 function loadColPatchPlacements()
 	local file = fileOpen(PLACEMENT_FILENAME, true)
@@ -125,7 +139,7 @@ local function enablePatches()
 		end
 	end
 
-	objects, byModel = {}, {}
+	objects, byModel, hidden = {}, {}, {}
 	for i, p in ipairs(placements) do
 		if i % COL_CREATE_FRAME == 0 then coroutine.yield() end
 		createPatch(p)
@@ -138,7 +152,7 @@ local function enablePatches()
 end
 
 local function disablePatches()
-	byModel = nil
+	byModel, hidden = nil, nil
 	for i, entry in ipairs(archive) do
 		if i % COL_RESTORE_FRAME == 0 then coroutine.yield() end
 		engineRestoreCOL(entry.id)

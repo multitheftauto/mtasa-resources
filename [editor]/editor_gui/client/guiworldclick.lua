@@ -12,7 +12,7 @@ function (button, state,absoluteX,absoluteY,worldX,worldY,worldZ,clicked )
 		lastClicked = guiElement
 	end
 	if isElement( lastClicked ) then
-		triggerEvent ( "onClientGUIMouseDown",lastClicked,button, state,absoluteX, absoluteX)
+		triggerEvent ( "onClientGUIMouseDown",lastClicked,button, state,absoluteX, absoluteY)
 		triggerEvent ( "onClientGUIWorldClick",lastClicked,button, state,absoluteX,absoluteY,worldX,worldY,worldZ,clicked)
 	else
 		triggerEvent ( "onClientGUIWorldClick",root,button, state,absoluteX,absoluteY,worldX,worldY,worldZ,clicked)

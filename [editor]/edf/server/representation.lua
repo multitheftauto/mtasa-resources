@@ -59,7 +59,7 @@ local function inheritedKey(value)
 	end
 end
 
-local function createBasicChild(child, parent, inherited)
+local function resolveChildData(child, parent, inherited)
 	local data = {}
 	for key, value in pairs(child.data) do
 		local name = inheritedKey(value)
@@ -74,8 +74,21 @@ local function createBasicChild(child, parent, inherited)
 			data[key] = value
 		end
 	end
-	local component = constructors[child.type](data)
-	if component then applyAppearance(component, parent) end
+	return data
+end
+
+local function createNestedChild(kind, resource, data, restricted)
+	local nested = createElement(kind)
+	if not nested then return false end
+	for key, value in pairs(data) do
+		if key == "position" or key == "rotation" then
+			edfStoreXYZ(nested, key == "position" and "pos" or "rot", unpack(value))
+		else
+			setElementData(nested, key, value)
+		end
+	end
+	local component = edfRepresentElement(nested, resource, data, true, restricted)
+	if not component then destroyElement(nested) end
 	return component
 end
 
@@ -134,27 +147,21 @@ function edfRepresentElement(theElement, resource, parentData, editorMode, restr
 	end
 	if not editorMode then return theElement end
 
+	restricted = restricted or {}
+	restricted[elementType] = true
 	for _, child in ipairs(children) do
 		local component, handle
 		local inherited = {}
+		local data = resolveChildData(child, parentData, inherited)
 		if constructors[child.type] then
-			component = createBasicChild(child, parentData, inherited)
+			component = constructors[child.type](data)
+			if component then applyAppearance(component, parentData) end
 			handle = component
+		elseif restricted[child.type] then
+			outputDebugString("Circular inclusion in element '"..elementType.."': you can't include the type '"..child.type.."' again.", 2)
 		else
-			restricted = restricted or {}
-			restricted[elementType] = true
-			if restricted[child.type] then
-				outputDebugString("Circular inclusion in element '"..elementType.."': you can't include the type '"..child.type.."' again.", 2)
-			else
-				local nested = createElement(child.type)
-				for key, value in pairs(child.data) do
-					local name = inheritedKey(value)
-					if name then inherited[name] = true end
-					parentData[key] = key
-				end
-				component = edfRepresentElement(nested, resource, parentData, editorMode, restricted)
-				if component then handle = edfGetHandle(component) end
-			end
+			component = createNestedChild(child.type, resource, data, restricted)
+			if component then handle = edfGetHandle(component) end
 		end
 		if component then
 			setElementData(component, "edf:inherited", inherited)
@@ -162,10 +169,11 @@ function edfRepresentElement(theElement, resource, parentData, editorMode, restr
 			setElementData(component, "edf:rep", true)
 			local x, y, z = unpack(child.data.position or {0, 0, 0})
 			local rx, ry, rz = unpack(child.data.rotation or {0, 0, 0})
-			attachElements(handle, dummy, x, y, z, rx, ry, rz)
+			if handle then attachElements(handle, dummy, x, y, z, rx, ry, rz) end
 			table.insert(createdRepresentations[resource], component)
 		end
 	end
+	restricted[elementType] = nil
 	return theElement
 end
 
