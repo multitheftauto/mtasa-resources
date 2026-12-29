@@ -509,3 +509,45 @@ function moo()
         aAction("admin", action, client, false, mdata, mdata2)
     end
 end
+
+addEvent("aAdmin", true)
+addEventHandler("aAdmin", root,
+    function(action, oldPassword, newPassword, confirmPassword)
+        if client and client == source then
+            if (action ~= "password") then
+                return
+            end
+            if (type(oldPassword) ~= "string" or type(newPassword) ~= "string" or type(confirmPassword) ~= "string") then
+                return
+            end
+            if (oldPassword == "") then
+                outputChatBox("Error - Password missing.", client, 255, 0, 0)
+                return
+            elseif (newPassword == "") then
+                outputChatBox("Error - New password missing.", client, 255, 0, 0)
+                return
+            elseif (newPassword ~= confirmPassword) then
+                outputChatBox("Error - Passwords do not match.", client, 255, 0, 0)
+                return
+            elseif (string.len(newPassword) < 4) then
+                outputChatBox("Error - The new password must be at least 4 characters long", client, 255, 0, 0)
+                return
+            end
+            local account = getPlayerAccount(client)
+            if (not account or isGuestAccount(account)) then
+                outputChatBox("Error - You must be logged into an account.", client, 255, 0, 0)
+                return
+            end
+            local accountName = getAccountName(account)
+            if (not accountName or not getAccount(accountName, oldPassword)) then
+                outputChatBox("Error - Invalid password.", client, 255, 0, 0)
+                return
+            end
+            if (not setAccountPassword(account, newPassword)) then
+                outputChatBox("Error - Failed to change password.", client, 255, 0, 0)
+                return
+            end
+            outputChatBox("Password changed successfully.", client, 0, 255, 0)
+        end
+    end
+)

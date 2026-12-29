@@ -114,6 +114,9 @@ function spawnPlayerAtSpawnpoint ( player, spawnpoint, useWave )
 	if not ( interior ) then interior = 0 end
 	if not ( dimension ) then dimension = 0 end
 	if not ( team ) then team = nil end
+	if (type(team) == "string") then
+		team = getTeamFromName(team) or nil
+	end
 	if ( useWave ) and ( spawnWave ) then
 		quedSpawns[player] = {}
 		quedSpawns[player].x = x
@@ -126,9 +129,6 @@ function spawnPlayerAtSpawnpoint ( player, spawnpoint, useWave )
 		quedSpawns[player].team = team
 		return true
 	else
-		if (type(team) == "string") then
-			team = getTeamFromName(team)
-		end
 		spawnPlayer ( player, x, y, z, rot, skin, interior, dimension, team )
 		triggerEvent ( "onSpawnpointUse", spawnpoint, player )
 		return true

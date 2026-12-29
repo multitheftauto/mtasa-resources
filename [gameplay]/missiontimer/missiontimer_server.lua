@@ -1,6 +1,7 @@
 local missionTimers = {}
 local readyPlayerList = {}
-addEvent"onMissionTimerElapsed"
+
+addEvent("onMissionTimerElapsed")
 
 addEventHandler("onPlayerQuit",root,
 	function()
@@ -29,7 +30,6 @@ function createMissionTimer ( duration, countdown, timerFormat, x, y, bg, font, 
 	triggerClientEvent ( readyPlayerList, "setupNewMissionTimer", element, duration, countdown, timerFormat, x, y, bg, font, scale, r, g, b )
 	return element
 end
-
 
 function setMissionTimerTime ( timer, time )
 	if missionTimers[timer] and tonumber(time) then

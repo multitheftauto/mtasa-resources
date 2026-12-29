@@ -14,13 +14,13 @@ local validDrivebyWeapons = { [22]=true,[23]=true,[24]=true,[25]=true,
 [26]=true,[27]=true,[28]=true,[29]=true,[30]=true,[31]=true,
 [32]=true,[33]=true,[38]=true }
 --Loop through both driveby tables and ensure they have proper IDs
-for key,weaponID in ipairs(settings.driver) do
-	if not validDrivebyWeapons[weaponID] then
+for key = #settings.driver, 1, -1 do
+	if not validDrivebyWeapons[settings.driver[key]] then
 		table.remove ( settings.driver, key )
 	end
 end
-for key,weaponID in ipairs(settings.passenger) do
-	if not validDrivebyWeapons[weaponID] then
+for key = #settings.passenger, 1, -1 do
+	if not validDrivebyWeapons[settings.passenger[key]] then
 		table.remove ( settings.passenger, key )
 	end
 end

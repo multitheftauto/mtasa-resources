@@ -25,7 +25,6 @@ function msToTimeStr(ms)
 	return minutes, seconds, centiseconds
 end
 
-
 addEventHandler ( "onClientRender", root,
 	function()
 		for timer,data in pairs(missionTimers) do
@@ -75,9 +74,9 @@ addEventHandler ( "onClientRender", root,
 	end
 )
 
-
 function toposition(x,y)
 	local finalX,finalY
+
 	if x > 1 then --Is X bigger than 1?  If so we've got an absolute position
 		finalX = x
 	elseif x < -1 then --We have a reversed absolute position
@@ -85,17 +84,18 @@ function toposition(x,y)
 	elseif x > 0 then --We have a relative position
 		finalX = screenX * x
 	else --We have a reversed relative position
-		finalX = screenX - (screenX * x)
+		finalX = screenX + (screenX * x)
 	end
 	--
 	if y > 1 then --Is Y bigger than 1?  If so we've got an absolute position
 		finalY = y
 	elseif y < -1 then --We have a reversed absolute position
 		finalY = screenY + y
-	elseif x > 0 then --We have a relative position
+	elseif y > 0 then --We have a relative position
 		finalY = screenY * y
 	else --We have a reversed relative position
-		finalY = screenY - (screenY * y)
+		finalY = screenY + (screenY * y)
 	end
+
 	return finalX,finalY
 end

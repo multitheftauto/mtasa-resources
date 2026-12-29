@@ -11,7 +11,7 @@ addCommandHandler('path',
 			outputConsole('No path found')
 			return
 		end
-		server.spawnPlayer(localPlayer, path[1].x, path[1].y, path[1].z)
+		triggerServerEvent("gps_spawnPlayer", localPlayer, path[1].x, path[1].y, path[1].z)
 		fadeCamera(true)
 		setCameraTarget(localPlayer)
 
@@ -35,7 +35,7 @@ addCommandHandler('path2',
 			outputConsole('No path found')
 			return
 		end
-		server.spawnPlayer(localPlayer, path[1].x, path[1].y, path[1].z)
+		triggerServerEvent("gps_spawnPlayer", localPlayer, path[1].x, path[1].y, path[1].z)
 		fadeCamera(true)
 		setCameraTarget(localPlayer)
 
