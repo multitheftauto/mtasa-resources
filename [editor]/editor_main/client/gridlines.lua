@@ -155,7 +155,7 @@ local function renderHoverOverGridLines()
 	if EditorState.suspended or guiGetInputEnabled() or isMTAWindowActive() then return end
 	if EditorState.mode == EditorState.CURSOR_MODE and editor_gui.guiGetMouseOverElement() then return end
 	local element = getTargetedElement()
-	if not isElement(element) or getElementDimension(element) ~= getElementDimension(localPlayer) then return end
+	if not isElement(element) or getElementType(element) == "blip" or getElementDimension(element) ~= getElementDimension(localPlayer) then return end
 	if element == attachedToElement and exports.editor_gui:sx_getOptionData("enableBox") then return end
 
 	local x, y, z = edf.edfGetElementPosition(element)

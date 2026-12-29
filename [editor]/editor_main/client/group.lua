@@ -29,7 +29,7 @@ function Group.handleFor(element)
 	if not isElement(handle) then return end
 	local kind = getElementType(handle)
 	if not isElementLocal(handle) and (kind == "object" or kind == "vehicle" or kind == "ped"
-		or kind == "pickup" or kind == "marker" or kind == "water") then return handle end
+		or kind == "pickup" or kind == "marker" or kind == "blip" or kind == "water") then return handle end
 end
 
 local function choose(elements, mode)

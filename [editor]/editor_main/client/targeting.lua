@@ -126,6 +126,9 @@ function processLineForElements(startX, startY, startZ, endX, endY, endZ)
 end
 
 function getTargetedElement(hitX, hitY, hitZ)
+	local blip = editor.targetBlip()
+	if blip then return blip, getElementPosition(blip) end
+
 	local targetX, targetY, targetZ, targetedElement, buildingInfo
 
 	if (editor.mode == editor.CAMERA_MODE) then

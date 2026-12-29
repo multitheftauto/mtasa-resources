@@ -51,6 +51,9 @@ local function addControl(field, definition, value, preview, mixed)
 	parameters.window, parameters.dropHeight = ui.window, 200
 	parameters.label, parameters.datafield = label, field
 	parameters.validvalues, parameters.value = definition.validvalues, value
+	if kind == "integer" and definition.validvalues then
+		parameters.min, parameters.max = tonumber(definition.validvalues[1]), tonumber(definition.validvalues[2])
+	end
 	local model
 	if prototype == editingControl.vehicleupgrades then
 		if not ui.bulk then model = findField("model") end

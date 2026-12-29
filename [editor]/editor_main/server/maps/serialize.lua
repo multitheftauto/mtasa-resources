@@ -48,6 +48,12 @@ local function getMapElementData ( element )
 			elementData.rotation = {getElementRotation(element)}
 		end
 		if kind == "object" then elementData.scale = nil end
+	elseif kind == "blip" then
+		elementData.position = {getElementPosition(element)}
+		elementData.posX, elementData.posY, elementData.posZ = nil, nil, nil
+		-- Use the live EDF getters above even after cloning a loaded blip.
+		elementData.icon, elementData.size, elementData.color = nil, nil, nil
+		elementData.visibleDistance, elementData.ordering = nil, nil
 	elseif kind == "pickup" then
 		-- The native pickup can cap amounts or respawn times on load.
 		if elementData.amount ~= "random" then elementData.amount = nil end

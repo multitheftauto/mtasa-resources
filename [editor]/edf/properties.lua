@@ -18,6 +18,14 @@ local function requireValue(set)
 	end
 end
 
+local function boundedInteger(get, set, minimum, maximum)
+	return field(get, function(element, value)
+		value = tonumber(value)
+		if not value or value % 1 ~= 0 or value < minimum or value > maximum then return false end
+		return set(element, value)
+	end)
+end
+
 -- EDF selection fields use the strings "true" and "false".
 local function flagSetter(set)
 	return function(element, value)
@@ -240,6 +248,8 @@ local types = {
 		color = colorField(getBlipColor, setBlipColor),
 		size = field(getBlipSize, requireValue(setBlipSize)),
 		icon = field(getBlipIcon, requireValue(setBlipIcon)),
+		visibleDistance = boundedInteger(getBlipVisibleDistance, setBlipVisibleDistance, 0, 65535),
+		ordering = boundedInteger(getBlipOrdering, setBlipOrdering, -32768, 32767),
 	},
 	water = {
 		sizeX = field(function(element)

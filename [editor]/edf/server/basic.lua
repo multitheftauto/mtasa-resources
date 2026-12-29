@@ -64,7 +64,8 @@ EDFServer.constructors = {
 	blip = function(cdata)
 		local r,g,b,a = getColorFromString(cdata.color)
 		if r then cdata.colorR = r; cdata.colorG = g; cdata.colorB = b; cdata.colorA = a end
-		return createBlip(cdata.position[1], cdata.position[2], cdata.position[3], cdata.icon, cdata.size, cdata.colorR, cdata.colorG, cdata.colorB, cdata.colorA)
+		return createBlip(cdata.position[1], cdata.position[2], cdata.position[3], cdata.icon, cdata.size,
+			cdata.colorR, cdata.colorG, cdata.colorB, cdata.colorA, cdata.ordering or 0, cdata.visibleDistance or 16383)
 	end,
 	radararea = function(cdata)
 		local r,g,b,a = getColorFromString(cdata.color)

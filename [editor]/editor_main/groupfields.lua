@@ -105,7 +105,12 @@ function GroupFields.valid(name, field, value)
 	end
 	if kind == "number" then return type(value) == "number" and math.abs(value) < math.huge end
 	if not integer(value) then return false end
-	if kind == "integer" then return true end
+	if kind == "integer" then
+		local bounds = field.validvalues
+		if not bounds then return true end
+		local minimum, maximum = tonumber(bounds[1]), tonumber(bounds[2])
+		return (not minimum or value >= minimum) and (not maximum or value <= maximum)
+	end
 	if kind == "natural" then return value >= 0 end
 	if kind == "blipID" then return value >= 0 and value <= 63 end
 	if kind == "weaponID" or kind == "pickupType" then return value >= 0 and not not getWeaponNameFromID(value) end

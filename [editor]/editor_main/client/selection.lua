@@ -10,6 +10,7 @@ local g_lock = {}
 local disabledCollisions = {}
 
 local attachable = {
+	blip = true,
 	marker = true,
 	vehicle = true,
 	pickup = true,
@@ -112,16 +113,14 @@ function selectElement(element, submode, shortcut, dropreleaseLock, dropclonedro
 	editor.selectedElement = element
 
 	if handle then
-		--create the editor blip and keyboard arrow pointing to the handle
-		g_editorBlip = createBlipAttachedTo(handle, 0, 2, 255, 255, 0, 255)
-		if (submode == editor.KEYBOARD_SUBMODE) then
-			createArrowMarker(handle)
+		-- Blips have a screen highlight and already appear on the radar.
+		if getElementType(handle) ~= "blip" then
+			g_editorBlip = createBlipAttachedTo(handle, 0, 2, 255, 255, 0, 255)
+			if submode == editor.KEYBOARD_SUBMODE then createArrowMarker(handle) end
 		end
-	else
-		if not ignoreProperties then
-			editor_gui.openPropertiesBox( element, false, shortcut )
-			openProperties = true
-		end
+	elseif not ignoreProperties then
+		editor_gui.openPropertiesBox(element, false, shortcut)
+		openProperties = true
 	end
 
 	-- fix for local elements

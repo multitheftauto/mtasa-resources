@@ -1,8 +1,9 @@
 local editor = EditorState
-local kinds = {"object", "vehicle", "ped", "pickup", "marker", "water"}
+local kinds = {"object", "vehicle", "ped", "pickup", "marker", "water", "blip"}
 local screenX, screenY = guiGetScreenSize()
 
 local function inView(part, kind, dimension)
+	if kind == "blip" then return editor.blipVisible(part, dimension) end
 	return getElementDimension(part) == dimension and (kind == "marker" or kind == "pickup"
 		or kind == "water" or getElementInterior(part) == editor.workingInterior)
 end
@@ -28,8 +29,8 @@ local function candidates()
 
 	for _, map in ipairs(getElementsByType("mapContainer", resourceRoot)) do
 		for _, kind in ipairs(kinds) do
-			-- Water polygons do not participate in streaming.
-			for _, part in ipairs(getElementsByType(kind, map, kind ~= "water")) do
+			-- Water polygons and blips do not participate in streaming.
+			for _, part in ipairs(getElementsByType(kind, map, kind ~= "water" and kind ~= "blip")) do
 				consider(part, kind)
 			end
 		end
@@ -99,7 +100,7 @@ function editor.commitBox(box)
 	local additions = {}
 	for _, point in ipairs(box.hits) do
 		local part, kind, element = point.part, point.kind, point.element
-		if isElement(part) and inView(part, kind, dimension) and (kind == "water" or isElementStreamedIn(part))
+		if isElement(part) and inView(part, kind, dimension) and (kind == "water" or kind == "blip" or isElementStreamedIn(part))
 			and Group.handleFor(element) and getElementDimension(element) == dimension then
 			additions[#additions + 1] = element
 		end

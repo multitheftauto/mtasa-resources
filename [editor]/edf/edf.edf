@@ -55,6 +55,8 @@
 	<element name="blip" friendlyname="Radar blip">
 		<data name="position" type="coord3d" description="XYZ position" default="0,0,0" />
 		<data name="icon" type="blipID" description="Blip icon" default="0" />
+		<data name="visibleDistance" type="integer:0,65535" description="Maximum radar visibility distance (0 to 65535). Does not affect the editor handle." default="16383" />
+		<data name="ordering" type="integer:-32768,32767" description="Radar draw order (-32768 to 32767). Higher values appear on top." default="0" />
 		<data name="size" type="integer" description="Blip size" default="2" />
 		<data name="color" type="color" description="Color (#RRGGBBAA hex string)" default="#00F9" />
 		<data name="dimension" type="integer" description="MTA dimension" default="0" />

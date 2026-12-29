@@ -56,6 +56,15 @@
 		<data name="locked" type="selection:false,true" description="Locked" required="false" default="false" />
 		<data name="landingGearDown" validModels="592,577,520,553,476,519" type="selection:false,true" description="Set landing gear down" required="false" default="true" />
 	</element>
+	<element name="blip" icon="client/images/icons/blip.png" friendlyname="Radar blip">
+		<data name="position" type="coord3d" description="XYZ position" default="0,0,0" />
+		<data name="icon" type="blipID" description="Blip icon" default="0" />
+		<data name="visibleDistance" type="integer:0,65535" description="Maximum radar visibility distance (0 to 65535). Does not affect the editor handle." default="16383" />
+		<data name="ordering" type="integer:-32768,32767" description="Radar draw order (-32768 to 32767). Higher values appear on top." default="0" />
+		<data name="size" type="integer" description="Blip size" default="2" />
+		<data name="color" type="color" description="Color (#RRGGBBAA hex string)" default="#00F9" />
+		<data name="dimension" type="integer" description="MTA dimension" default="0" />
+	</element>
 	<element name="marker" friendlyname="Marker" icon="client/images/icons/marker.png">
 		<data name="position" type="coord3d" description="XYZ position" default="0,0,0" />
 		<data name="type" type="markerType" description="Marker type" default="cylinder" />

@@ -45,6 +45,12 @@ function scrollEDF(key)
 	toolbar.updateResourceLabel(true)
 end
 
+-- Keep the default toolbar stable. Append new types here in release order.
+local defaultOrder = {
+	marker = 1, object = 2, ped = 3, pickup = 4, vehicle = 5,
+	selectWorldObject = 6, removeWorldObject = 7, blip = 8,
+}
+
 local function sortedElements(resource, elements, seen)
 	local items = {}
 	for name, definition in pairs(elements) do
@@ -58,6 +64,11 @@ local function sortedElements(resource, elements, seen)
 		table.insert(items, item)
 	end
 	table.sort(items, function(a, b)
+		if resource == "editor_main" then
+			local left = defaultOrder[a.elementName] or math.huge
+			local right = defaultOrder[b.elementName] or math.huge
+			if left ~= right then return left < right end
+		end
 		if a.label == b.label then return a.elementName < b.elementName end
 		return a.label < b.label
 	end)

@@ -22,6 +22,7 @@ Options = {
 				{name = "elemScalingSnap", xml = "elemscalingsnap", default = "0.0001", label = "Scaling Snap Level:", rows = {"1", "0.1", "0.01", "0.001", "0.0001"}, numeric = true},
 				{name = "enablePrecisionSnap", xml = "enableprecisionsnap", default = true, label = "Enable Snap - Precise Position"},
 				{name = "enablePrecisionRotation", xml = "enableprecisionrotation", default = false, label = "Enable Snap - Precise Rotation"},
+				{name = "showBlips", xml = "show_blips", default = true, label = "Show map blips in 3D"},
 				{name = "enableColPatch", xml = "enablecolpatch", default = false, label = "Enable collision patches"},
 				{name = "enableRotPatch", xml = "enablerotpatch", default = true, label = "Enable rotation patches"},
 			},

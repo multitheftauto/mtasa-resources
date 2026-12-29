@@ -72,7 +72,7 @@ local function selection(element, cursor)
 	local bounds = kind == "object" or kind == "vehicle" or kind == "ped"
 	local state = {
 		element = element, cursor = cursor, bounds = bounds, vehicle = kind == "vehicle", rotatable = bounds or marker,
-		lift = (kind == "pickup" or kind == "marker") and 1 or 0,
+		lift = (kind == "pickup" or kind == "marker" or kind == "blip") and 1 or 0,
 	}
 	if bounds and not state.vehicle then
 		local represented = kind == "object" and exports.edf:edfGetParent(element) ~= element
