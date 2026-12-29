@@ -12,14 +12,18 @@ local function equal(a, b)
 	return true
 end
 
-function ui.cancel()
-	if ui.creating then return ui.close() end
+function ui.restorePreview()
 	for _, control in ipairs(ui.controls) do
 		local previous = control.originalValue
 		if not equal(control:getValue(), previous) then
 			control:setValue(previous)
 		end
 	end
+end
+
+function ui.cancel()
+	if ui.creating then return ui.close() end
+	ui.restorePreview()
 	ui.toggle()
 end
 
@@ -52,6 +56,12 @@ local function readHeader(element, before, after)
 end
 
 function ui.apply()
+	for _, control in ipairs(ui.controls) do
+		if control.name == "coord3d" and not ui.validCoordinates(control:getValue()) then
+			outputMessage("Invalid coordinates for " .. control.label .. ".", 255, 0, 0)
+			return false
+		end
+	end
 	if ui.creating then return createElementFromFields() end
 	local element = ui.element
 	local before, after = {}, {}

@@ -70,7 +70,7 @@ local function snapshot(handle)
 	local state = {position = {getElementPosition(handle)}}
 	if kind == "object" or kind == "vehicle" then
 		state.rotation = {getElementRotation(handle, "ZYX")}
-		if kind == "object" then state.scale = getObjectScale(handle) end
+		if kind == "object" and not getElementData(handle, "edf:dummy", false) then state.scale = getObjectScale(handle) end
 	elseif kind == "ped" or kind == "player" then
 		state.rotation = {getElementRotation(handle, "default", true)}
 	elseif kind == "marker" then

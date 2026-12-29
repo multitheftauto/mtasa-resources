@@ -206,9 +206,9 @@ function edfGetElementInterior(element)
 	return getElementInterior(element) or tonumber(getElementData(element, "interior")) or 0
 end
 
-function edfStoreXYZ(element, prefix, x, y, z)
-	setElementData(element, prefix .. "X", x or 0)
-	setElementData(element, prefix .. "Y", y or 0)
-	setElementData(element, prefix .. "Z", z or 0)
+function edfStoreXYZ(element, prefix, x, y, z, synchronize)
+	setElementData(element, prefix .. "X", x or 0, synchronize ~= false)
+	setElementData(element, prefix .. "Y", y or 0, synchronize ~= false)
+	setElementData(element, prefix .. "Z", z or 0, synchronize ~= false)
 	return true
 end

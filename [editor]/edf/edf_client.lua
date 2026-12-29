@@ -36,20 +36,21 @@ addEventHandler ( "hideDummy",root,
 )
 
 function edfGetElementScale(element)
+	if getElementType(element) == "object" then return (getObjectScale(element)) end
 	local target = edfPhysicalElement(element)
 	if target and target ~= element then return getElementData(target, "scale") end
 	return getElementData(element, "scale") or 1
 end
 
-function edfSetElementPosition(element, x, y, z)
+function edfSetElementPosition(element, x, y, z, synchronize)
 	if not (x and y and z) then return end
 	if isRotatableMarker(element) then return edfMoveMarker(element, x, y, z) end
 	local target = edfPhysicalElement(element)
 	if target then return setElementPosition(target, x, y, z) end
-	return edfStoreXYZ(element, "pos", x, y, z)
+	return edfStoreXYZ(element, "pos", x, y, z, synchronize)
 end
 
-function edfSetElementRotation(element, x, y, z)
+function edfSetElementRotation(element, x, y, z, synchronize)
 	if not (x and y and z) then return end
 	if isRotatableMarker(element) then return edfSetMarkerRotation(element, x, y, z) end
 	local kind = getElementType(element)
@@ -59,27 +60,28 @@ function edfSetElementRotation(element, x, y, z)
 	end
 	local handle = edfGetHandle(element)
 	if handle then return setElementRotation(handle, x, y, z, getHandleRotationOrder(handle)) end
-	return edfStoreXYZ(element, "rot", x, y, z)
+	return edfStoreXYZ(element, "rot", x, y, z, synchronize)
 end
 
 function edfSetElementScale(element, scale)
 	if not scale then return end
 	if type(scale) == "table" then scale = scale[1] end
+	if getElementType(element) == "object" then return setObjectScale(element, scale) end
 	local target = edfPhysicalElement(element)
 	if target then return setElementData(target, "scale", scale) end
 	setElementData(element, "scale", scale)
 	return true
 end
 
-local function setValue(element, value, setter, key)
+local function setValue(element, value, setter, key, synchronize)
 	if not value then return false end
 	local target = edfPhysicalElement(element)
 	if target then return setter(target, value) end
-	return setElementData(element, key, value)
+	return setElementData(element, key, value, synchronize ~= false)
 end
 
-function edfSetElementInterior(element, interior)
-	return setValue(element, interior, setElementInterior, "interior")
+function edfSetElementInterior(element, interior, synchronize)
+	return setValue(element, interior, setElementInterior, "interior", synchronize)
 end
 
 function edfGetElementDimension(element)

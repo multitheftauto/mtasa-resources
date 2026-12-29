@@ -95,15 +95,24 @@ function browser.cancel(button)
 	session.callback(browser.elementType, session.category, session.model, true)
 end
 
+local function showPicker()
+	browser.look.disable()
+	editor_main.showCursor(true)
+	guiSetVisible(gui.window, true)
+	preview.startRotation(true)
+end
+
 function browser.gridlistSelect(row)
 	local item = gui.list:getSelectedText()
 	if not item then
+		if not isCursorShowing() then showPicker() end
 		if isElement(browser.mainElement) then setElementAlpha(browser.mainElement, 0) end
 		browser.setStatus("", "")
 		return
 	end
 	local model = tonumber(item[2])
 	if not preview.setModel(model) then
+		if not isCursorShowing() then showPicker() end
 		browser.setStatus("", "Preview unavailable [" .. model .. "]")
 		return
 	end
@@ -126,13 +135,13 @@ function browser.toggleCursor()
 	local item = gui.list:getSelectedText()
 	local show = not isCursorShowing()
 	if not show and (not item or not isElement(browser.mainElement)) then return end
-	editor_main.showCursor(show)
-	guiSetVisible(gui.window, show)
 	if show then
-		preview.startRotation(true)
+		showPicker()
 		if item then preview.setModel(tonumber(item[2])) end
 	else
-		if isElement(browser.mainElement) then browser.look.enable(true) end
+		editor_main.showCursor(false)
+		guiSetVisible(gui.window, false)
+		browser.look.enable(true)
 		preview.stopRotation()
 	end
 end

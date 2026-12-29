@@ -13,10 +13,15 @@ end
 
 local function isolate(element)
 	if isolated == element then return end
-	if isElement(isolated) then moveTree(isolated, workingDimension) end
+	-- A server-side deletion may already have moved the element into undo history.
+	if isElement(isolated) and getElementDimension(isolated) == workingDimension + 2 then
+		moveTree(isolated, workingDimension)
+	end
 	if not isolated then workingDimension = editor_main.getWorkingDimension() end
 	local dimension = element and workingDimension + 2 or workingDimension
-	if not isolated or not element then moveTree(localPlayer, dimension) end
+	if not isolated or (not element and getElementDimension(localPlayer) == workingDimension + 2) then
+		moveTree(localPlayer, dimension)
+	end
 	if element then moveTree(element, dimension) end
 	isolated = element
 end
@@ -30,7 +35,10 @@ end
 local function selectedElement()
 	local row = gui.gridlist:getSelectedText()
 	local element = row and row.element
-	return isElement(element) and element or false
+	if not isElement(element) then return false end
+	local dimension = element == isolated and workingDimension + 2 or editor_main.getWorkingDimension()
+	if getElementDimension(element) ~= dimension or not browser.matchesQuery(element) then return false end
+	return element
 end
 
 function browser.isolateClick()
@@ -47,7 +55,9 @@ end
 function browser.gridlistClick()
 	local element = selectedElement()
 	if element and not browser.callback then
-		editor_main.selectElement(element, 2, false, element, element, true)
+		if editor_main.getSelectedElement() ~= element or editor_main.getSubmode() ~= 2 then
+			editor_main.selectElement(element, 2, false, true, false, true)
+		end
 	end
 	guiSetEnabled(gui.restore, canRestore(element))
 	if not element then
@@ -66,9 +76,8 @@ end
 
 function restoreSelectedElement()
 	if browser.showing and canRestore(selectedElement()) then
+		-- The server's destruction event refreshes this list without losing the filter.
 		editor_main.destroySelectedElement()
-		closeCurrentBrowser()
-		setTimer(showCurrentBrowser, 100, 1)
 	end
 end
 
@@ -121,6 +130,6 @@ function isCurrentBrowserShowing()
 	return guiGetVisible(gui.browser)
 end
 
-addEventHandler("saveloadtest_return", root, function(command)
-	if command == "new" then browser.prepareSearch() end
+addEventHandler("syncMapSettings", root, function(_, mapChanged)
+	if mapChanged then browser.prepareSearch() end
 end)

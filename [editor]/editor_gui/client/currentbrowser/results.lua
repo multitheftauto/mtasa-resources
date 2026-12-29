@@ -17,10 +17,21 @@ end
 local function formatRow(element, kind)
 	local id = tostring(getElementID(element))
 	if kind == "object" or kind == "vehicle" or kind == "ped" then
-		local model = getElementData(element, "model") or getElementModel(element) or "Unknown"
+		local model = getElementModel(element) or getElementData(element, "model") or "Unknown"
 		return id .. " [" .. model .. "]"
 	end
 	return id
+end
+
+local function searchQuery()
+	local text = guiGetText(gui.search)
+	return text == "Search..." and "" or text:lower()
+end
+
+-- A click can arrive before the delayed search has rebuilt the rows.
+function browser.matchesQuery(element)
+	local query = searchQuery()
+	return query == "" or formatRow(element, getElementType(element)):lower():find(query, 1, true)
 end
 
 function browser.prepareSearch()
@@ -28,8 +39,7 @@ function browser.prepareSearch()
 	browser.cancelSearch()
 	browser.clearIsolation()
 	local dimension = editor_main.getWorkingDimension()
-	local query = guiGetText(gui.search)
-	query = query == "Search..." and "" or string.lower(query)
+	local query = searchQuery()
 	local rows = {}
 	local selected = gui.dropdown:getRow()
 	for row, item in pairs(browser.types) do

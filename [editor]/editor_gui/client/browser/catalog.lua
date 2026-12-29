@@ -14,9 +14,13 @@ local function readGroup(node, kind, catalog, depth)
 		local tag = xmlNodeGetName(child)
 		if tag == kind then
 			local data = xmlNodeGetAttributes(child)
-			local name = data.name or (kind == "vehicle" and getVehicleNameFromModel(tonumber(data.model))) or data.model
-			local text = (name .. "," .. (data.keywords or "")):lower()
-			items[#items + 1] = {name, data.model, search = text}
+			local model = tonumber(data.model)
+			if model then
+				local name = data.name or (kind == "vehicle" and getVehicleNameFromModel(model)) or data.model
+				local text = (name .. "," .. (data.keywords or "")):lower()
+				if catalog then catalog.search[model] = catalog.search[model] or text end
+				items[#items + 1] = {name, data.model, search = text}
+			end
 		elseif catalog and tag == "group" then
 			local index = #catalog.labels + 1
 			catalog.labels[index] = string.rep("|  ", depth) .. "|--" .. xmlNodeGetAttribute(child, "name")
@@ -29,16 +33,27 @@ local function readGroup(node, kind, catalog, depth)
 end
 
 local path = "client/browser/favourites.xml"
-local file = xmlLoadFile(path) or xmlCreateFile(path, "favourite")
+local file = xmlLoadFile(path)
+if not file and not fileExists(path) then file = xmlCreateFile(path, "favourite") end
+local dirty = false
 
 local function save()
-	if not xmlSaveFile(file) then
-		outputDebugString("[editor_gui] ERROR: Failed to save favourites.xml", 1)
+	dirty = not xmlSaveFile(file)
+	if dirty then
+		outputMessage("Could not save favourites. Changes are only in memory.", 255, 0, 0)
 	end
+	return not dirty
 end
 
 local function reloadFavourites()
-	browser.categories[2] = file and readGroup(file, browser.kind) or {}
+	local items = file and readGroup(file, browser.kind) or {}
+	-- Older favourites stored only the name and model. Use live catalog keywords.
+	local catalog = catalogs[browser.elementType]
+	for _, item in ipairs(items) do
+		local original = catalog.search[tonumber(item[2])]
+		if original then item.search = item.search .. "," .. original end
+	end
+	browser.categories[2] = items
 end
 
 local function findFavourite(model)
@@ -50,29 +65,32 @@ local function findFavourite(model)
 end
 
 function browser.toggleFavourite()
-	if not file or not browser.session then return end
+	if not browser.session then return end
+	if not file then return outputMessage("Could not open favourites.xml.", 255, 0, 0) end
 	local row = gui.list:getSelectedText()
 	if not row or not tonumber(row[2]) then return end
 	local name, model = row[1], tostring(row[2])
 	local existing = findFavourite(model)
 	if existing then
-		xmlDestroyNode(existing)
+		if not xmlDestroyNode(existing) then return outputMessage("Could not remove favourite.", 255, 0, 0) end
 	else
 		local node = xmlCreateChild(file, browser.kind)
-		xmlNodeSetAttribute(node, "model", model)
-		xmlNodeSetAttribute(node, "name", name)
-		xmlNodeSetAttribute(node, "keywords", "")
+		if not node or not xmlNodeSetAttribute(node, "model", model) or not xmlNodeSetAttribute(node, "name", name) then
+			if node then xmlDestroyNode(node) end
+			return outputMessage("Could not add favourite.", 255, 0, 0)
+		end
 	end
-	save()
+	local saved = save()
 	reloadFavourites()
 	if gui.dropdown:getRow() == 2 then browser.prepareSearch() end
+	if not saved then return end
 	local action = existing and " removed from favourites." or " added to favourites."
 	outputMessage(browser.kind:gsub("^%l", string.upper) .. " '" .. name .. "'" .. action, 50, 255, 50)
 end
 
 addEventHandler("onClientResourceStop", resourceRoot, function()
 	if file then
-		save()
+		if dirty then save() end
 		xmlUnloadFile(file)
 	end
 end)
@@ -82,7 +100,7 @@ function browser.loadCatalog(elementType, category)
 	if not catalog or not catalog.file then return false end
 	if not catalog.groups then
 		catalog.labels = {"All Categories", "Favourites"}
-		catalog.groups = {}
+		catalog.groups, catalog.search = {}, {}
 		catalog.groups[1] = readGroup(catalog.file, catalog.kind, catalog, 1)
 	end
 	browser.elementType = elementType

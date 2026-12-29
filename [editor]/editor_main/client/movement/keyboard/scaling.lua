@@ -19,6 +19,7 @@ function keyboard.scale(state, kind)
 	end
 
 	local element = state.element
+	if kind == "object" and getElementData(element, "edf:dummy", false) then return end
 	local current = kind == "object" and getObjectScale(element) or getMarkerSize(element)
 	local step = tonumber(exports.editor_gui:sx_getOptionData("elemScalingSnap"))
 	state.scale = (state.scale or current) + direction * Movement.getSpeed(speeds)

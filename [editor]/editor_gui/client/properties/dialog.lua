@@ -56,8 +56,8 @@ local function focusShortcut(element, shortcut)
 	for _, control in ipairs(ui.controls) do
 		if control.label == shortcut then
 			control:focus()
-			control:addChangeHandler(ui.apply)
 			control:addChangeHandler(function(changed)
+				if ui.apply() == false then return end
 				if changed.cancelled then
 					triggerServerEvent("doDestroyElement", element, true)
 				else

@@ -6,18 +6,19 @@ local actions = {}
 
 function actions.Clone()
 	local element = ui.element
-	ui.apply()
-	editor_main.doCloneElement(element)
+	if ui.apply() ~= false then editor_main.doCloneElement(element) end
 end
 
 function actions.Delete()
+	ui.restorePreview()
 	editor_main.destroySelectedElement()
 	ui.toggle()
 end
 
 function actions.CopyPOS()
-	local x, y, z = getElementPosition(ui.element)
-	local rx, ry, rz = getElementRotation(ui.element)
+	local x, y, z = edf.edfGetElementPosition(ui.element)
+	local rx, ry, rz = edf.edfGetElementRotation(ui.element)
+	if not x or not rx then return outputMessage("This element has no position to copy.", 255, 0, 0) end
 	local position = table.concat({x, y, z, rx, ry, rz}, ",")
 	setClipboard(position)
 	outputChatBox("Position " .. position .. " copied to clipboard")

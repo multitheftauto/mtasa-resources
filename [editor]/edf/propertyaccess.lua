@@ -26,11 +26,11 @@ local function updateRepresentations(element, property, value)
 	end
 end
 
-function edfSetElementProperty(element, property, value)
+function edfSetElementProperty(element, property, value, synchronize)
 	local field = getField(element, property)
 	if field and field.set and not field.set(element, value) then return false end
 	updateRepresentations(element, property, value)
-	setElementData(element, property, value)
+	setElementData(element, property, value, synchronize ~= false)
 	triggerEvent(changedEvent, element, property)
 	return true
 end

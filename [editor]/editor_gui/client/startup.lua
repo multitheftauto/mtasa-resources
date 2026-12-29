@@ -24,5 +24,6 @@ addEventHandler("onClientResourceStart", resourceRoot, function()
 end)
 
 addEventHandler("onClientResourceStop", resourceRoot, function()
+	if GUIState.browser.session then GUIState.browser.close() end
 	guiSetInputEnabled(false)
 end)

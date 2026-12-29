@@ -20,7 +20,7 @@ local function adjustModelHeight(control, element)
 		local position = findField("position")
 		if position then
 			local value = position:getValue()
-			position:setValue({value[1], value[2], value[3] - (minZ - previous)})
+			if value[3] then position:setValue({value[1], value[2], value[3] - (minZ - previous)}) end
 		end
 		previous = minZ
 	end)
@@ -123,34 +123,40 @@ local function supportsModel(element, models)
 end
 
 -- Existing elements preview changes locally until the user applies or cancels.
+function ui.validCoordinates(value)
+	for i = 1, 3 do
+		if not value[i] or not (math.abs(value[i]) < math.huge) then return false end
+	end
+	return true
+end
+
 local function editField(element, field, datatype)
 	if field == "position" then
 		return {edf.edfGetElementPosition(element)}, function(control)
-			edf.edfSetElementPosition(element, unpack(control:getValue()))
+			local v = control:getValue()
+			if ui.validCoordinates(v) then edf.edfSetElementPosition(element, v[1], v[2], v[3], false) end
 		end
 	elseif field == "rotation" then
 		if datatype == "number" then
 			return select(3, edf.edfGetElementRotation(element)), function(control)
-				edf.edfSetElementRotation(element, 0, 0, control:getValue())
+				edf.edfSetElementRotation(element, 0, 0, control:getValue(), false)
 			end
 		end
 		return {edf.edfGetElementRotation(element)}, function(control)
-			edf.edfSetElementRotation(element, unpack(control:getValue()))
+			local v = control:getValue()
+			if ui.validCoordinates(v) then edf.edfSetElementRotation(element, v[1], v[2], v[3], false) end
 		end
 	elseif field == "dimension" then
-		return getElementData(element, "me:dimension") or 0, function(control)
-			local dimension = control:getValue()
-			if dimension then setElementData(element, "me:dimension", dimension) end
-		end
+		return getElementData(element, "me:dimension") or 0
 	elseif field == "interior" then
 		return edf.edfGetElementInterior(element), function(control)
-			edf.edfSetElementInterior(element, control:getValue())
+			edf.edfSetElementInterior(element, control:getValue(), false)
 		end
 	elseif field == "alpha" then
 		return edf.edfGetElementAlpha(element) or 255
 	end
 	return edf.edfGetElementProperty(element, field), function(control)
-		edf.edfSetElementProperty(element, field, control:getValue())
+		edf.edfSetElementProperty(element, field, control:getValue(), false)
 	end
 end
 

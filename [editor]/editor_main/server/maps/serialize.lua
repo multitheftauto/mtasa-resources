@@ -34,8 +34,22 @@ local illegalPrefixes = { ["me"]=true,["edf"]=true }
 local function getMapElementData ( element )
 	local elementData = getAllElementData ( element )
 	elementData.id = nil -- The native ID was already written and may differ from copied data.
-	-- The native pickup can cap amounts or respawn times on load.
-	if getElementType(element) == "pickup" then
+	local kind = getElementType(element)
+	-- Native transforms use the map's rotation order. Clones and live edits
+	-- can leave the original XML coordinates in element data.
+	if kind == "object" or kind == "vehicle" or kind == "ped" then
+		elementData.position = {getElementPosition(element)}
+		elementData.posX, elementData.posY, elementData.posZ = nil, nil, nil
+		elementData.rotX, elementData.rotY, elementData.rotZ = nil, nil, nil
+		if kind == "ped" then
+			elementData.rotation = nil
+			elementData.rotZ = select(3, getElementRotation(element))
+		else
+			elementData.rotation = {getElementRotation(element)}
+		end
+		if kind == "object" then elementData.scale = nil end
+	elseif kind == "pickup" then
+		-- The native pickup can cap amounts or respawn times on load.
 		if elementData.amount ~= "random" then elementData.amount = nil end
 		elementData.respawn = nil
 	end
@@ -63,12 +77,14 @@ local function createElementAttributesForSaving(xmlNode, element)
 	-- Add an ID attribute first off
 	xmlNodeSetAttribute(elementNode, "id", getElementID(element))
 	-- Dump raw properties from the getters
-	local dataFields = definitionState.loaded[edf.edfGetCreatorResource(element)].elements[getElementType(element)].data
+	local schema = definitionState.loaded[edf.edfGetCreatorResource(element)].elements[getElementType(element)]
+	local dataFields = schema.data
 	for dataField, dataDefinition in pairs(dataFields) do
 		if (dataField ~= "id" and dataField ~= "color1" and dataField ~= "color2" and dataField ~= "color3" and dataField ~= "color4") then
 			local value
 			if ( specialSyncers[dataField] ) then
 				value = specialSyncers[dataField](element)
+				if dataField == "scale" and value then value = round(value, 4) end
 			else
 				value = edf.edfGetElementProperty(element, dataField)
 			end
@@ -93,29 +109,19 @@ local function createElementAttributesForSaving(xmlNode, element)
 				dataValue = { 0, 0, tonumber(dataValue) or 0 }
 			end
 			if dataValue[4] == "ZYX" then
-				local skipConversion = getElementType(element) == "vehicle"
-				if not skipConversion then
-					local creatorResource = edf.edfGetCreatorResource(element)
-					local children = creatorResource and definitionState.loaded[creatorResource] and definitionState.loaded[creatorResource].elements[getElementType(element)].children
-					if children then
-						for _, child in ipairs(children) do
-							if child.type == "vehicle" then
-								skipConversion = true
-								break
-							end
-						end
-					end
+				-- Custom vehicle handles already use the map's ZYX order.
+				local vehicle = false
+				for _, child in ipairs(schema.children or {}) do
+					if child.type == "vehicle" then vehicle = true break end
 				end
-				if not skipConversion then
-					euler_ZYX_to_ZXY(dataValue)
-				end
+				if not vehicle then euler_ZYX_to_ZXY(dataValue) end
 			end
 			xmlNodeSetAttribute(elementNode, "rotX", toAttribute(round(dataValue[1], 3)))
 			xmlNodeSetAttribute(elementNode, "rotY", toAttribute(round(dataValue[2], 3)))
 			xmlNodeSetAttribute(elementNode, "rotZ", toAttribute(round(dataValue[3], 3)))
 		elseif ( dataName == "scale" ) then
 			if dataFields.scale then
-				xmlNodeSetAttribute(elementNode, "scale", toAttribute(round(dataValue, 3)))
+				xmlNodeSetAttribute(elementNode, "scale", toAttribute(round(dataValue, 4)))
 			end
 		elseif ( dataName == "posX" or dataName == "posY" or dataName == "posZ") then
 			xmlNodeSetAttribute(elementNode, dataName, toAttribute(round(dataValue, 5)))
