@@ -1,4 +1,3 @@
-local blockMTAControls
 local thisResource = getThisResource()
 
 local defaultControls = {
@@ -112,12 +111,29 @@ for control in pairs(EditorState.controls) do
 	addEvent(controlEvent(control, "suspended"))
 end
 
-addEventHandler("onEditorSuspended", root, function() suspended = true end)
+local blocked = false
+local function blockMTAControls(_, state)
+	local down = state == "down" and not suspended
+	if down == blocked then return end
+	blocked = down
+	toggleAllControls(not down, false, true)
+end
+
+local function resetInput()
+	pressed = {}
+	blockMTAControls(nil, "up")
+end
+addEventHandler("onClientMTAFocusChange", root, resetInput)
+addEventHandler("onClientResourceStop", resourceRoot, resetInput)
+addEventHandler("onEditorSuspended", root, function()
+	suspended = true
+	resetInput()
+end)
 addEventHandler("onEditorResumed", root, function() suspended = false end)
 
 addEventHandler("onControlPressed", root, function(control, state)
 	if not EditorState.controls[control] or (state ~= "down" and state ~= "up") then return end
-	pressed[control] = state == "down"
+	if not suspended then pressed[control] = state == "down" end
 	if suspended and state == "up" then return end
 	triggerEvent(controlEvent(control, suspended and "suspended" or state), localPlayer, control, state)
 end)
@@ -138,21 +154,21 @@ end
 
 addEventHandler("onClientResourceStart", root,
 	function (resource)
-		if resource == getResourceFromName("freecam") then
+		if resource == thisResource then
+			bindKey("lctrl", "both", blockMTAControls)
+			processControls()
+		end
+		local camera = getResourceFromName("freecam")
+		if (resource == camera or resource == thisResource) and camera and getResourceState(camera) == "running" then
 			freecam.setFreecamOption("key_fastMove", EditorState.controls.mod_fast_speed)
 			freecam.setFreecamOption("key_slowMove", EditorState.controls.mod_slow_speed)
 			freecam.setFreecamOption("key_forward", EditorState.controls.camera_move_forwards)
 			freecam.setFreecamOption("key_backward", EditorState.controls.camera_move_backwards)
 			freecam.setFreecamOption("key_left", EditorState.controls.camera_move_left)
 			freecam.setFreecamOption("key_right", EditorState.controls.camera_move_right)
-		elseif resource == thisResource then
-			bindKey ("lctrl","both",blockMTAControls )
-			processControls()
+			if resource == camera and EditorState.mode == EditorState.CAMERA_MODE and not EditorState.suspended then
+				freecam.setFreecamEnabled()
+			end
 		end
-	end
+	end, true, "low"
 )
-
---Disable MTA controls when holding LCTRL
-function blockMTAControls(key, state)
-	toggleAllControls(state ~= "down", false, true)
-end

@@ -37,6 +37,7 @@ local controlToKey = {
 }
 
 local mouseFrameDelay = 0
+local pitchLimit = math.pi / 2.05
 
 local function getFrameFactor()
 	local now = getTickCount()
@@ -57,12 +58,11 @@ local function active(key, dead)
 end
 
 local function direction(key, vehicleKey, arrow, dead)
-	if options.smoothMovement and getKeyState(arrow) then return 0 end
+	if getKeyState(arrow) and key ~= arrow and vehicleKey ~= arrow then return 0 end
 	return (active(key, dead) or active(vehicleKey, dead)) and 1 or 0
 end
 
 local function readMovement()
-	if inputBlocked() then return 0, 0 end
 	local dead = isPedDead(localPlayer)
 	local speed = options.normalMaxSpeed
 	if active(options.key_fastMove, dead) then
@@ -99,6 +99,11 @@ end
 
 local function freecamFrame()
 	local frameFactor = getFrameFactor()
+	if inputBlocked() then
+		speed, strafespeed = 0, 0
+		velocityX, velocityY, velocityZ = 0, 0, 0
+		return
+	end
 	local forward, left = readMovement()
 	local forwardDistance, strafeDistance
 	speed, forwardDistance = moveAxis(speed, forward, options.acceleration, frameFactor)
@@ -120,12 +125,6 @@ local function freecamFrame()
 	setCameraMatrix(x, y, z, x + dirX * 100, y + dirY * 100, z + dirZ * 100, 0, options.fov)
 end
 
-local function wrapAngle(angle)
-	if angle > math.pi then return angle - 2 * math.pi end
-	if angle < -math.pi then return angle + 2 * math.pi end
-	return angle
-end
-
 local function freecamMouse(_, _, x, y)
 	-- Ignore residual cursor movement after switching back to the camera.
 	if isCursorShowing() or inputBlocked() then
@@ -138,11 +137,10 @@ local function freecamMouse(_, _, x, y)
 
 	local dx, dy = x - width / 2, y - height / 2
 	if options.invertMouseLook then dy = -dy end
-	rotX = wrapAngle(rotX + dx * options.mouseSensitivity * 0.01745)
-	rotY = wrapAngle(rotY - dy * options.mouseSensitivity * 0.01745)
-	-- Stay short of vertical so strafing retains a horizontal reference.
-	local limit = math.pi / 2.05
-	rotY = math.max(-limit, math.min(limit, rotY))
+	local sensitivity = math.rad(options.mouseSensitivity)
+	rotX = (rotX + dx * sensitivity) % (2 * math.pi)
+	-- Clamp pitch before it can wrap to the opposite pole.
+	rotY = math.max(-pitchLimit, math.min(pitchLimit, rotY - dy * sensitivity))
 end
 
 function getFreecamVelocity()
@@ -151,7 +149,14 @@ end
 
 function setFreecamEnabled(x, y, z)
 	if isFreecamEnabled() then return false end
-	if x and y and z then setCameraMatrix(x, y, z, nil, nil, nil, 0, options.fov) end
+	local cx, cy, cz, tx, ty, tz = getCameraMatrix()
+	local dx, dy, dz = tx - cx, ty - cy, tz - cz
+	local horizontal = math.sqrt(dx * dx + dy * dy)
+	if horizontal > 0 then rotX = math.atan2(dx, dy) end
+	if horizontal > 0 or dz ~= 0 then
+		rotY = math.max(-pitchLimit, math.min(pitchLimit, math.atan2(dz, horizontal)))
+	end
+	if x and y and z then setCameraMatrix(x, y, z, x + dx, y + dy, z + dz, 0, options.fov) end
 	lastFrameTick = getTickCount()
 	addEventHandler("onClientRender", root, freecamFrame)
 	addEventHandler("onClientCursorMove", root, freecamMouse)

@@ -20,6 +20,7 @@ end
 
 local function localPosition(state, x, y, z)
 	local m = getElementMatrix(state.element)
+	if not m then return state.x, state.y, state.z end
 	return x * m[1][1] + y * m[2][1] + z * m[3][1] + state.x,
 		x * m[1][2] + y * m[2][2] + z * m[3][2] + state.y,
 		x * m[1][3] + y * m[2][3] + z * m[3][3] + state.z

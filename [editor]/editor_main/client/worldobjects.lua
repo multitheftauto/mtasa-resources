@@ -12,39 +12,27 @@ addEventHandler( "onClientElementPreCreate", root,
 	end
 )
 
--- Catch click and create copy of a world building
+-- Use the click's current target even if the pointer moved since the last render.
 function handleWorldBuildingMode(keyState)
-	if ( keyState == "down" ) then
-		if editor.selectWorldBuilding then
-			if editor.worldBuildingInfo then
-				if ( editor.removeWorldBuilding ) then
-					local tempElement = createObject ( editor.worldBuildingInfo.id, editor.worldBuildingInfo.x, editor.worldBuildingInfo.y, editor.worldBuildingInfo.z )
-					local radius = (tempElement and edf.edfGetElementRadius(tempElement) or 15) + 2
-					if tempElement then destroyElement(tempElement) end
-					local creationParameters = {}
-					creationParameters.model = editor.worldBuildingInfo.id
-					creationParameters.lodModel = editor.worldBuildingInfo.LODid
-					creationParameters.radius = radius
-					creationParameters.position = { editor.worldBuildingInfo.x, editor.worldBuildingInfo.y, editor.worldBuildingInfo.z }
-					creationParameters.interior = editor.workingInterior
-					if creationParameters.interior == 0 then
-						creationParameters.interior = -1
-					end
-					triggerServerEvent ( "doCreateElement", localPlayer, "removeWorldObject", "editor_main", creationParameters, false )
-				else
-					local creationParameters = {}
-					creationParameters.model = editor.worldBuildingInfo.id
-					creationParameters.position = { editor.worldBuildingInfo.x, editor.worldBuildingInfo.y, editor.worldBuildingInfo.z }
-					creationParameters.rotation = { editor.worldBuildingInfo.rx, editor.worldBuildingInfo.ry, editor.worldBuildingInfo.rz }
-					doCreateElement("object", "editor_main", creationParameters)
-				end
-			end
-			editor.selectWorldBuilding = false
-			editor.removeWorldBuilding = false
-			return true
-		end
+	if keyState ~= "down" or not editor.selectWorldBuilding then return false end
+	local element, _, _, _, building = getTargetedElement()
+	local remove = editor.removeWorldBuilding
+	maybeCancelWorldBuildingMode(keyState)
+	if element or not building then return true end
+
+	local parameters = {model = building.id, position = {building.x, building.y, building.z}}
+	if remove then
+		local object = createObject(building.id, building.x, building.y, building.z)
+		parameters.radius = (object and edf.edfGetElementRadius(object) or 15) + 2
+		if object then destroyElement(object) end
+		parameters.lodModel = building.LODid
+		parameters.interior = editor.workingInterior == 0 and -1 or editor.workingInterior
+		triggerServerEvent("doCreateElement", localPlayer, "removeWorldObject", "editor_main", parameters, false)
+	else
+		parameters.rotation = {building.rx, building.ry, building.rz}
+		doCreateElement("object", "editor_main", parameters)
 	end
-	return false
+	return true
 end
 
 -- Catch click and cancel 'Select World Building Mode'

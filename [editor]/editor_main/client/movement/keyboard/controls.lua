@@ -11,7 +11,7 @@ local function setMode(mode)
 end
 
 local function render()
-	if not state or isMTAWindowActive() then return end
+	if not state or isMTAWindowActive() or not isMTAWindowFocused() then return end
 	local element = state.element
 	if not isElement(element) then
 		keyboard.detachElement()
@@ -44,10 +44,7 @@ end
 
 function keyboard.attachElement(element)
 	if state then return false end
-	state = {element = element, mode = "move", pressed = {}}
-	state.x, state.y, state.z = getElementPosition(element)
-	clearElementQuat(element)
-	keyboard.readRotation(state)
+	state = {element = element, mode = "move"}
 	keyboard.enable()
 	return true
 end
@@ -61,7 +58,12 @@ function keyboard.detachElement()
 end
 
 function keyboard.enable()
-	if enabled then return false end
+	if enabled or not state or not isElement(state.element) then return false end
+	-- Properties may have changed while the movement handlers were suspended.
+	state.x, state.y, state.z = getElementPosition(state.element)
+	state.pressed, state.scale = {}, nil
+	clearElementQuat(state.element)
+	keyboard.readRotation(state)
 	bindControl("quick_rotate_increase", "down", rotateWithMouseWheel)
 	bindControl("quick_rotate_decrease", "down", rotateWithMouseWheel)
 	addEventHandler("onClientRender", root, render)

@@ -263,8 +263,8 @@ end)
 function updateArrowMarker( element )
 	if not editor.arrowMarker then return end
 
-	element = element or editor.selectedElement
-	if not element then return end
+	element = element or editor.selectedPart
+	if not isElement(element) then return end
 
 	local radius = edf.edfGetElementRadius(element) or 1
 

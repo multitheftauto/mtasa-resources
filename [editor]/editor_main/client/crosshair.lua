@@ -33,6 +33,7 @@ end
 function setCursorCrosshairState(state)
 	if state == CROSSHAIR_NOTHING or state == CROSSHAIR_WORLD then return end
 	local x, y = getCursorPosition()
+	if not x then return end
 	dxDrawImage(g_screenX * x - 2, g_screenY * y - 1, 15, 15, "client/images/cursor.png", 0, 0, 0, colors[state], true)
 end
 
@@ -99,13 +100,11 @@ addEventHandler("onClientRender", root,
 			g_targetedPart, g_targetedElement = nil, nil
 		end
 
-		editor.worldBuildingInfo = nil
 		if editor.selectWorldBuilding then
 			local title = editor.removeWorldBuilding and "[REMOVE WORLD OBJECT]" or "[SELECT WORLD OBJECT]"
 			if not targetElement and buildingInfo then
 				title = buildingInfo.id.." ("..tostring(engineGetModelNameFromID(buildingInfo.id))..")"
 				if buildingInfo.LODid ~= nil then title = title.." LOD: "..buildingInfo.LODid end
-				editor.worldBuildingInfo = buildingInfo
 				createHighlighterText(labelCenterX, labelCenterY, title, "[world]", distanceLabel(targetX, targetY, targetZ))
 			else
 				createHighlighterText(labelCenterX, labelCenterY, title, "", "")

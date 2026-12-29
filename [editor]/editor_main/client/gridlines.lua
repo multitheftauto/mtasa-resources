@@ -109,8 +109,9 @@ end
 
 local function drawMovement(element, corners, dx, dy, dz)
 	local speed = tonumber(edf.edfGetElementProperty(element, "moveSpeed")) or 1
-	local delay = tonumber(edf.edfGetElementProperty(element, "moveDelay")) or 0
-	local duration = getDistanceBetweenPoints3D(0, 0, 0, dx, dy, dz) / speed * 1000
+	if speed <= 0 then speed = 1 end
+	local delay = math.max(0, tonumber(edf.edfGetElementProperty(element, "moveDelay")) or 0)
+	local duration = math.max(1, getDistanceBetweenPoints3D(0, 0, 0, dx, dy, dz) / speed * 1000)
 	local phase = getTickCount() % (2 * (duration + delay))
 	local progress
 	if phase < delay then
@@ -150,8 +151,9 @@ local function hsvToRgb(h, s, v)
 end
 
 local function renderHoverOverGridLines()
-	if getResourceState(getResourceFromName("editor_gui")) ~= "running" then return end
 	if not exports.editor_gui:sx_getOptionData("enableHoverBoundingBox") or exports.editor_gui:isTesting() then return end
+	if EditorState.suspended or guiGetInputEnabled() or isMTAWindowActive() then return end
+	if EditorState.mode == EditorState.CURSOR_MODE and editor_gui.guiGetMouseOverElement() then return end
 	local element = getTargetedElement()
 	if not isElement(element) or getElementDimension(element) ~= getElementDimension(localPlayer) then return end
 	if element == attachedToElement and exports.editor_gui:sx_getOptionData("enableBox") then return end
@@ -168,6 +170,7 @@ end
 
 local function renderGridlines()
 	if not edf or not edf.edfGetElementPosition then return end
+	if not editor_gui or not editor_gui.sx_getOptionData then return end
 	renderHoverOverGridLines()
 	local element = attachedToElement
 	if not isElement(element) or getElementDimension(element) ~= getElementDimension(localPlayer) then return end

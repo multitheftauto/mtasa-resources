@@ -25,6 +25,6 @@ function ( cursorX, cursorY )
 end )
 
 function guiGetMouseOverElement()
-	return mouseOverElement
+	return isElement(mouseOverElement) and mouseOverElement or false
 end
 
