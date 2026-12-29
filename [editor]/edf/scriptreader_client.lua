@@ -1,12 +1,12 @@
 local downloads = {}
 
 addEvent("requestScriptDownloads", true)
-addEventHandler("requestScriptDownloads", root, function(info, name)
+addEventHandler("requestScriptDownloads", root, function(info, name, version)
 	local paths = {}
 	for i, file in ipairs(info) do paths[i] = file.path end
 	if #paths == 0 then return end
-	downloads[name] = {paths = paths, scripts = {}, remaining = #paths}
-	triggerServerEvent("requestSendScripts", root, paths, name)
+	downloads[name] = {paths = paths, version = version, scripts = {}, remaining = #paths}
+	triggerServerEvent("requestSendScripts", root, paths, name, version)
 end)
 
 addEventHandler("onClientResourceStop", root, function(resource)
@@ -14,9 +14,9 @@ addEventHandler("onClientResourceStop", root, function(resource)
 end)
 
 addEvent("downloadScript", true)
-addEventHandler("downloadScript", root, function(script, id, name)
+addEventHandler("downloadScript", root, function(script, id, name, version)
 	local pending = downloads[name]
-	if not pending or not pending.paths[id] or pending.scripts[id] then return end
+	if not pending or pending.version ~= version or not pending.paths[id] or pending.scripts[id] then return end
 	pending.scripts[id] = script
 	pending.remaining = pending.remaining - 1
 	if pending.remaining > 0 then return end
@@ -31,6 +31,6 @@ addEventHandler("downloadScript", root, function(script, id, name)
 			return
 		end
 		setfenv(chunk, env)()
-		if type(env.onStart) == "function" then env.onStart() end
 	end
+	if type(env.onStart) == "function" then env.onStart() end
 end)

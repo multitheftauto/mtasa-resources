@@ -3,24 +3,22 @@ local editor = EditorState
 local START_X, START_Y, START_Z = 2483, -1666, 21
 local START_LOOKX, START_LOOKY, START_LOOKZ = 2483, -1566, 21
 
-setCloudsEnabled(false) -- We don't need clouds.
-setAmbientSoundEnabled("gunfire", false) -- We don't need random gun shots.
-
-function startWhenLoaded()
-	engineSetAsynchronousLoading ( false, true )
-	if getElementData(resourceRoot,"g_in_test") then
-		setElementData ( localPlayer, "waitingToStart", true, false )
-		return
-	end
-	if isInterfaceLoaded() then
-		removeEventHandler("onClientResourceStart", root, startWhenLoaded)
-		loadRotationFixXML()
-		startEditor()
-	end
-end
-addEventHandler("onClientResourceStart", root, startWhenLoaded)
+local started = false
 
 function startEditor()
+	if started then return end
+	if getElementData(resourceRoot, "g_in_test") then
+		setElementData(localPlayer, "waitingToStart", true, false)
+		return
+	end
+	if not isInterfaceLoaded() then return end
+	started = true
+	removeEventHandler("onClientResourceStart", root, startEditor)
+	setElementData(localPlayer, "waitingToStart", nil, false)
+	engineSetAsynchronousLoading(false, true)
+	setCloudsEnabled(false)
+	setAmbientSoundEnabled("gunfire", false)
+	loadRotationFixXML()
 	setWorkingInterior(0)
 	disableCharacterSounds()
 	attachPlayers(true)
@@ -38,7 +36,10 @@ function startEditor()
 	initializeColPatches()
 end
 
+addEventHandler("onClientResourceStart", root, startEditor)
+
 function stopEditor()
+	if not started then return end
 	attachPlayers(false)
 	engineSetAsynchronousLoading ( true, false )
 	resetWorldSounds()

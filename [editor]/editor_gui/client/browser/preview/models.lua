@@ -19,7 +19,8 @@ function update.vehicleID(vehicle, z, reused)
 	if reused then fixVehicle(vehicle) end
 	if getVehicleType(vehicle) == "Train" then setTrainDerailed(vehicle, true) end
 	setElementPosition(vehicle, preview.x, preview.y, z)
-	local radius = getElementRadius(vehicle) or 3
+	local radius = getElementRadius(vehicle)
+	if not radius or radius <= 0 then radius = 3 end
 	local distance = radius * 2.4
 	local elevation = radius * 0.6
 	local offset = radius * 0.2

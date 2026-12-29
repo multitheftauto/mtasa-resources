@@ -1,15 +1,16 @@
 local editorElements = {}
 
 function isEditorElement(element)
-	if not element or not isElement(element) or not editorElements[element] then
-		return false
-	else
-		return true
-	end
+	return isElement(element) and editorElements[element] == true
 end
 
 function registerEditorElements(...)
-	for k,element in ipairs(arg) do
-		editorElements[element] = true
+	for i = 1, select("#", ...) do
+		local element = select(i, ...)
+		if isElement(element) then editorElements[element] = true end
 	end
 end
+
+addEventHandler("onClientElementDestroy", root, function()
+	editorElements[source] = nil
+end)

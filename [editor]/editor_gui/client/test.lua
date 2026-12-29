@@ -3,7 +3,7 @@ local window, list
 local lastGamemode, lastGridGamemode
 local mode, pending
 local restoreColPatch
-local disabledCollisions = {}
+local disabledCollisions, disabledControls = {}, {}
 
 local function setColPatchForTest(active)
 	if active then restoreColPatch = sx_getOptionData("enableColPatch") end
@@ -22,7 +22,13 @@ local function setBasicTest(active)
 		removeEventHandler("onClientPlayerDamage", localPlayer, preventDamage)
 	end
 	for _, control in ipairs({"fire", "enter_exit", "enter_passenger"}) do
-		toggleControl(control, not active)
+		if active and isControlEnabled(control) then
+			disabledControls[control] = true
+			toggleControl(control, false)
+		elseif not active and disabledControls[control] then
+			toggleControl(control, true)
+			disabledControls[control] = nil
+		end
 	end
 	if active then
 		for _, object in ipairs(getElementsByType("object")) do
@@ -59,14 +65,13 @@ local function resumeEditor()
 		setGUIShowing(true)
 		return
 	end
+	if not previous then return end
 	if previous == "basic" then setBasicTest(false) end
 	local settings = mapState.settings
 	freezeTime(true, settings.timeHour, settings.timeMinute)
 	setWeather(settings.weather)
 	setElementDimension(localPlayer, editor_main.getWorkingDimension())
-	setElementAlpha(localPlayer, 0)
 	fadeCamera(true)
-	if not previous then return end
 	setWorldClickEnabled(true)
 	engineSetAsynchronousLoading(false, true)
 	editor_main.resume(true)

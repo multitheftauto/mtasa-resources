@@ -58,7 +58,11 @@ local function registerEdit(name, clean)
 		end,
 		getValue = function(self)
 			local text = guiGetText(self.GUI.editField)
-			if numeric then return tonumber(cleanNumber(self, text)) end
+			if numeric then
+				local value = tonumber(cleanNumber(self, text))
+				if value and math.abs(value) < math.huge then return value end
+				return nil
+			end
 			return text
 		end,
 		setEnabled = function(self, enabled) return guiSetEnabled(self.GUI.editField, enabled) end,

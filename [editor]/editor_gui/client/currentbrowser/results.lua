@@ -93,6 +93,6 @@ function browser.update(elementType, resourceName)
 		end
 	end
 
-	browser.setCategories(gui.browser, guiGetSize(gui.browser, false), labels, selected)
+	browser.setCategories(gui.browser, guiGetSize(gui.search, false), labels, selected)
 	browser.prepareSearch()
 end

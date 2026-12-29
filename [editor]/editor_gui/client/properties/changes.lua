@@ -50,13 +50,18 @@ local function readHeader(element, before, after)
 
 	local parent = ui.getParent(element)
 	local newParent = ui.parent:getValue()
-	if newParent ~= parent then
+	if newParent ~= ui.parent.originalValue and newParent ~= parent then
 		before.parent, after.parent = parent, newParent
 	end
 end
 
 function ui.apply()
 	for _, control in ipairs(ui.controls) do
+		if control.numeric and control:getValue() == nil and (control.required or control.originalValue ~= nil
+			or guiGetText(control.GUI.editField) ~= "") then
+			outputMessage("Invalid number for " .. control.label .. ".", 255, 0, 0)
+			return false
+		end
 		if control.name == "coord3d" and not ui.validCoordinates(control:getValue()) then
 			outputMessage("Invalid coordinates for " .. control.label .. ".", 255, 0, 0)
 			return false

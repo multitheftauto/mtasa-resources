@@ -52,7 +52,15 @@ local function addControl(field, definition, value, preview)
 
 	local control = prototype:create(parameters)
 	control:addChangeHandler(changed)
-	if preview then control:addChangeHandler(preview) end
+	if kind == "number" or kind == "integer" or kind == "natural" then
+		control.numeric = true
+		control.required = definition.required
+	end
+	if preview then
+		control:addChangeHandler(function(input)
+			if not input.numeric or input:getValue() ~= nil then preview(input) end
+		end)
+	end
 	if model then
 		model:addChangeHandler(function()
 			control:setVehicle(ui.element or model:getValue())
@@ -108,7 +116,8 @@ end
 
 local function setupParent(element, definition)
 	ui.parent:setFilter(definition.parents, descendants(element))
-	ui.parent:setValue(ui.getParent(element))
+	if not ui.parent:setValue(ui.getParent(element)) then ui.parent:setValue(nil) end
+	ui.parent.originalValue = ui.parent:getValue()
 	guiSetText(ui.parentLabel, definition.parentName or "parent")
 	ui.describeControl(ui.parent, ui.parentLabel, definition.parentDescription or "This element's parent for the map tree structure")
 end

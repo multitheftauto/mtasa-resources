@@ -112,7 +112,7 @@ end
 function color:pickColor(button, state, x, y)
 	if button ~= "left" then return end
 	self.drag = nil
-	if state ~= "down" then return end
+	if state ~= "down" or not guiGetVisible(self.WGUI.selectWindow) then return end
 	local ox, oy = origin(self)
 	x, y = x - ox, y - oy
 	local function inside(left, top, width, height)
@@ -140,6 +140,11 @@ local function marker(x, y)
 end
 
 function color:renderPicker()
+	if not guiGetVisible(self.WGUI.selectWindow) or not isMTAWindowFocused() then
+		self.drag = nil
+		return
+	end
+	if self.drag and not getKeyState("mouse1") then self.drag = nil end
 	local x, y = origin(self)
 	if self.drag then
 		local cx, cy = getCursorPosition()

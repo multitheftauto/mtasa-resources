@@ -67,6 +67,7 @@ end
 function browser.toggleFavourite()
 	if not browser.session then return end
 	if not file then return outputMessage("Could not open favourites.xml.", 255, 0, 0) end
+	browser.flushSearch()
 	local row = gui.list:getSelectedText()
 	if not row or not tonumber(row[2]) then return end
 	local name, model = row[1], tostring(row[2])

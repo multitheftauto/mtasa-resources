@@ -2,7 +2,7 @@ local browser = GUIState.currentElements
 local gui = browser.gui
 
 local isolated
-local workingDimension
+local workingDimension, playerDimension
 
 local function moveTree(element, dimension)
 	setElementDimension(element, dimension)
@@ -17,12 +17,14 @@ local function isolate(element)
 	if isElement(isolated) and getElementDimension(isolated) == workingDimension + 2 then
 		moveTree(isolated, workingDimension)
 	end
-	if not isolated then workingDimension = editor_main.getWorkingDimension() end
-	local dimension = element and workingDimension + 2 or workingDimension
-	if not isolated or (not element and getElementDimension(localPlayer) == workingDimension + 2) then
-		moveTree(localPlayer, dimension)
+	if not isolated then
+		workingDimension = editor_main.getWorkingDimension()
+		playerDimension = getElementDimension(localPlayer)
+		setElementDimension(localPlayer, workingDimension + 2)
+	elseif not element and getElementDimension(localPlayer) == workingDimension + 2 then
+		setElementDimension(localPlayer, playerDimension)
 	end
-	if element then moveTree(element, dimension) end
+	if element then moveTree(element, workingDimension + 2) end
 	isolated = element
 end
 
@@ -31,6 +33,10 @@ function browser.clearIsolation()
 	isolate(nil)
 	guiCheckBoxSetSelected(gui.isolate, false)
 end
+
+addEventHandler("onClientResourceStop", resourceRoot, function()
+	if isolated then isolate(nil) end
+end)
 
 local function selectedElement()
 	local row = gui.gridlist:getSelectedText()

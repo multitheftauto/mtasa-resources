@@ -19,12 +19,18 @@ local function updateFromCursor(self)
 	self:setValue(self.min + fraction * self.range)
 end
 
-local function drag(self, _, state)
+local function stopDrag(self)
+	if not self.drag then return end
+	self:removeHandler(self.drag)
+	self.drag = nil
+end
+
+local function drag(self, button, state)
+	if button ~= "left" then return end
 	if state == "down" and not self.drag and isCursorShowing() then
 		self.drag = self:addHandler("onClientMouseMove", self.GUI.bar, updateFromCursor, true)
-	elseif state == "up" and self.drag then
-		self:removeHandler(self.drag)
-		self.drag = nil
+	elseif state == "up" then
+		stopDrag(self)
 	end
 end
 
@@ -43,6 +49,7 @@ editingControl.register("slider", {
 		self:setValue(info.value)
 		self:addHandler("onClientGUIClick", bar, updateFromCursor, true)
 		self:addHandler("onClientGUIMouseDown", bar, drag, true)
+		self:addHandler("onClientMTAFocusChange", root, stopDrag)
 		return self
 	end,
 	setValue = function(self, value)

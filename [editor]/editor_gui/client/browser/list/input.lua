@@ -6,6 +6,8 @@ local function stopRepeat()
 	heldKey, repeatTimer = nil, nil
 end
 
+addEventHandler("onClientMTAFocusChange", root, stopRepeat)
+
 local function moveSelection(delay)
 	repeatTimer = nil
 	local list = focused
@@ -73,6 +75,7 @@ local function click(button, state)
 	for _, list in ipairs(active) do
 		if source == list.gridlist then
 			focus(list)
+			stopRepeat()
 			local row = guiGridListGetSelectedItem(source)
 			list:setSelected(row >= 0 and list.startKey + row or 0)
 			-- Only the editor event carries a state. The native event sends coordinates.

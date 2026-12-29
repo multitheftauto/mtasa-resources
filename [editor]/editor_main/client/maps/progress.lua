@@ -9,7 +9,7 @@ end
 
 local function drawLoadingBar()
 	dxDrawRectangle((resX/2)-261, (resY/2)-12, loadingBar, 25.0, tocolor(200,200,50,255), false)
-	dxDrawText("Loading... "..(math.floor(loadingBar/5.2)).."%", (resX/2)-145, (resY/2)-15, (resY/2)-1, (resX/2)-5, tocolor(0,0,255,255),1.0,"bankgothic","left","top",false,false,false)
+	dxDrawText("Loading... "..(math.floor(loadingBar/5.2)).."%", (resX/2)-145, (resY/2)-15, (resX/2)+145, (resY/2)+15, tocolor(0,0,255,255),1.0,"bankgothic","center","center",false,false,false)
 end
 
 local function showProgressBar(done, total)

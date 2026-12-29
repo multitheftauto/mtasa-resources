@@ -3,9 +3,10 @@ local gui = browser.gui
 
 local function resized()
 	local windowWidth, windowHeight = guiGetSize(gui.browser, false)
-	gui.gridlist:setSize(windowWidth, windowHeight - 128)
-	guiSetSize(gui.search, windowWidth, 30, false)
-	if gui.dropdown then gui.dropdown:setSize(windowWidth, 20, windowWidth, 200, false) end
+	local contentWidth = windowWidth - 24
+	gui.gridlist:setSize(contentWidth, windowHeight - 128)
+	guiSetSize(gui.search, contentWidth, 30, false)
+	if gui.dropdown then gui.dropdown:setSize(contentWidth, 20, contentWidth, 200, false) end
 	GUIState.options.autosnap:setPosition(12, windowHeight - 48, false)
 	guiSetPosition(gui.isolate, 12, windowHeight - 24, false)
 	guiSetPosition(gui.close, windowWidth / 4 * 3, windowHeight - 40, false)
@@ -17,8 +18,8 @@ end
 function createCurrentBrowser()
 	local windowWidth, windowHeight = GUIState.screenX * 0.25, GUIState.screenY
 	gui.browser = guiCreateWindow(0.75, 0, 0.25, 1, "Current Elements...", true)
-	gui.gridlist = browserList:create(12, 85, windowWidth, windowHeight - 128, {{["Name [ID]"] = 0.85}}, false, gui.browser)
-	gui.search = guiCreateEdit(12, 50, windowWidth, 30, "Search...", false, gui.browser)
+	gui.gridlist = browserList:create(12, 85, windowWidth - 24, windowHeight - 128, {{["Name [ID]"] = 0.85}}, false, gui.browser)
+	gui.search = guiCreateEdit(12, 50, windowWidth - 24, 30, "Search...", false, gui.browser)
 	GUIState.options.autosnap = editingControl.boolean:create{
 		x = 12, y = windowHeight - 48, width = windowWidth / 2, height = 30,
 		relative = false, parent = gui.browser, label = "Autosnap camera",
