@@ -3,13 +3,7 @@ if isVoiceEnabled() then
 		function()
 			local previousChannel = playerChannels[source]
 			--Remove them from any previous channels
-			if tonumber(previousChannel) then
-				channels[previousChannel][source] = nil
-				--Delete the empty table if he was the last player
-				if not next(channels[previousChannel]) then
-					channels[previousChannel] = nil
-				end
-			end
+			removePlayerFromChannel ( source, previousChannel )
 			playerChannels[source] = nil
 		end
 	)
@@ -27,13 +21,7 @@ if isVoiceEnabled() then
 		end
 		local previousChannel = playerChannels[player]
 		--Remove them from any previous channels
-		if tonumber(previousChannel) then
-			channels[previousChannel][player] = nil
-			--Delete the empty table if he was the last player
-			if not next(channels[previousChannel]) then
-				channels[previousChannel] = nil
-			end
-		end
+		removePlayerFromChannel ( player, previousChannel )
 		playerChannels[player] = id
 		--Insert them into the new channel
 		channels[id] = channels[id] or {}
@@ -64,7 +52,6 @@ if isVoiceEnabled() then
 		end
 		return emptyChannel
 	end
-
 else
 	getPlayerChannel = outputVoiceNotLoaded
 	setPlayerChannel = outputVoiceNotLoaded

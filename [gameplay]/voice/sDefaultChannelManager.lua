@@ -30,13 +30,15 @@ if isVoiceEnabled() then
 		end
 	end
 
-
 	function setPlayerInternalChannel ( player, element )
 		if playerChannels[player] == element then
 			return false
 		end
+		local previousChannel = playerChannels[player]
+		removePlayerFromChannel ( player, previousChannel )
 		playerChannels[player] = element
-		channels[element] = player
+		channels[element] = channels[element] or {}
+		channels[element][player] = true
 		setPlayerVoiceBroadcastTo ( player, element )
 		return true
 	end

@@ -26,6 +26,18 @@ if isVoiceEnabled() then
 		return newtable
 	end
 
+	function removePlayerFromChannel ( player, channel )
+		if not channel then return end
+		local channelPlayers = channels[channel]
+		if type(channelPlayers) == "table" then
+			channelPlayers[player] = nil
+			--Delete the empty table if he was the last player
+			if not next(channelPlayers) then
+				channels[channel] = nil
+			end
+		end
+	end
+
 	function checkValidPlayer ( player )
 		if not isElement(player) or getElementType(player) ~= "player" then
 			outputDebugString ( "setPlayerVoiceMuted: Bad 'player' argument", 2 )
@@ -39,7 +51,7 @@ if isVoiceEnabled() then
 	setTimer (
 		function()
 			local show_chat_icon = get ( "show_chat_icon" )
-			if show_chat_icon ~= settings.voice_show_chat_icon then
+			if show_chat_icon ~= settings.show_chat_icon then
 				settings.show_chat_icon = show_chat_icon
 				setElementData ( resourceRoot, "show_chat_icon", show_chat_icon )
 			end
@@ -48,7 +60,6 @@ if isVoiceEnabled() then
 				settings.autoassign_to_teams = autoassign_to_teams
 				refreshPlayers()
 			end
-
 		end,
 	SETTINGS_REFRESH, 0 )
 end
