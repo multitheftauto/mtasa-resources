@@ -25,6 +25,12 @@ local function intersection(start, finish, element, kind)
 		return collisionTest.Rectangle(start, finish, center, right - x, top - y)
 	end
 
+	if kind == "vehicle" then
+		local bounds = {getElementBoundingBox(element)}
+		local matrix = bounds[1] and getElementMatrix(element)
+		if matrix then return collisionTest.Box(start, finish, matrix, bounds) end
+	end
+
 	local center = Vector3D:new(getElementPosition(element))
 	if kind == "marker" then
 		local markerType, size = getMarkerType(element), getMarkerSize(element)

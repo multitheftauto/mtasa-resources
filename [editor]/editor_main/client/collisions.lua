@@ -25,6 +25,29 @@ local function pointAt(origin, direction, distance)
 		origin.y + direction.y * distance, origin.z + direction.z * distance)
 end
 
+-- Clip the camera segment against each pair of faces in model space.
+function collisionTest.Box(start, finish, matrix, bounds)
+	local center = matrix[4]
+	local x, y, z = start.x - center[1], start.y - center[2], start.z - center[3]
+	local d = difference(finish, start)
+	local near, far = 0, 1
+	for i = 1, 3 do
+		local axis = matrix[i]
+		local origin = x * axis[1] + y * axis[2] + z * axis[3]
+		local delta = d.x * axis[1] + d.y * axis[2] + d.z * axis[3]
+		local low, high = bounds[i], bounds[i + 3]
+		if delta == 0 then
+			if origin < low or origin > high then return end
+		else
+			local a, b = (low - origin) / delta, (high - origin) / delta
+			if a > b then a, b = b, a end
+			near, far = math.max(near, a), math.min(far, b)
+			if near > far then return end
+		end
+	end
+	if near > 0 then return pointAt(start, d, near) end
+end
+
 function collisionTest.Rectangle(start, finish, center, sizeX, sizeY)
 	local direction = difference(finish, start)
 	if direction.z == 0 then return end
