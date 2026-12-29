@@ -18,7 +18,7 @@ local function syncMapMinVersion(xml, original)
 		if node then
 			local both = xmlNodeGetAttribute(node, "both")
 			for _, side in ipairs({"client", "server"}) do
-				versions[side] = newer(versions[side], both or xmlNodeGetAttribute(node, side) or nil)
+				versions[side] = newer(newer(versions[side], both), xmlNodeGetAttribute(node, side) or nil)
 			end
 		end
 	end
@@ -40,6 +40,19 @@ function MapIO.writeMetadata(xml, extraNodes, resource, filename, test, sourceNa
 	end
 	local current, defaults = mapState.settings, mapState.defaults
 	syncMapMinVersion(xml, original)
+	-- Preserve visibility prefixes and attributes from the source, never the Save As destination.
+	local attributes = {}
+	local reuseSettings = getResourceName(resource) ~= MapIO.dumpResource
+	local oldSettings = xmlFindChild(original, "settings", 0)
+	if oldSettings then
+		for _, node in ipairs(xmlNodeGetChildren(oldSettings)) do
+			local name = xmlNodeGetAttribute(node, "name")
+			if reuseSettings and name and xmlNodeGetName(node) == "setting" then
+				attributes["#" .. name:gsub("^[#*@]", "")] = xmlNodeGetAttributes(node)
+			end
+		end
+		if original == xml then xmlDestroyNode(oldSettings) end
+	end
 	local previous = xmlFindChild(original, "info", 0)
 	local info = previous and xmlNodeGetAttributes(previous) or {}
 	if original ~= xml then
@@ -80,7 +93,10 @@ function MapIO.writeMetadata(xml, extraNodes, resource, filename, test, sourceNa
 	-- Keep loaded settings that have no editor control, then overlay edited rows.
 	for key, value in pairs(current.newSettings or {}) do
 		local name = "#" .. key
-		if settings[name] == nil then settings[name] = toJSON(value) end
+		if settings[name] == nil then
+			local originalSetting = attributes[name]
+			settings[name] = originalSetting and originalSetting.value or toJSON(value)
+		end
 	end
 	for row, value in pairs(current.gamemodeSettings or {}) do
 		local field = current.rowData and current.rowData[row]
@@ -100,8 +116,9 @@ function MapIO.writeMetadata(xml, extraNodes, resource, filename, test, sourceNa
 	--dump the settings there
 	for settingName, settingValue in pairs(settings) do
 		local settingNode = xmlCreateChild(settingsNode, "setting")
-		xmlNodeSetAttribute(settingNode, "name", settingName)
-		xmlNodeSetAttribute(settingNode, "value", settingValue)
+		local data = attributes[settingName] or {name = settingName}
+		data.value = settingValue
+		for key, value in pairs(data) do xmlNodeSetAttribute(settingNode, key, value) end
 	end
 
 	--Add any copied files to meta as well

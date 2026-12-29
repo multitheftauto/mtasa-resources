@@ -20,14 +20,10 @@ end
 local function prepareResource(job)
 	local resource = getResourceFromName(job.resourceName)
 	if job.quick and not resource and not job.dump then return false, "Map resource not found." end
-	if job.quick and resource then
-		if not job.dump then backupMapFiles(job.resourceName) end
-	elseif resource then
-		if not mapmanager.isMap(resource) then
-			return false, "You cannot overwrite non-map resources."
-		end
-		backupMapFiles(job.resourceName)
-	else
+	if resource and not job.quick and not mapmanager.isMap(resource) then
+		return false, "You cannot overwrite non-map resources."
+	end
+	if not resource then
 		local directory = get("mapResourceOrganizationalDirectory")
 		if directory and directory ~= "none" and directory:match("^%[([%w_%-]+)%]$") then
 			resource = createResource(job.resourceName, directory)
@@ -47,6 +43,10 @@ local function prepareResource(job)
 		if not files then
 			if reason == "no resource" then refreshResources(false) end
 			return false, "Could not overwrite " .. job.resourceName .. ": " .. tostring(reason)
+		end
+		if fileType == "map" and not job.dump then
+			local ok, reason = backupMapFiles(job.resourceName, files)
+			if not ok then return false, reason end
 		end
 		for _, path in ipairs(files) do
 			job.obsolete[path:lower()] = path
@@ -109,7 +109,10 @@ local function cleanup(job, saved)
 	for i = #job.files, 1, -1 do
 		local file = job.files[i]
 		if file.temp and fileExists(file.temp) then fileDelete(file.temp) end
-		if not saved and file.installed then fileDelete(file.path) end
+		if not saved and file.installed and not fileDelete(file.path) and not file.backup then
+			job.reason = "Map recovery needed: could not remove incomplete file " .. file.path
+			outputDebugString(job.reason, 1)
+		end
 		if file.backup then
 			if saved then
 				fileDelete(file.backup)

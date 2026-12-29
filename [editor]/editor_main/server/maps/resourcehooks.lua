@@ -17,25 +17,27 @@ function insertResourceFile ( resource, path, filetype )
 	return success
 end
 
-function removeEditorResourceFile ( resource, path, filetype )
-	local metaNode = xmlLoadFile ( ':' .. getResourceName(resource) .. '/' .. "meta.xml" )
-	local i = 0
-	while xmlFindChild ( metaNode, filetype, i ) ~= false do
-		local node = xmlFindChild ( metaNode, filetype, i )
-		local src = xmlNodeGetAttribute ( node, "src" )
-		if src == path then
-			xmlDestroyNode ( node )
-		else
-			i = i + 1
+function removeEditorResourceFile(resource, path, filetype)
+	local prefix = ":" .. getResourceName(resource) .. "/"
+	local meta = xmlLoadFile(prefix .. "meta.xml")
+	if not meta then return false end
+	local found = false
+	for _, node in ipairs(xmlNodeGetChildren(meta)) do
+		if xmlNodeGetName(node) == filetype and xmlNodeGetAttribute(node, "src") == path then
+			if not xmlDestroyNode(node) then
+				xmlUnloadFile(meta)
+				return false
+			end
+			found = true
 		end
 	end
-	xmlSaveFile ( metaNode )
-	xmlUnloadFile ( metaNode )
-	local filePath = ':' .. getResourceName(resource) .. '/' .. path
-	return not fileExists(filePath) or fileDelete(filePath)
+	local saved = found and xmlSaveFile(meta)
+	xmlUnloadFile(meta)
+	if not saved then return false end
+	return not fileExists(prefix .. path) or fileDelete(prefix .. path)
 end
 
-local quickRemove = { map=true, setting=true, settings=true }
+local quickRemove = { map=true, setting=true }
 
 -- Edit the staged copy only. Keep unrelated metadata on ordinary saves.
 function clearResourceMeta(xml, quick, preserve)
@@ -44,7 +46,7 @@ function clearResourceMeta(xml, quick, preserve)
 		local tag = xmlNodeGetName(node)
 		local src = xmlNodeGetAttribute(node, "src") or ""
 		if tag == "info" then oldInfo = xmlNodeGetAttributes(node) end
-		if not preserve or quickRemove[tag] or (not quick and (tag == "info" or tag == "oop"))
+		if not preserve or quickRemove[tag] or (not quick and (tag == "info" or tag == "oop" or tag == "settings"))
 			or (tag == "script" and src:match("^mapEditorScriptingExtension_[sc]%.lua$"))
 			or (not quick and (tag == "script" or tag == "file" or tag == "config" or tag == "html")) then
 			xmlDestroyNode(node)

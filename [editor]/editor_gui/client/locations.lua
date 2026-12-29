@@ -13,11 +13,15 @@ local function showPosition(x, y, z, world)
 	worldField:setValue(world or 0)
 end
 
+local function validCoordinate(value)
+	return value and math.abs(value) < math.huge
+end
+
 local function readPosition()
 	local position = {}
 	for i, axis in ipairs(axes) do
 		local value = coordinates[i]:getValue()
-		if not value then return invalid('Invalid "' .. axis .. ' position" specified') end
+		if not validCoordinate(value) then return invalid('Invalid "' .. axis .. ' position" specified') end
 		position[i] = value
 	end
 	position[4] = worldField:getValue() or 0
@@ -28,10 +32,11 @@ end
 local function go()
 	local x, y, z, world = readPosition()
 	if not x then return end
-	local cx, cy, cz, lx, ly, lz = getCameraMatrix()
+	local cx, cy, cz, lx, ly, lz, roll, fov = getCameraMatrix()
+	cancelAutoSnap()
 	editor_main.setWorkingInterior(world)
 	-- Translate the camera and its target together to preserve the view direction.
-	setCameraMatrix(x, y, z, x + (lx - cx), y + (ly - cy), z + (lz - cz))
+	setCameraMatrix(x, y, z, x + (lx - cx), y + (ly - cy), z + (lz - cz), roll, fov)
 end
 
 local function dumpPosition()
@@ -68,8 +73,14 @@ local function createList(tab, height, xml)
 		local node, name = selectedLocation(list)
 		if not node then return end
 		local data = xmlNodeGetAttributes(node)
+		local x, y, z = tonumber(data.posX), tonumber(data.posY), tonumber(data.posZ)
+		local world = tonumber(data.world or 0)
+		if not (validCoordinate(x) and validCoordinate(y) and validCoordinate(z)
+			and world and world >= 0 and world <= 255 and world % 1 == 0) then
+			return invalid('Invalid location "' .. name .. '".')
+		end
 		guiSetText(nameField, name)
-		showPosition(data.posX, data.posY, data.posZ, data.world)
+		showPosition(x, y, z, world)
 		return true
 	end
 	addEventHandler("onClientGUIClick", list.grid, selectLocation, false)
@@ -90,7 +101,10 @@ local function writeBookmark(name, x, y, z, world)
 	local node = xmlCreateChild(bookmarksXML, "location")
 	if not node then return false end
 	for key, value in pairs({id = name, posX = x, posY = y, posZ = z, world = world}) do
-		xmlNodeSetAttribute(node, key, tostring(value))
+		if not xmlNodeSetAttribute(node, key, tostring(value)) then
+			xmlDestroyNode(node)
+			return false
+		end
 	end
 	return node
 end

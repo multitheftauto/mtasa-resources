@@ -1,8 +1,9 @@
+local defaultDistance = 100
 Movement = {
 	cursor = {},
 	freecam = {},
 	keyboard = {},
-	maxDistance = 100,
+	maxDistance = defaultDistance,
 	zoomLimit = 150,
 	rotateSpeed = {slow = 1, medium = 8, fast = 40},
 }
@@ -27,6 +28,10 @@ function Movement.rotationSpeed()
 end
 
 local zoomSpeed = {slow = 0.5, medium = 2, fast = 6}
+
+function Movement.restorePlacementRange()
+	Movement.maxDistance = math.max(Movement.maxDistance, defaultDistance)
+end
 
 function Movement.zoom(key)
 	if getCommandState("mod_rotate") or getCommandState("mod_rotate_local") then return false end

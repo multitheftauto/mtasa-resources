@@ -19,9 +19,13 @@ local attachable = {
 }
 
 addEventHandler("doSelectElement", root,
-	function (submode,shortcut)
+	function (submode, shortcut, created)
 		submode = submode or editor.MOUSE_SUBMODE
-		selectElement(source, submode,shortcut)
+		if selectElement(source, submode, shortcut) and created and submode == editor.MOUSE_SUBMODE
+			and getElementType(source) == "vehicle" then
+			-- A short zoom from a previous edit can stop the placement ray above the road.
+			Movement.restorePlacementRange()
+		end
 	end
 )
 

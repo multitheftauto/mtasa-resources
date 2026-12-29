@@ -11,6 +11,16 @@ end
 
 local function place(state, x, y, z)
 	local element = state.element
+	if state.vehicle and state.model ~= getElementModel(element) then
+		-- A newly selected vehicle may still be streaming in after the model browser closes.
+		local minZ = select(3, getElementBoundingBox(element))
+		local base = getElementDistanceFromCentreOfMassToBaseOfModel(element)
+		if not minZ or not base or base == 0 then
+			Movement.setPosition(element, x, y, z)
+			return false
+		end
+		state.minZ, state.base, state.model = minZ, base, getElementModel(element)
+	end
 	if state.bounds then
 		local hit, _, _, ground = trace(element, x, y, z + 0.05, x, y, z + state.minZ)
 		if hit then
@@ -19,6 +29,7 @@ local function place(state, x, y, z)
 		end
 	end
 	Movement.setPosition(element, x, y, z)
+	return true
 end
 
 local function aim(state, cx, cy, cz, x, y, z)
@@ -41,9 +52,9 @@ local function aim(state, cx, cy, cz, x, y, z)
 	local groundDistance = surface and distanceSquared(cx, cy, cz, sx, sy, sz + lift) or math.huge
 	local waterDistance = water and distanceSquared(cx, cy, cz, wx, wy, wz + lift) or math.huge
 	if surface and groundDistance <= limit and groundDistance <= waterDistance then
-		place(state, sx, sy, sz + state.lift)
+		return place(state, sx, sy, sz + state.lift)
 	elseif water and waterDistance <= limit then
-		place(state, wx, wy, wz + state.lift)
+		return place(state, wx, wy, wz + state.lift)
 	elseif cursor then
 		local length = math.sqrt(distanceSquared(cx, cy, cz, x, y, z))
 		if length == 0 then return end
@@ -60,10 +71,10 @@ local function selection(element, cursor)
 	if marker then clearElementQuat(element) end
 	local bounds = kind == "object" or kind == "vehicle" or kind == "ped"
 	local state = {
-		element = element, cursor = cursor, bounds = bounds, rotatable = bounds or marker,
+		element = element, cursor = cursor, bounds = bounds, vehicle = kind == "vehicle", rotatable = bounds or marker,
 		lift = (kind == "pickup" or kind == "marker") and 1 or 0,
 	}
-	if bounds then
+	if bounds and not state.vehicle then
 		local represented = kind == "object" and exports.edf:edfGetParent(element) ~= element
 		if represented then
 			state.minZ = select(3, exports.edf:edfGetElementBoundingBox(element)) or 0
@@ -101,6 +112,11 @@ local function setup(mode, cursor)
 	local event = cursor and "onClientCursorMove" or "onClientRender"
 	local state, enabled, initialMove, ignoreFirst
 
+	local function stopInitialMove()
+		if initialMove and isTimer(initialMove) then killTimer(initialMove) end
+		initialMove = nil
+	end
+
 	local function update(x, y)
 		if not state or not enabled then return end
 		if not isElement(state.element) then
@@ -120,7 +136,7 @@ local function setup(mode, cursor)
 		end
 		local cx, cy, cz = getCameraMatrix()
 		local tx, ty, tz = getWorldFromScreenPosition(x, y, Movement.zoomLimit)
-		if tx then aim(state, cx, cy, cz, tx, ty, tz) end
+		if tx and aim(state, cx, cy, cz, tx, ty, tz) then stopInitialMove() end
 	end
 
 	local function move(_, _, x, y)
@@ -157,10 +173,11 @@ local function setup(mode, cursor)
 		bindWheel(bindControl)
 		-- Wait for MTA to finish switching cursor modes.
 		if cursor then
+			-- Retry a missed initial ray while the map streams back in, even with a stationary cursor.
 			initialMove = setTimer(function()
 				ignoreFirst = false
 				update()
-			end, 50, 1)
+			end, 50, state.vehicle and 20 or 1)
 		end
 		return true
 	end
@@ -168,8 +185,7 @@ local function setup(mode, cursor)
 	function mode.disable()
 		if not enabled then return cursor end
 		enabled = false
-		if initialMove and isTimer(initialMove) then killTimer(initialMove) end
-		initialMove = nil
+		stopInitialMove()
 		removeEventHandler(event, root, move)
 		bindWheel(unbindControl)
 		return true

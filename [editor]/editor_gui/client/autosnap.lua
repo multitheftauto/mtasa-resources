@@ -25,9 +25,9 @@ function autoSnap(element, retry)
 		pending = function() autoSnap(owner, true) end
 		addEventHandler("onClientRender", root, pending)
 	end
-	local cx, cy, cz, lx, ly, lz = getCameraMatrix()
+	local cx, cy, cz, lx, ly, lz, roll, fov = getCameraMatrix()
 	local distance = getDistanceBetweenPoints3D(cx, cy, cz, lx, ly, lz)
 	if distance == 0 then return false end
 	local ratio = radius * 5 / distance
-	return setCameraMatrix(x + (cx - lx) * ratio, y + (cy - ly) * ratio, z + (cz - lz) * ratio, x, y, z)
+	return setCameraMatrix(x + (cx - lx) * ratio, y + (cy - ly) * ratio, z + (cz - lz) * ratio, x, y, z, roll, fov)
 end

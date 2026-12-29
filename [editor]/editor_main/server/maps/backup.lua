@@ -1,75 +1,42 @@
 local doneTidyMapBackups = false
---
---
--- Manage emergency map backups stored in a dummy resource
---
---
-
 local mapBackupsResourceName = "editor_map_backups"
 
-
----------------------------------------------------------------------------
---
--- getMapBackupResource
---
--- Get resource to store map backups in
---
----------------------------------------------------------------------------
 function getMapBackupResource()
-    return getResourceFromName( mapBackupsResourceName ) or createResource( mapBackupsResourceName )
+	return getResourceFromName(mapBackupsResourceName) or createResource(mapBackupsResourceName)
 end
 
+function backupMapFiles(srcResourceName, files)
+	if #files == 0 then return true end
+	local resource = getMapBackupResource()
+	if not resource then return false, "Could not open the map backup resource." end
 
----------------------------------------------------------------------------
---
--- backupMapFiles
---
--- Copy all map files from supplied resource into backup resource
---
----------------------------------------------------------------------------
-function backupMapFiles( srcResourceName )
-    local time = getRealTime()
-	local dateString = string.format( '%04d%02d%02d%02d%02d%02d'
-						,time.year + 1900
-						,time.month + 1
-						,time.monthday
-						,time.hour
-						,time.minute
-						,time.second
-						)
-
-	local backupResource = getMapBackupResource()
-	local backupResourceName = getResourceName( backupResource )
-
-	local prefix = ":" .. backupResourceName .. "/"
-	local files = getResourceFiles(getResourceFromName(srcResourceName), "map")
-	for _, filename in ipairs(files or {}) do
-		local stem = dateString .. "_" .. srcResourceName .. "_"
+	local time = getRealTime()
+	local stem = string.format("%04d%02d%02d%02d%02d%02d_%s_", time.year + 1900, time.month + 1,
+		time.monthday, time.hour, time.minute, time.second, srcResourceName)
+	local prefix = ":" .. getResourceName(resource) .. "/"
+	for _, filename in ipairs(files) do
 		local name, index = stem .. filename, 1
 		while fileExists(prefix .. name) do
 			index = index + 1
 			name = stem .. index .. "_" .. filename
 		end
-		if fileCopy(":" .. srcResourceName .. "/" .. filename, prefix .. name, false) then
-			insertResourceFile(backupResource, name, "mapbackup")
+		local sourcePath = ":" .. srcResourceName .. "/" .. filename
+		if fileExists(sourcePath) then
+			if not fileCopy(sourcePath, prefix .. name, false) then
+				return false, "Could not back up " .. sourcePath
+			end
+			if not insertResourceFile(resource, name, "mapbackup") then
+				return false, "Could not register backup. Copy retained at " .. prefix .. name
+			end
 		end
 	end
-
-    -- Tidy once
-    if not doneTidyMapBackups then
-        doneTidyMapBackups = true
-        tidyMapBackups()
-    end
+	if not doneTidyMapBackups then
+		doneTidyMapBackups = true
+		tidyMapBackups()
+	end
+	return true
 end
 
-
----------------------------------------------------------------------------
---
--- tidyMapBackups
---
--- Remove older files that exceed limits
---
----------------------------------------------------------------------------
 function tidyMapBackups()
 
     -- Limits

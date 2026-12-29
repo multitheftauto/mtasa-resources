@@ -12,7 +12,7 @@ function ElementEdit.makeStatic(element)
 	end
 end
 
-local function register(element, player, options)
+local function register(element, player, options, created)
 	options = options or {}
 	if not setElementParent(element, EditorState.map.container) or not setElementDimension(element, getWorkingDimension()) then
 		destroyElement(element)
@@ -32,7 +32,7 @@ local function register(element, player, options)
 				history.justCreated[element] = nil
 				return
 			end
-			triggerClientEvent(player, "doSelectElement", element, options.submode or 1, options.shortcut)
+			triggerClientEvent(player, "doSelectElement", element, options.submode or 1, options.shortcut, created == true)
 		end, WAIT_LOAD_INTERVAL, 1)
 	end
 	triggerEvent("onElementCreate", element)
@@ -59,7 +59,7 @@ function ElementEdit.create(player, elementType, resourceName, parameters, optio
 		return false
 	end
 	outputConsole("Created '" .. elementType .. ":" .. tostring(element) .. "' from '" .. resourceName .. "'")
-	return register(element, player, options)
+	return register(element, player, options, true)
 end
 
 local function clone(player, element, options, resource)
