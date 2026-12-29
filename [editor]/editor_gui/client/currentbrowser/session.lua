@@ -55,13 +55,91 @@ end
 
 local function canRestore(element)
 	return element and not browser.callback and getElementType(element) == "removeWorldObject"
-		and editor_main.getSelectedElement() == element
+		and editor_main.getSelectedElement() == element and #editor_main.getSelectedElements() == 1
 end
 
-function browser.gridlistClick()
+local function updateCheckbox()
+	local any, all = false, true
+	for _, row in ipairs(gui.gridlist.rowList) do
+		if browser.selected[row.element] then
+			any = true
+		elseif editor_main.isGroupSelectable(row.element) then
+			any, all = true, false
+			break
+		end
+	end
+	guiSetEnabled(gui.selectAll, any)
+	guiCheckBoxSetSelected(gui.selectAll, any and all)
+end
+
+-- Row focus drives the camera and isolation. Membership comes from the editor.
+function browser.selectionChanged()
+	if not browser.showing or browser.callback then return end
+	local selected = editor_main.getSelectedElements()
+	browser.selected = {}
+	for _, element in ipairs(selected) do browser.selected[element] = true end
+	local list = gui.gridlist
+	for index = list.startKey, math.min(list.rowCount, list.startKey + list.visibleRows - 1) do
+		list.styleRow(list.gridlist, index - list.startKey, list.rowList[index])
+	end
+	list:highlightSelection()
+	guiSetEnabled(gui.restore, canRestore(selectedElement()))
+	updateCheckbox()
+end
+
+function browser.resultsChanged()
+	if browser.callback then return end
+	browser.selectionChanged()
+	local primary = editor_main.getSelectedElement()
+	local first
+	for index, row in ipairs(gui.gridlist.rowList) do
+		if row.element == primary then first = index break end
+		if not first and browser.selected[row.element] then first = index end
+	end
+	if first then
+		gui.gridlist.selected = first
+		gui.gridlist:centre(first)
+		gui.gridlist:highlightSelection()
+		guiSetEnabled(gui.restore, canRestore(selectedElement()))
+	end
+end
+
+function browser.selectAllClick()
+	if not browser.showing or browser.callback then return end
+	local state = guiCheckBoxGetSelected(gui.selectAll)
+	browser.flushSearch()
+	browser.clearIsolation()
+	cancelAutoSnap()
+	local elements = {}
+	for _, row in ipairs(gui.gridlist.rowList) do
+		if state or browser.selected[row.element] then elements[#elements + 1] = row.element end
+	end
+	if #elements > 0 then editor_main.setElementsSelected(elements, state) end
+	updateCheckbox()
+end
+
+function browser.multiSelectDown()
+	return exports.editor_main:isMultiSelectDown()
+end
+
+function browser.gridlistClick(_, button)
 	local element = selectedElement()
 	if element and not browser.callback then
-		if editor_main.getSelectedElement() ~= element or editor_main.getSubmode() ~= 2 then
+		local additive = button == "left" and browser.multiSelectDown()
+		if additive then browser.clearIsolation() end
+		if button == "left" and not isolated and browser.selected[element] then
+			editor_main.setElementsSelected({element}, false)
+			cancelAutoSnap()
+			return
+		elseif button == "left" and not isolated and editor_main.isGroupSelectable(element) then
+			editor_main.setElementsSelected({element}, true)
+		elseif button == "left" and editor_main.isElementLocked(element) then
+			outputMessage("Unlock this element before selecting it.", 255, 180, 0)
+			return
+		elseif additive then
+			outputMessage("This element cannot be added to the selection.", 255, 180, 0)
+			return
+		elseif editor_main.getSelectedElement() ~= element or editor_main.getSubmode() ~= 2 then
 			editor_main.selectElement(element, 2, false, true, false, true)
 		end
 	end
@@ -76,6 +154,7 @@ function browser.gridlistClick()
 end
 
 function browser.doubleClick()
+	if browser.multiSelectDown() then return end
 	local element = selectedElement()
 	if element and not browser.callback then editor_main.selectElement(element, 2) end
 end
@@ -88,9 +167,10 @@ function restoreSelectedElement()
 end
 
 local function listen(handler)
+	handler("onEditorSelectionChanged", localPlayer, browser.selectionChanged)
 	handler("onClientGUIWorldClick", root, browser.searchClick)
-	handler("onClientElementCreate", root, browser.prepareSearch)
-	handler("onClientElementDestroyed", root, browser.prepareSearch)
+	handler("onClientElementCreate", root, browser.queueRefresh)
+	handler("onClientElementDestroyed", root, browser.queueRefresh)
 end
 
 function showCurrentBrowser(elementArray, ignoredElements, elementType, resourceName, callback, restore)
@@ -107,6 +187,10 @@ function showCurrentBrowser(elementArray, ignoredElements, elementType, resource
 		browser.ignored[element] = true
 	end
 	browser.callback = callback
+	guiGridListSetSelectionMode(gui.gridlist.gridlist, callback and 0 or 1)
+	browser.selected = {}
+	guiSetVisible(gui.selectAll, not callback)
+	gui.resize()
 	guiSetText(gui.close, callback and "OK" or "Close")
 	browser.update(elementType, resourceName)
 	gui.gridlist:enable(GUIState.controls.currentelements_up, GUIState.controls.currentelements_down)
@@ -121,6 +205,7 @@ function closeCurrentBrowser()
 	local callback = browser.callback
 	local element = selectedElement()
 	browser.callback = nil
+	browser.selected = nil
 	browser.allowedTypes = nil
 	browser.ignored = {}
 	listen(removeEventHandler)

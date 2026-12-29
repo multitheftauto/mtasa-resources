@@ -8,6 +8,7 @@ local DOUBLE_CLICK_MAX_DELAY = 500
 local CURSOR_DRAG_PIXELS, CAMERA_DRAG_DISTANCE = 5, 2
 
 function editor.cancelClick()
+	if editor.box then editor.cancelBox() end
 	press, lastClick = nil, nil
 end
 
@@ -22,13 +23,15 @@ addEventHandler("onClientElementDestroy", root, cancelRemovedClick)
 addEventHandler("onClientElementDestroyed", root, cancelRemovedClick)
 
 function keyboardUndo()
-	if getKeyState("lctrl") or getKeyState("rctrl") then
+	if editor.modifierDown("history") then
+		if Group.active then return dropElement(true, false, "undo") end
 		return triggerServerEvent("doUndo", localPlayer)
 	end
 end
 
 function keyboardRedo()
-	if getKeyState("lctrl") or getKeyState("rctrl") then
+	if editor.modifierDown("history") then
+		if Group.active then return dropElement(true, false, "redo") end
 		return triggerServerEvent("doRedo", localPlayer)
 	end
 end
@@ -61,10 +64,26 @@ function processClick ( clickedElement, key, keyState, lookX, lookY, lookZ )
 			editor.cancelClick()
 			return
 		end
+		if key == "select_target_keyboard" and isMultiSelectDown() then
+			editor.cancelClick()
+			if editor.mode == editor.CURSOR_MODE then
+				-- Defer the toggle until release so a drag can start on a selected element.
+				press = {key = key, element = clickedElement, x = lookX, y = lookY}
+				editor.box = press
+			elseif clickedElement then
+				Group.toggle(clickedElement)
+			end
+			return
+		end
+		if editor.box then editor.cancelClick() end
+		if editor.selectedElement and editor.modifierDown("clone_drop") then
+			editor.cancelClick()
+			return dropElement(true, true)
+		end
 		local now = getTickCount()
 		press = {key = key, element = clickedElement, tick = now, x = lookX, y = lookY, z = lookZ}
 		if clickedElement then press.ancestor = edf.edfGetAncestor(clickedElement) end
-		if clickedElement and lastClick and lastClick.key == key and lastClick.element == clickedElement
+		if not Group.active and clickedElement and lastClick and lastClick.key == key and lastClick.element == clickedElement
 			and now - lastClick.tick <= DOUBLE_CLICK_MAX_DELAY then
 			lastClick = nil
 			if key == "select_target_keyboard" then press = nil end
@@ -74,6 +93,17 @@ function processClick ( clickedElement, key, keyState, lookX, lookY, lookZ )
 		return
 	end
 	if not press or press.key ~= key then return end
+	if editor.box then
+		editor.updateDrag(lookX, lookY)
+		local box = editor.box
+		editor.cancelClick()
+		if box.points then
+			editor.commitBox(box)
+		elseif isElement(box.element) then
+			Group.toggle(box.element)
+		end
+		return
+	end
 	if press.dragged then
 		local dragged = press.dragged
 		press = nil
@@ -90,6 +120,9 @@ function processClick ( clickedElement, key, keyState, lookX, lookY, lookZ )
 			return
 		end
 
+		if Group.active and Group.contains(edf.edfGetAncestor(clickedElement)) then
+			return Group.pick(clickedElement, key == "select_target_mouse" and editor.MOUSE_SUBMODE or editor.KEYBOARD_SUBMODE)
+		end
 		if editor.selectedElement ~= clickedElement and isElementLocked(edf.edfGetAncestor(clickedElement)) then
 			editor_gui.outputMessage("This element is locked, Press '"..editor.controls["lock_selected_element"]:upper().."' to unlock it.", 255,255,255)
 			return false
@@ -105,6 +138,7 @@ function processClick ( clickedElement, key, keyState, lookX, lookY, lookZ )
 			if (key == "select_target_mouse") then
 				dropElement(true,true)
 			elseif (key == "select_target_keyboard") then
+				if Group.active then return Group.pick(editor.selectedElement, editor.KEYBOARD_SUBMODE) end
 				local reselect = editor.selectedElement
 				selectElement(reselect, editor.KEYBOARD_SUBMODE, false, true, true)
 			end
@@ -133,7 +167,14 @@ end
 
 -- Cursor coordinates are pixels. Freecam uses the camera's world-space target.
 function editor.updateDrag(x, y, z)
-	if not press or press.dragged or not press.element or editor.suspended then return end
+	if not press or editor.suspended then return end
+	if editor.box then
+		if press.points or (x - press.x)^2 + (y - press.y)^2 > CURSOR_DRAG_PIXELS^2 then
+			editor.updateBox(x, y)
+		end
+		return
+	end
+	if press.dragged or not press.element then return end
 	if getTickCount() - press.tick < DRAG_MINIMUM_CLICK_TIME then return end
 	local camera = editor.mode == editor.CAMERA_MODE
 	if camera and editor.selectedElement then return end
@@ -146,7 +187,8 @@ function editor.updateDrag(x, y, z)
 		editor.cancelClick()
 		return
 	end
-	if selectElement(element, editor.MOUSE_SUBMODE) and press then
+	local pick = Group.active and Group.contains(edf.edfGetAncestor(element)) and Group.pick or selectElement
+	if pick(element, editor.MOUSE_SUBMODE) and press then
 		press.dragged = editor.selectedElement
 	else
 		editor.cancelClick()
@@ -207,8 +249,9 @@ function mouseButtonToKeyName( buttonName )
 end
 
 function getControlFromMouseKey( mouseKey )
-	if mouseKey == editor.controls.select_target_keyboard then return "select_target_keyboard"
-	elseif mouseKey == editor.controls.select_target_mouse then return "select_target_mouse"
+	if not mouseKey then return end
+	if mouseKey == editor.boundKey("select_target_keyboard") then return "select_target_keyboard"
+	elseif mouseKey == editor.boundKey("select_target_mouse") then return "select_target_mouse"
 	end
 end
 
@@ -227,6 +270,8 @@ local function updateInputBindings(commandHandler, controlHandler, commandsOnly)
 	controlHandler("destroy_selected_element", "down", destroySelectedElement)
 	controlHandler("clone_selected_element", "down", cloneSelectedElement)
 	controlHandler("drop_selected_element", "down", dropElement)
+	controlHandler("cancel_group", "down", Group.cancel)
+	controlHandler("toggle_group_pivot", "down", Group.togglePivot)
 	controlHandler("undo", "down", keyboardUndo)
 	controlHandler("redo", "down", keyboardRedo)
 	controlHandler("high_sensitivity_mode", "down", toggleSensitivityMode)

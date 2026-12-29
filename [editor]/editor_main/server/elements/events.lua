@@ -16,6 +16,27 @@ addEventHandler("doDestroyElement", root, function(forced)
 	end
 end)
 
+addEvent("editor:selectGroup", true)
+addEventHandler("editor:selectGroup", resourceRoot, function(id, elements)
+	if not client or type(id) ~= "number" then return end
+	if not ElementEdit.selectGroup(client, id, elements) then
+		triggerClientEvent(client, "editor:groupRejected", resourceRoot, id)
+	end
+end, false)
+
+addEvent("editor:finishGroup", true)
+addEventHandler("editor:finishGroup", resourceRoot, function(id, changes, operation, properties)
+	if not client or type(id) ~= "number" then return end
+	-- Release all locks and commit the preview before replaying history.
+	if not ElementEdit.finishGroup(client, id, changes, operation, properties) then
+		triggerClientEvent(client, "editor:groupRejected", resourceRoot, id)
+	elseif operation == "undo" then
+		undo(client)
+	elseif operation == "redo" then
+		redo(client)
+	end
+end, false)
+
 addEventHandler("onElementSelect", root, function()
 	if client then ElementEdit.select(client, source) end
 end)

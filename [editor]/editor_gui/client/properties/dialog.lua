@@ -30,13 +30,13 @@ function ui.close()
 		removeEventHandler("onClientClick", root, enableOK)
 		waitingForRelease = false
 	end
-	if isElement(ui.element) then
+	if not ui.bulk and isElement(ui.element) then
 		removeEventHandler("onClientElementDataChange", ui.element, updateID)
 	end
 	ui.hideActions()
 	ui.stopTooltips()
 	ui.clearControls()
-	ui.creation = nil
+	ui.creation, ui.bulk = nil, nil
 	ui.element, ui.elementType, ui.resourceName, ui.creating = nil, nil, nil, false
 	editor_main.showCursor(false)
 	editor_main.resume()
@@ -72,14 +72,30 @@ end
 -- The exported creation form receives a type and resource instead of an element.
 function openPropertiesBox(element, resourceName, shortcut, parameters, attach, creationShortcut)
 	if ui.open then return false end
+	local bulk = isElement(element) and editor_main.getGroupPropertyFields()
+	if bulk then
+		bulk.elements = editor_main.getSelectedElements()
+		if element ~= bulk.elements[1] or not next(bulk.fields) then
+			outputMessage("This selection has no shared editable properties.", 255, 180, 0)
+			return false
+		end
+	end
 	GUIState.tutorial.advance("properties")
 	closeCurrentBrowser()
 	editor_main.suspend(true)
 	editor_main.showCursor(true)
 
+	ui.bulk = bulk
 	ui.changed = nil
 	ui.creating = type(element) == "string" and type(resourceName) == "string"
-	if ui.creating then
+	if bulk then
+		ui.element = element
+		ui.elementType = getElementType(element)
+		for _, member in ipairs(bulk.elements) do
+			if getElementType(member) ~= ui.elementType then ui.elementType = "Multiple types" break end
+		end
+		guiSetText(ui.window, "PROPERTIES: " .. #bulk.elements .. " selected")
+	elseif ui.creating then
 		ui.elementType, ui.resourceName = element, resourceName
 		ui.creation = {parameters = parameters or {}, attach = attach ~= false, shortcut = creationShortcut}
 		guiSetText(ui.window, "NEW ELEMENT: " .. element)
@@ -94,13 +110,15 @@ function openPropertiesBox(element, resourceName, shortcut, parameters, attach, 
 		addEventHandler("onClientElementDataChange", element, updateID)
 	end
 	guiSetText(ui.typeLabel, ui.elementType)
-	guiSetVisible(ui.id, not ui.creating)
-	guiSetVisible(ui.idLabel, not ui.creating)
-	guiSetVisible(ui.btnPullout, not ui.creating)
-	guiSetVisible(ui.parentLabel, not ui.creating)
-	for _, widget in pairs(ui.parent.GUI) do guiSetVisible(widget, not ui.creating) end
+	local single = not ui.creating and not bulk
+	guiSetVisible(ui.bulkHint, bulk ~= false and bulk ~= nil)
+	guiSetVisible(ui.id, single)
+	guiSetVisible(ui.idLabel, single)
+	guiSetVisible(ui.btnPullout, single)
+	guiSetVisible(ui.parentLabel, single)
+	for _, widget in pairs(ui.parent.GUI) do guiSetVisible(widget, single) end
 	ui.buildFields(ui.elementType, ui.resourceName)
-	ui.setChanged(ui.creating)
+	ui.setChanged(not single)
 
 	waitingForRelease = getKeyState("mouse1")
 	if waitingForRelease then
@@ -110,5 +128,5 @@ function openPropertiesBox(element, resourceName, shortcut, parameters, attach, 
 	guiSetInputEnabled(true)
 	guiSetVisible(ui.window, true)
 	ui.open = true
-	if shortcut then focusShortcut(element, shortcut) end
+	if shortcut and not bulk then focusShortcut(element, shortcut) end
 end

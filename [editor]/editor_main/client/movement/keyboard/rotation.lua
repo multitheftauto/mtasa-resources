@@ -42,15 +42,16 @@ end
 local function rotateAxis(state, axis, positive, negative, speed, world)
 	if not positive and not negative then return end
 	local angle = positive and speed or -speed
+	if Group.active then return Group.rotate(state, axis, angle, world) end
 	state.rx, state.ry, state.rz = applyIncrementalRotation(state.element, axis, angle, world)
 end
 
 function keyboard.rotate(state, kind, world)
-	if not state.rx then return end
+	if not state.rx and not Group.active then return end
 	local speed, precision = Movement.rotationSpeed()
 	local right = pressed(state, "element_move_right", precision)
 	local left = pressed(state, "element_move_left", precision)
-	if kind == "ped" or kind == "player" then
+	if not Group.active and (kind == "ped" or kind == "player") then
 		local heading = (state.rz - (right and speed or 0) + (left and speed or 0)) % 360
 		if heading ~= state.rz and kind == "ped" then setHeading(state.element, -heading % 360) end
 		state.rz = heading
@@ -69,6 +70,7 @@ function keyboard.rotate(state, kind, world)
 end
 
 function keyboard.resetRotation(state, kind)
+	if Group.active then return Group.reset(state) end
 	if not state.rx then return end
 	if kind == "ped" then
 		state.rz = 0
@@ -84,6 +86,7 @@ end
 function keyboard.rotateWheel(state, key)
 	local speed = Movement.rotationSpeed()
 	if key == "quick_rotate_decrease" then speed = -speed end
+	if Group.active then return Group.rotate(state, "yaw", speed, not getCommandState("mod_rotate_local")) end
 	keyboard.readRotation(state)
 	local element = state.element
 	local kind = getElementType(element)

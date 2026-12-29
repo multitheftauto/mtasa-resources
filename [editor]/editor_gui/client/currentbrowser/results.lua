@@ -55,6 +55,7 @@ function browser.prepareSearch()
 		end
 	end
 	gui.gridlist:setRows(rows)
+	browser.resultsChanged()
 end
 
 function browser.allowsType(types, name, resource)

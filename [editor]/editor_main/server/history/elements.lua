@@ -11,7 +11,25 @@ local function detachReferences(action, resource, kind, name)
 	end
 end
 
-local function hide(action)
+-- Build once for each group hide, including redo and undo of a clone.
+-- EDF property references below stay live because destroy handlers can splice them.
+local function childrenOf(element, batch)
+	if not batch then return getElementChildren(EditorState.map.container) end
+	if not batch.children then
+		batch.children = {}
+		for _, child in ipairs(getElementChildren(EditorState.map.container)) do
+			local parent = getElementData(child, "me:parent", false)
+			if parent then
+				local children = batch.children[parent] or {}
+				children[#children + 1] = child
+				batch.children[parent] = children
+			end
+		end
+	end
+	return batch.children[element] or {}
+end
+
+local function hide(action, batch)
 	local element = action.element
 	if not edf.edfSetElementDimension(element, getWorkingDimension() + 1) then return false end
 	action.hidden = true
@@ -19,8 +37,8 @@ local function hide(action)
 	history.justCreated[element] = nil
 	action.children = {}
 	-- Map parents are logical links between direct children of the container.
-	for _, child in ipairs(getElementChildren(EditorState.map.container)) do
-		if getElementData(child, "me:parent", false) == element then
+	for _, child in ipairs(childrenOf(element, batch)) do
+		if isElement(child) and getElementData(child, "me:parent", false) == element then
 			table.insert(action.children, child)
 			setElementData(child, "me:parent", nil)
 		end
@@ -63,9 +81,9 @@ local function show(action)
 	return true
 end
 
-local function apply(action, forward)
+local function apply(action, forward, batch)
 	if forward == (action.kind == "create") then return show(action) end
-	return hide(action)
+	return hide(action, batch)
 end
 
 function history.created(element, placing)
@@ -73,9 +91,9 @@ function history.created(element, placing)
 	history.record({ kind = "create", element = element, apply = apply })
 end
 
-function history.delete(element)
+function history.delete(element, batch)
 	local action = { kind = "delete", element = element, apply = apply }
-	if not hide(action) then return false end
+	if not hide(action, batch) then return false end
 	history.record(action)
 	return true
 end

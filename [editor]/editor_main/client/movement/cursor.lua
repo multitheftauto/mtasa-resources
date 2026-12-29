@@ -92,6 +92,7 @@ local function rotateSelection(state, key)
 	local speed = Movement.rotationSpeed()
 	if key == "quick_rotate_decrease" then speed = -speed end
 
+	if Group.active then return Group.rotate(state, "yaw", speed, not getCommandState("mod_rotate_local")) end
 	if getElementType(element) ~= "ped" then
 		local _, _, rz = applyIncrementalRotation(element, "yaw", speed, not getCommandState("mod_rotate_local"))
 		-- Attached peds do not inherit their parent's rotation.
@@ -118,7 +119,7 @@ local function setup(mode, cursor)
 	end
 
 	local function update(x, y)
-		if not state or not enabled then return end
+		if EditorState.box or not state or not enabled then return end
 		if not isElement(state.element) then
 			mode.detachElement()
 			return
@@ -148,14 +149,14 @@ local function setup(mode, cursor)
 	end
 
 	local function rotate(key)
-		if not state or not state.rotatable then return end
+		if EditorState.box or not state or (not state.rotatable and not Group.active) then return end
 		if not getCommandState("mod_rotate") and not getCommandState("mod_rotate_local") then return end
 		if not isElement(state.element) then return end
 		rotateSelection(state, key)
 	end
 
 	local function zoom(key)
-		if Movement.zoom(key) and cursor then update() end
+		if not EditorState.box and Movement.zoom(key) and cursor then update() end
 	end
 
 	local function bindWheel(bind)

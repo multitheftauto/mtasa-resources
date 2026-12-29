@@ -52,6 +52,7 @@ end
 
 function ElementEdit.select(player, element)
 	if not player or not ElementEdit.canEdit(player, "select", element) then return false end
+	ElementEdit.releaseGroup(player, true)
 	local previous = ElementEdit.selection(player)
 	if previous == element and history.selected[element] then return true end
 	if previous then ElementEdit.drop(player, previous) end
@@ -73,13 +74,13 @@ function ElementEdit.drop(player, element, changes, releaseLock)
 	return ok
 end
 
-function ElementEdit.delete(player, element)
+function ElementEdit.delete(player, element, batch)
 	local allowed = ElementEdit.canEdit(player, "delete", element)
 	if element and ElementEdit.selection(player) == element then
 		ElementEdit.drop(player, element)
 	end
 	if not allowed then return false end
-	if not history.delete(element) then
+	if not history.delete(element, batch) then
 		if player then editor_gui.outputMessage("Unable to delete this element.", player, 255, 0, 0) end
 		return false
 	end

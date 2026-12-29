@@ -111,14 +111,14 @@ local function validMovement(element, changes)
 	return true
 end
 
-function ElementEdit.move(player, element, changes)
+function ElementEdit.move(player, element, changes, startState)
 	if not ElementEdit.canEdit(player, "move", element) then return false end
 	if type(changes) ~= "table" or not validMovement(element, changes) then return false end
 
 	-- Camera switches and the final drop share a single selection snapshot.
 	-- A direct edit outside a selection is a complete move on its own.
 	local standalone = not history.selected[element]
-	local before = history.captureMovement(element)
+	local before = startState or history.captureMovement(element)
 	if standalone then history.beginMovement(element, before) end
 	-- Apply position before marker targets and roll back failed batches.
 	for _, field in ipairs(movementFields) do

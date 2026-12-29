@@ -32,6 +32,7 @@ addEventHandler("doSelectElement", root,
 function pickupSelectedElement()
 	if ( editor.submode == editor.KEYBOARD_SUBMODE ) then
 		local element = editor.selectedElement
+		if Group.active then return Group.pick(element, editor.MOUSE_SUBMODE) end
 		selectElement(element,editor.MOUSE_SUBMODE)
 	end
 end
@@ -58,7 +59,7 @@ function Movement.getForSubmode(submode)
 end
 
 -- PUBLIC
-function selectElement(element, submode, shortcut, dropreleaseLock, dropclonedrop, ignoreProperties)
+function selectElement(element, submode, shortcut, dropreleaseLock, dropclonedrop, ignoreProperties, group)
 	local openProperties
 	submode = submode or editor.submode
 
@@ -105,6 +106,7 @@ function selectElement(element, submode, shortcut, dropreleaseLock, dropclonedro
 		assert(movement.attachElement(handle), "movement failed when attaching element: " .. tostring(getElementType(element)))
 	end
 
+	Group.cancelPendingClone()
 	editor.submode = submode
 	editor.selectedPart = handle
 	editor.selectedElement = element
@@ -123,7 +125,9 @@ function selectElement(element, submode, shortcut, dropreleaseLock, dropclonedro
 	end
 
 	-- fix for local elements
-	if not isElementLocal(element) then
+	if group then
+		Group.begin(group, disableRepresentationCollisions)
+	elseif not isElementLocal(element) then
 		Movement.begin(handle)
 		triggerServerEvent("onElementSelect", element)
 	end
@@ -134,6 +138,7 @@ function selectElement(element, submode, shortcut, dropreleaseLock, dropclonedro
 		end
 	end
 
+	Group.updateHUD()
 	outputConsole("Attached element: " .. getElementType(element))
 	return true
 end
@@ -154,7 +159,7 @@ local function detachSelection()
 	end
 end
 
-function dropElement(releaseLock,clonedrop)
+function dropElement(releaseLock,clonedrop,operation,properties)
 	if not editor.selectedElement or not isElement(editor.selectedElement) then
 		return false
 	end
@@ -167,7 +172,13 @@ function dropElement(releaseLock,clonedrop)
 	end
 
 	detachSelection()
-	Movement.sync(editor.selectedElement, editor.selectedPart, true, releaseLock)
+	local grouped = Group.active
+	local clone = clonedrop and EditorState.modifierDown("clone_drop")
+	if grouped then
+		Group.finish(operation or (clone and "clone"), clone, properties)
+	else
+		Movement.sync(editor.selectedElement, editor.selectedPart, true, releaseLock)
+	end
 
 	-- Clear rotation as it can be rotated by other players
 	clearElementQuat(editor.selectedElement)
@@ -176,9 +187,10 @@ function dropElement(releaseLock,clonedrop)
 	editor.selectedElement = false
 	editor.selectedPart = false
 
+	Group.updateHUD()
 	outputConsole("Detached element.")
 
-	if getCommandState("clone_drop_modifier") and clonedrop then
+	if clone and not grouped then
 		return doCloneElement(droppedElement)
 	else
 		return true
@@ -194,6 +206,7 @@ function getSubmode()
 end
 
 function destroySelectedElement(key)
+	if Group.active then return dropElement(true, false, "delete") end
 	if key then
 		editor_gui.restoreSelectedElement()
 	end
@@ -220,6 +233,7 @@ function createElement_cmd(cmd, elementType, resourceName)
 end
 
 function cloneSelectedElement()
+	if Group.active then return dropElement(true, false, "clone") end
 	if editor.selectedElement then
 		if editor.submode == editor.KEYBOARD_SUBMODE then
 			editor_gui.outputMessage ( "WARNING: The selected element has been cloned on top of itself.", 255, 130, 0 )
@@ -251,6 +265,13 @@ end
 
 addEventHandler("onClientElementDestroy", root, function()
 	g_lock[source] = nil
+	if Group.contains(source) then
+		detachSelection()
+		Group.finish("cancel")
+		editor.selectedElement, editor.selectedPart = false, false
+		Group.updateHUD()
+		return
+	end
 	disabledCollisions[source] = nil
 	if source ~= editor.selectedElement and source ~= editor.selectedPart then return end
 	detachSelection()
@@ -258,6 +279,7 @@ addEventHandler("onClientElementDestroy", root, function()
 		Movement.sync(editor.selectedElement, nil, true, true)
 	end
 	editor.selectedElement, editor.selectedPart = false, false
+	Group.updateHUD()
 end)
 
 function updateArrowMarker( element )

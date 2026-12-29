@@ -52,6 +52,14 @@ Options = {
 				{name = "slowElemRotate", xml = "rotate_slow_speed", default = 0.25, label = "Slow element rotation speed:", min = 0.01, max = 0.5},
 			},
 		},
+		{title = "Multi-select",
+			{
+				{name = "multiSelectHelp", xml = "multiselect_help", default = "Full", label = "Help panel:", rows = {"Full", "Compact", "Off"}},
+			},
+			{
+				{name = "multiSelectPivot", xml = "multiselect_pivot", default = "Centre", label = "Default rotation pivot:", rows = {"Centre", "Primary", "Individual"}},
+			},
+		},
 		{title = "Advanced",
 			{
 				{name = "randomizeRotation", xml = "enablerandomrot", default = false, label = "Randomize rotation on element creation"},

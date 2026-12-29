@@ -33,15 +33,22 @@ local function setupSearch(browser)
 		editing = false
 	end
 
+	local function refresh()
+		timer = nil
+		browser.prepareSearch()
+	end
+
+	-- A group create/delete can emit hundreds of events in the same frame.
+	function browser.queueRefresh()
+		if not timer then timer = setTimer(refresh, 50, 1) end
+	end
+
 	function browser.searchChanged()
 		if changing or not (browser.session or browser.showing) then return end
 		local text = guiGetText(gui.search)
 		if text == "Search..." then return end
 		browser.cancelSearch()
-		timer = setTimer(function()
-			timer = nil
-			browser.prepareSearch()
-		end, 250, 1)
+		timer = setTimer(refresh, 250, 1)
 	end
 
 	function browser.searchClick()

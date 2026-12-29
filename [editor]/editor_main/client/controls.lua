@@ -29,13 +29,20 @@ local defaultControls = {
 {	name="camera_move_right",		key ="d",				friendlyName="Camera strafe right"				},
 {	name="toggle_gui_display",		key ="F4",				friendlyName="Toggle GUI Display"				},
 {	name="reset_rotation",			key ="r",				friendlyName="Reset Rotation (Rotate Modifier)"	},
-{	name="clone_drop_modifier",		key ="lctrl",			friendlyName="Clone Drop Modifier"				},
+{	name="multi_select_modifier",	key ="lctrl",			friendlyName="Multi-select Modifier"			},
+{	name="multi_select_alt",		key ="rctrl",			friendlyName="Multi-select Modifier (Secondary)"	},
+{	name="cancel_group",			key ="backspace",		friendlyName="Cancel Multi-select Changes"		},
+{	name="clone_drop_alt",			key ="rshift",			friendlyName="Clone Drop Modifier (Secondary)"	},
+{	name="clone_drop_modifier",		key ="lshift",			friendlyName="Clone Drop Modifier"				},
 {	name="clone_selected_element",	key ="c",				friendlyName="Clone Selected Element"			},
 {	name="pickup_selected_element",	key ="F2",				friendlyName="Pickup selected element"			},
 {	name="drop_selected_element",	key ="space",			friendlyName="Drop Selected Element"			},
 {	name="destroy_selected_element",key ="delete",			friendlyName="Destroy element"					},
+{	name="history_modifier",		key ="lctrl",			friendlyName="Undo/Redo Modifier"				},
+{	name="history_alt",				key ="rctrl",			friendlyName="Undo/Redo Modifier (Secondary)"		},
 {	name="undo",					key ="z",				friendlyName="Undo"								},
 {	name="redo",					key ="y",				friendlyName="Redo"								},
+{	name="toggle_group_pivot",		key ="p",				friendlyName="Toggle Group Pivot"				},
 {	name="properties_toggle",		key ="F3",				friendlyName="Show Properties Box"				},
 {	name="edf_next",				key ="mouse_wheel_up",	friendlyName="EDF Next resource"				},
 {	name="edf_prev",				key ="mouse_wheel_down",friendlyName="EDF Prev resource"				},
@@ -51,13 +58,35 @@ local defaultControls = {
 {	name="lock_selected_element",		key ="l",				friendlyName="Lock/Unlock Selected Element"			},
 
 }
+local commandNames = {}
 EditorState.controls = {}
 for i,control in ipairs(defaultControls) do
 	EditorState.controls[control.name] = control.key
+	commandNames[control.name] = control.friendlyName
 end
 
-function getControls()
-	return EditorState.controls
+function EditorState.boundKey(control)
+	return getKeyBoundToCommand(commandNames[control])
+end
+
+function getControls(live)
+	if not live then return EditorState.controls end
+	local keys = {}
+	for control in pairs(commandNames) do
+		keys[control] = EditorState.boundKey(control) or "-"
+	end
+	return keys
+end
+
+-- Cursor clicks and Current Elements can arrive while command events are suspended.
+function EditorState.modifierDown(name)
+	local key = EditorState.boundKey(name .. "_modifier")
+	local secondary = EditorState.boundKey(name .. "_alt")
+	return (key and getKeyState(key)) or (secondary and getKeyState(secondary)) or false
+end
+
+function isMultiSelectDown()
+	return EditorState.modifierDown("multi_select")
 end
 
 addEvent("onControlPressed")

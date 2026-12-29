@@ -31,7 +31,11 @@ local function changed()
 	editor_main.updateArrowMarker()
 end
 
-local function addControl(field, definition, value, preview)
+local function bulkChanged(control)
+	if not control.cancelled then guiCheckBoxSetSelected(control.caption, true) end
+end
+
+local function addControl(field, definition, value, preview, mixed)
 	local kind = definition.datatype
 	local prototype = editingControl[kind]
 	if not prototype then
@@ -41,17 +45,20 @@ local function addControl(field, definition, value, preview)
 
 	local label = definition.friendlyname or field
 	local parameters = ui.fieldOptions(nextY)
+	if ui.bulk then
+		parameters.x, parameters.width = parameters.x + 40, parameters.width - 40
+	end
 	parameters.window, parameters.dropHeight = ui.window, 200
 	parameters.label, parameters.datafield = label, field
 	parameters.validvalues, parameters.value = definition.validvalues, value
 	local model
 	if prototype == editingControl.vehicleupgrades then
-		model = findField("model")
+		if not ui.bulk then model = findField("model") end
 		parameters.vehicle = ui.element or (model and model:getValue())
 	end
 
 	local control = prototype:create(parameters)
-	control:addChangeHandler(changed)
+	control:addChangeHandler(ui.bulk and bulkChanged or changed)
 	if kind == "number" or kind == "integer" or kind == "natural" then
 		control.numeric = true
 		control.required = definition.required
@@ -66,14 +73,23 @@ local function addControl(field, definition, value, preview)
 			control:setVehicle(ui.element or model:getValue())
 		end)
 	end
-	if field == "model" and ui.element and (ui.elementType == "object" or ui.elementType == "vehicle") then
+	if not ui.bulk and field == "model" and ui.element and (ui.elementType == "object" or ui.elementType == "vehicle") then
 		adjustModelHeight(control, ui.element)
 	end
 
 	table.insert(ui.controls, control)
 	control.originalValue = control:getValue()
 	local height = prototype.default.height
-	control.caption = ui.caption(label, nextY, height)
+	if ui.bulk then
+		control.caption = guiCreateCheckBox(10, nextY, 118, 23, label, false, false, ui.pane)
+		if mixed then
+			control.GUI.mixed = guiCreateLabel(30, nextY + 21, 96, 17, "Mixed", false, ui.pane)
+			guiLabelSetColor(control.GUI.mixed, 255, 203, 96)
+			height = math.max(height, 38)
+		end
+	else
+		control.caption = ui.caption(label, nextY, height)
+	end
 	ui.describeControl(control, control.caption, definition.description)
 	nextY = nextY + height + 5
 	contentHeight = math.max(contentHeight, nextY + (dropdown[kind] and 205 or 0))
@@ -184,18 +200,39 @@ local function addSelectionLock(element)
 	end)
 end
 
+local function addBulkControl(name, field)
+	local value = editField(ui.element, name, field.datatype)
+	local mixed = false
+	for i = 2, #ui.bulk.elements do
+		local other = editField(ui.bulk.elements[i], name, field.datatype)
+		if not ui.equalValues(value, other) then
+			mixed = true
+			break
+		end
+	end
+	addControl(name, field, value, nil, mixed)
+end
+
 function ui.buildFields(elementType, resourceName)
-	local resource = definitions[resourceName] or definitions.editor_main
-	local definition = assert(resource and resource[elementType], "Missing EDF for " .. elementType)
 	local element = ui.element
-	if element then setupParent(element, definition) end
+	local data
+	if ui.bulk then
+		data = ui.bulk.fields
+	else
+		local resource = definitions[resourceName] or definitions.editor_main
+		local definition = assert(resource and resource[elementType], "Missing EDF for " .. elementType)
+		if element then setupParent(element, definition) end
+		data = definition.data
+	end
 
 	local fields = {}
-	for name in pairs(definition.data) do table.insert(fields, name) end
-	table.sort(fields, function(a, b) return definition.data[a].index < definition.data[b].index end)
+	for name in pairs(data) do table.insert(fields, name) end
+	table.sort(fields, function(a, b) return data[a].index < data[b].index end)
 	for _, name in ipairs(fields) do
-		local field = definition.data[name]
-		if supportsModel(element, field.validModels) then
+		local field = data[name]
+		if ui.bulk then
+			addBulkControl(name, field)
+		elseif supportsModel(element, field.validModels) then
 			local value, preview
 			if element then
 				value, preview = editField(element, name, field.datatype)
@@ -206,6 +243,6 @@ function ui.buildFields(elementType, resourceName)
 			addControl(name, field, value, preview)
 		end
 	end
-	if element then addSelectionLock(element) end
+	if element and not ui.bulk then addSelectionLock(element) end
 	ui.sizeContent(math.max(nextY, contentHeight))
 end

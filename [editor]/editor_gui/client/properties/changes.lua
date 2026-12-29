@@ -12,6 +12,8 @@ local function equal(a, b)
 	return true
 end
 
+ui.equalValues = equal
+
 function ui.restorePreview()
 	for _, control in ipairs(ui.controls) do
 		local previous = control.originalValue
@@ -22,7 +24,7 @@ function ui.restorePreview()
 end
 
 function ui.cancel()
-	if ui.creating then return ui.close() end
+	if ui.creating or ui.bulk then return ui.close() end
 	ui.restorePreview()
 	ui.toggle()
 end
@@ -55,7 +57,30 @@ local function readHeader(element, before, after)
 	end
 end
 
+local function applyBulk()
+	local patch = {}
+	for _, control in ipairs(ui.controls) do
+		if guiCheckBoxGetSelected(control.caption) then
+			local value = control:getValue()
+			if value == nil then
+				outputMessage("Enter a value for " .. control.label .. ".", 255, 0, 0)
+				return false
+			end
+			patch[control.datafield] = value
+		end
+	end
+	if next(patch) then
+		local ok, message = editor_main.applyGroupProperties(ui.bulk.id, patch)
+		if not ok then
+			outputMessage(message or "Unable to apply these properties.", 255, 0, 0)
+			return false
+		end
+	end
+	ui.close()
+end
+
 function ui.apply()
+	if ui.bulk then return applyBulk() end
 	for _, control in ipairs(ui.controls) do
 		if control.numeric and control:getValue() == nil and (control.required or control.originalValue ~= nil
 			or guiGetText(control.GUI.editField) ~= "") then

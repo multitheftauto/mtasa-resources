@@ -50,6 +50,8 @@ local function createHeader()
 	ui.caption("type", top, labelHeight)
 	ui.typeLabel = guiCreateLabel(fieldX, top, fieldWidth, labelHeight, "", false, ui.pane)
 	guiLabelSetVerticalAlign(ui.typeLabel, "center")
+	ui.bulkHint = guiCreateLabel(left, top + labelHeight, paneWidth - 2 * left, 43,
+		"Only checked properties will be applied.\nMixed fields show the primary value.", false, ui.pane)
 	ui.idLabel = ui.caption("ID", top + labelHeight, labelHeight)
 	ui.id = guiCreateEdit(fieldX, top + labelHeight, fieldWidth, labelHeight, "", false, ui.pane)
 	addEventHandler("onClientGUIChanged", ui.id, markChanged, false)

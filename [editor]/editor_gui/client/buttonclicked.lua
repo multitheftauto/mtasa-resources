@@ -26,7 +26,12 @@ function newCallback(result)
 end
 
 local function history(event)
-	if editor_main.getSelectedElement() then return playEditorSound(32) end
+	if editor_main.getSelectedElement() then
+		if #editor_main.getSelectedElements() > 1 then
+			return editor_main.dropElement(true, false, event == "doUndo" and "undo" or "redo")
+		end
+		return playEditorSound(32)
+	end
 	triggerServerEvent(event, localPlayer)
 end
 

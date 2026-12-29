@@ -28,11 +28,11 @@ function browserList:setRows(rows)
 	return true
 end
 
-function browserList:setSelected(index)
+function browserList:setSelected(index, button)
 	if not self.rowList[index] then index = 0 end
 	self.selected = index
 	self:highlightSelection()
-	if self.callback then self.callback(index) end
+	if self.callback then self.callback(index, button) end
 	return true
 end
 

@@ -60,6 +60,7 @@ function Movement.setPosition(element, x, y, z)
 	if exports.editor_gui:sx_getOptionData("enablePrecisionSnap") then
 		x, y, z = snapVector(x, y, z, "precisionLevel")
 	end
+	if Group.active then return Group.translate(x, y, z) end
 	if exports.edf:isRotatableMarker(element) then
 		return exports.edf:edfSetElementPosition(element, x, y, z)
 	end
@@ -69,7 +70,7 @@ end
 -- Track the physical handle, but send changes against its selected EDF owner.
 local previous
 
-local function snapshot(handle)
+function Movement.snapshot(handle)
 	if not isElement(handle) or isElementLocal(handle) then return {} end
 	local kind = getElementType(handle)
 	local state = {position = {getElementPosition(handle)}}
@@ -88,7 +89,7 @@ local function snapshot(handle)
 end
 
 function Movement.begin(handle)
-	previous = snapshot(handle)
+	previous = Movement.snapshot(handle)
 end
 
 local function changed(value, old)
@@ -96,14 +97,20 @@ local function changed(value, old)
 	return value[1] ~= old[1] or value[2] ~= old[2] or value[3] ~= old[3]
 end
 
-function Movement.sync(element, handle, dropping, releaseLock)
-	if not isElement(element) or isElementLocal(element) then return end
-	local current = snapshot(handle)
+function Movement.changes(handle, previous)
+	local current = Movement.snapshot(handle)
 	local changes = {}
 	for field, value in pairs(current) do
 		if not previous or changed(value, previous[field]) then changes[field] = value end
 	end
 
+	return changes, current
+end
+
+function Movement.sync(element, handle, dropping, releaseLock)
+	if Group.active then return end
+	if not isElement(element) or isElementLocal(element) then return end
+	local changes, current = Movement.changes(handle, previous)
 	if dropping then
 		previous = nil
 		-- Even an unchanged selection must finish its history entry and unlock.

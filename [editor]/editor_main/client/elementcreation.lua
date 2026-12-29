@@ -1,4 +1,5 @@
 local elementDefinitions = {}
+EditorState.elementDefinitions = elementDefinitions
 
 addEventHandler("doLoadEDF", root,
 	function(definition, resourceName)

@@ -76,8 +76,8 @@ local function click(button, state)
 		if source == list.gridlist then
 			focus(list)
 			stopRepeat()
-			local row = guiGridListGetSelectedItem(source)
-			list:setSelected(row >= 0 and list.startKey + row or 0)
+			local row = list.clickedRow and list:clickedRow(button) or guiGridListGetSelectedItem(source)
+			list:setSelected(row >= 0 and list.startKey + row or 0, button)
 			-- Only the editor event carries a state. The native event sends coordinates.
 			if button == "right" and state == "down" and list.rightClick then list.rightClick(list.gridlist) end
 			return

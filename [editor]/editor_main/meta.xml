@@ -22,6 +22,7 @@
 
 	<!-- Shared resource interfaces and working dimension -->
 	<script src="shared.lua" type="shared" />
+	<script src="groupfields.lua" type="shared" />
 	<export function="getWorkingDimension" type="client" />
 	<export function="getWorkingDimension" type="server" />
 
@@ -39,6 +40,8 @@
 	<script src="client/movement/cursor.lua" type="client" />
 	<script src="client/targeting.lua" type="client" />
 	<script src="client/selection.lua" type="client" />
+	<script src="client/group.lua" type="client" />
+	<script src="client/rectangle.lua" type="client" />
 	<script src="client/worldobjects.lua" type="client" />
 	<script src="client/crosshair.lua" type="client" />
 	<script src="client/input.lua" type="client" />
@@ -50,6 +53,7 @@
 	<script src="server/elements/api.lua" type="server" />
 	<script src="server/elements/creation.lua" type="server" />
 	<script src="server/elements/changes.lua" type="server" />
+	<script src="server/elements/group.lua" type="server" />
 	<script src="server/elements/events.lua" type="server" />
 	<script src="server/import.lua" type="server" />
 
@@ -113,6 +117,11 @@
 	<export function="destroySelectedElement" type="client" />
 	<export function="setMode" type="client" />
 	<export function="setMaxSelectDistance" type="client" />
+	<export function="getSelectedElements" type="client" />
+	<export function="getGroupPropertyFields" type="client" />
+	<export function="applyGroupProperties" type="client" />
+	<export function="isGroupSelectable" type="client" />
+	<export function="setElementsSelected" type="client" />
 	<export function="getSelectedElement" type="client" />
 	<export function="getMode" type="client" />
 	<export function="getSubmode" type="client" />
@@ -127,6 +136,7 @@
 	<export function="undo" type="server" />
 	<export function="redo" type="server" />
 	<export function="getControls" type="client" />
+	<export function="isMultiSelectDown" type="client" />
 	<export function="doCreateElement" type="client" />
 	<export function="doCloneElement" type="client" />
 	<export function="setWorldClickEnabled" type="client" />
@@ -141,6 +151,7 @@
 	<export function="registerEditorElements" type="client" />
 	<export function="updateArrowMarker" type="client" />
 	<export function="setMovementOptions" type="client" />
+	<export function="setMultiSelectOptions" type="client" />
 	<export function="setMovementType" type="client" />
 	<export function="enableMouseOver" type="client" />
 	<export function="import" type="server" />

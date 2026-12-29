@@ -11,7 +11,7 @@ local function setMode(mode)
 end
 
 local function render()
-	if not state or isMTAWindowActive() or not isMTAWindowFocused() then return end
+	if EditorState.box or not state or isMTAWindowActive() or not isMTAWindowFocused() then return end
 	local element = state.element
 	if not isElement(element) then
 		keyboard.detachElement()
@@ -33,11 +33,11 @@ local function render()
 		setMode(relative and "rotate_local" or "rotate_world")
 		keyboard.rotate(state, kind, not relative)
 	end
-	keyboard.scale(state, kind)
+	if not Group.active then keyboard.scale(state, kind) end
 end
 
 local function rotateWithMouseWheel(key)
-	if not state or not isElement(state.element) then return end
+	if EditorState.box or not state or not isElement(state.element) then return end
 	if isCursorShowing() and exports.editor_gui:guiGetMouseOverElement() then return end
 	keyboard.rotateWheel(state, key)
 end
