@@ -156,7 +156,10 @@ local function editField(element, field, datatype)
 		return edf.edfGetElementAlpha(element) or 255
 	end
 	return edf.edfGetElementProperty(element, field), function(control)
-		edf.edfSetElementProperty(element, field, control:getValue(), false)
+		if edf.edfSetElementProperty(element, field, control:getValue(), false) and datatype == "pickupType" then
+			local amount = findField("amount")
+			if amount then edf.edfSetElementProperty(element, "amount", amount:getValue(), false) end
+		end
 	end
 end
 

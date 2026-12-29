@@ -80,15 +80,23 @@ local function vehicleColor(slot)
 	end)
 end
 
-local function setUpgrades(vehicle, upgrades)
-	if type(upgrades) ~= "table" then return false end
-	for _, upgrade in ipairs(getVehicleUpgrades(vehicle) or {}) do
-		removeVehicleUpgrade(vehicle, upgrade)
+local function replaceUpgrades(vehicle, current, upgrades)
+	for _, id in ipairs(current) do
+		if not removeVehicleUpgrade(vehicle, id) then return false end
 	end
-	for _, upgrade in ipairs(upgrades) do
-		addVehicleUpgrade(vehicle, upgrade)
+	for _, id in ipairs(upgrades) do
+		if not addVehicleUpgrade(vehicle, id) then return false end
 	end
 	return true
+end
+
+local function setUpgrades(vehicle, upgrades)
+	if type(upgrades) ~= "table" then return false end
+	local previous = getVehicleUpgrades(vehicle)
+	if not previous then return false end
+	if replaceUpgrades(vehicle, previous, upgrades) then return true end
+	replaceUpgrades(vehicle, getVehicleUpgrades(vehicle) or {}, previous)
+	return false
 end
 
 local function getTargetSize(element)
@@ -195,10 +203,7 @@ local types = {
 	},
 	pickup = {
 		type = field(getPickupKind, function(element, kind)
-			local amount = pickupAmount(element)
-			-- Switching to health caps the live amount at 100. Keep ammo for undo.
-			if getPickupType(element) ~= 2 then amount = tonumber(getElementData(element, "amount")) or amount end
-			return setPickup(element, kind, amount)
+			return setPickup(element, kind, pickupAmount(element))
 		end),
 		amount = field(pickupAmount, function(element, amount)
 			return setPickup(element, getPickupKind(element), tonumber(amount))

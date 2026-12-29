@@ -141,8 +141,14 @@ local function apply(action, forward)
 		if owner and owner ~= action.element then return false end
 	end
 	for index, field in ipairs(action.fields) do
+		if field == action.dependent and to[field] == nil then
+			-- Capture the new model's upgrades or the new pickup type's capped amount.
+			to[field] = edf.edfGetElementProperty(action.element, field)
+		end
 		if not syncField(action.element, field, to[field]) then
-			for i = 1, index - 1 do
+			-- Reverting the first field also changes its dependent value.
+			local last = field == action.dependent and index or index - 1
+			for i = 1, last do
 				local previous = action.fields[i]
 				syncField(action.element, previous, from[previous])
 			end
@@ -195,8 +201,20 @@ function ElementEdit.setProperties(player, element, values, previous)
 	for field, value in pairs(values) do
 		if not validProperty(field, value) then return false end
 		local old
-		if previous and field ~= "id" then old = previous[field] else old = previousValue(element, field) end
-		if old ~= value then
+		local transform = field == "position" or field == "rotation"
+		if (field == "upgrades" and getElementType(element) == "vehicle")
+			or (field == "amount" and getElementType(element) == "pickup") then
+			old = previousValue(element, field)
+			if not old then return false end
+		elseif previous and field ~= "id" and (not transform or previous[field] ~= nil) then
+			old = previous[field]
+		else
+			old = previousValue(element, field)
+		end
+		if transform and not validProperty(field, old) then return false end
+		local sameVector = transform and type(old) == "table" and type(value) == "table"
+			and old[1] == value[1] and old[2] == value[2] and old[3] == value[3]
+		if old ~= value and not sameVector then
 			if field ~= "id" then table.insert(fields, field) end
 			before[field], after[field] = old, value
 		end
@@ -204,6 +222,7 @@ function ElementEdit.setProperties(player, element, values, previous)
 	for field, value in pairs(previous or {}) do
 		if not validProperty(field, value) then return false end
 		if values[field] == nil then
+			if field == "position" or field == "rotation" then return false end
 			if field == "id" then
 				before.id, after.id = getElementID(element), ""
 			else
@@ -221,13 +240,27 @@ function ElementEdit.setProperties(player, element, values, previous)
 			break
 		end
 	end
+	local dependent
+	if fields[1] == "model" and getElementType(element) == "vehicle" then
+		dependent = "upgrades"
+	elseif fields[1] == "type" and getElementType(element) == "pickup" then
+		dependent = "amount"
+	end
+	if dependent then
+		before[dependent] = before[dependent] or previousValue(element, dependent)
+		if not before[dependent] then return false end
+		for index, field in ipairs(fields) do
+			if field == dependent then table.remove(fields, index) break end
+		end
+		table.insert(fields, 2, dependent)
+	end
 	-- Generate a name once per edit and keep both exact IDs for history.
 	local autoID = getElementData(element, "me:autoID")
 	if autoID and after.id == nil and ElementEdit.affectsID(element, fields) then
 		before.id, after.id = getElementID(element), ""
 	end
 	local action = {
-		kind = "properties", element = element, apply = apply,
+		kind = "properties", element = element, apply = apply, dependent = dependent,
 		autoID = autoID, newAutoID = after.id == "",
 		before = before, after = after, fields = fields,
 	}

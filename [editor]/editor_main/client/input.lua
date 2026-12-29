@@ -14,10 +14,12 @@ end
 addEventHandler("onFreecamMode", root, editor.cancelClick)
 addEventHandler("onCursorMode", root, editor.cancelClick)
 addEventHandler("onClientMTAFocusChange", root, editor.cancelClick)
-addEventHandler("onClientElementDestroy", root, function()
-	if press and press.element == source then editor.cancelClick() end
-	if lastClick and lastClick.element == source then lastClick = nil end
-end)
+local function cancelRemovedClick()
+	if press and (press.element == source or press.ancestor == source) then editor.cancelClick() end
+	if lastClick and (lastClick.element == source or lastClick.ancestor == source) then lastClick = nil end
+end
+addEventHandler("onClientElementDestroy", root, cancelRemovedClick)
+addEventHandler("onClientElementDestroyed", root, cancelRemovedClick)
 
 function keyboardUndo()
 	if getKeyState("lctrl") or getKeyState("rctrl") then
@@ -61,6 +63,7 @@ function processClick ( clickedElement, key, keyState, lookX, lookY, lookZ )
 		end
 		local now = getTickCount()
 		press = {key = key, element = clickedElement, tick = now, x = lookX, y = lookY, z = lookZ}
+		if clickedElement then press.ancestor = edf.edfGetAncestor(clickedElement) end
 		if clickedElement and lastClick and lastClick.key == key and lastClick.element == clickedElement
 			and now - lastClick.tick <= DOUBLE_CLICK_MAX_DELAY then
 			lastClick = nil
