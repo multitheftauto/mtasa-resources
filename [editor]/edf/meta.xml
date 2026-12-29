@@ -1,5 +1,5 @@
 <meta>
-	<info author="jbeta" description="Element Definition Format" edf:definition="edf.edf" version="1.0.0" />
+	<info author="jbeta" description="Element Definition Format" edf:definition="edf.edf" version="2.0.0" />
 
 	<min_mta_version client="1.6.0-9.22620" server="1.6.0-9.22620" />
 

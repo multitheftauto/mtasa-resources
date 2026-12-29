@@ -12,10 +12,16 @@ local function createControl(parent, option, x, y)
 	local info = {parent = parent, relative = true, x = x, y = y, width = 0.45, height = 0.09}
 	if option.rows then
 		guiCreateMinimalLabel(x, y + 0.01, 0.26, 0.08, option.label, true, parent)
-		info.x, info.width, info.height = x + 0.27, 0.18, 0.08
-		info.rows = option.rows
-		info.dropHeight = math.min(0.96 - y, 0.12 + #option.rows * 0.075)
-		dialog[option.name] = editingControl.dropdown:create(info)
+		local height = math.min(0.96 - y, 0.12 + #option.rows * 0.075)
+		local combo = guiCreateComboBox(x + 0.27, y, 0.18, height, "", true, parent)
+		local indices = {}
+		for _, label in ipairs(option.rows) do
+			indices[label] = guiComboBoxAddItem(combo, label)
+		end
+		dialog[option.name] = {
+			setValue = function(_, value) guiComboBoxSetSelected(combo, indices[tostring(value)]) end,
+			getValue = function() return option.rows[guiComboBoxGetSelected(combo) + 1] end,
+		}
 	elseif option.min then
 		guiCreateMinimalLabel(x, y, info.width, 0.08, option.label, true, parent)
 		info.y, info.height = y + 0.065, 0.11

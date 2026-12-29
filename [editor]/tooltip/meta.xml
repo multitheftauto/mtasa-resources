@@ -1,5 +1,5 @@
 <meta>
-	<info author="MTA Map editor team" type="script" version="0.1" />
+	<info author="MTA Map editor team" type="script" version="2.0" />
 
 	<script src="tooltip.lua" type="client" />
 	<export function="Create" type="client" />
