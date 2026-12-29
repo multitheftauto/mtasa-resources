@@ -16,8 +16,21 @@ addEventHandler ( "onPickupHit", root,
 
 addEvent ( "ph_onPlayerPickupAccept", true )
 addEventHandler ( "ph_onPlayerPickupAccept", root,
-	function ()
-		usePickup ( source, client )
-		playSoundFrontEnd ( client, 18 )
+	function (sourcePickup)
+		if client and client == source then
+			if ( not isElement ( sourcePickup ) or getElementType ( sourcePickup ) ~= "pickup" ) then
+				return
+			end
+			if ( getPickupType ( sourcePickup ) ~= 2 or isPedInVehicle ( client ) ) then
+				return
+			end
+			local x, y, z = getElementPosition ( client )
+			local px, py, pz = getElementPosition ( sourcePickup )
+			if ( getDistanceBetweenPoints3D ( x, y, z, px, py, pz ) > 5 ) then
+				return
+			end
+			usePickup ( sourcePickup, client )
+			playSoundFrontEnd ( client, 18 )
+		end
 	end
 )

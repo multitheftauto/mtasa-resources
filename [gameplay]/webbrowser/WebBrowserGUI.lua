@@ -125,7 +125,7 @@ function WebBrowserGUI:loadURL(url)
 		self.m_EditAddress:setText(url)
 		self.m_Browser:getBrowser():loadURL(url)
 		return
-	elseif url:sub(0, 7)  ~= "https://" and url:sub(0, 8) ~= "https://" then
+	elseif url:sub(0, 7)  ~= "http://" and url:sub(0, 8) ~= "https://" then
 		url = "https://"..url
 	end
 

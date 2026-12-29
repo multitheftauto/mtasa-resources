@@ -89,7 +89,8 @@ function aCommandToArgs ( argv, args )
 			argv[id] = atable
 		elseif ( argt == "s-" ) then
 			local string = ""
-			for i = id, #argv do string = string.." "..argv[i] table.remove ( argv, i ) end
+			for i = id, #argv do string = string.." "..argv[i] end
+			for i = #argv, id + 1, -1 do table.remove ( argv, i ) end
 			argv[id] = string
 		end
 	end

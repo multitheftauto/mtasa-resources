@@ -939,7 +939,7 @@ function onClientScoreboardCreateColumns(columnsToAdd)
 	for columnID = 1, #columnsToAdd do
 		local columnData = columnsToAdd[columnID]
 
-		scoreboardAddColumn(columnData.name, columnData.width, columnData.friendlyName, columnData.priority, nil, columnData.isImage, columnData.imageW, columnData.imageH)
+		scoreboardAddColumn(columnData.name, columnData.width, columnData.friendlyName, columnData.priority, nil, nil, columnData.isImage, columnData.imageW, columnData.imageH)
 	end
 end
 addEvent("onClientScoreboardCreateColumns", true)

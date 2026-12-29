@@ -109,9 +109,11 @@ function scoreboardResetColumns( forElement )
 		end
 		local result = triggerClientEvent( root, "doScoreboardResetColumns", root )
 		if result then
-			scoreboardAddColumn( "name", 200, "Name" )
-			scoreboardAddColumn( "ping", 40, "Ping" )
-			scoreboardAddColumn( "Country", 50, "Country", 20, true, 12, 8 )
+			scoreboardAddColumn( "name", root, 200, "Name" )
+			scoreboardAddColumn( "ping", root, 40, "Ping" )
+			if showCountries then
+				scoreboardAddColumn( "Country", root, 50, "Country", 20, true, 12, 8 )
+			end
 		end
 		return result
 	else
