@@ -117,11 +117,9 @@ addEventHandler('onResourceStart', resourceRoot,
 )
 
 function onLocalSettingChange(setting,value)
-
 	if client ~= source then return end
 	g_PlayerData[client].settings[setting] = value
 	triggerClientEvent("onClientFreeroamLocalSettingChange",client,setting,value)
-
 end
 
 function joinHandler(player)
@@ -170,15 +168,13 @@ local function updateSettings()
 end
 
 local function sendSettings(player,settingPlayer,settings)
-
-	if not player and isElement(player) then
+	if not isElement(player) or not isElement(settingPlayer) then
 		return
 	end
 
 	for setting,value in pairs(settings) do
 		triggerClientEvent(player,"onClientFreeroamLocalSettingChange",settingPlayer,setting,value)
 	end
-
 end
 
 addEventHandler('onPlayerResourceStart', root,
@@ -225,9 +221,7 @@ function showMap(player)
 	end
 end
 
-
 function handleClothesInit()
-
 	if not client or source ~= resourceRoot then
 		return
 	end

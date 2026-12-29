@@ -127,14 +127,14 @@ end
 function aVehicleUpgrades.CustomizeClose(destroy)
     if (destroy) then
         if (aVehicleUpgrades.Form) then
-            removeEventHandler("onClientGUIClick", aVehicleUpgradesForm, aClientVehicleClick)
-            removeEventHandler("onClientGUIDoubleClick", aVehicleUpgradesForm, aClientVehicleDoubleClick)
-            removeEventHandler("onClientGUIClick", aVehicleUpgrades.ColorClose, aClientVehicleClick)
+            removeEventHandler("onClientGUIClick", aVehicleUpgrades.Form, aVehicleUpgrades.onClick)
+            removeEventHandler("onClientGUIClick", aVehicleUpgrades.ColorClose, aVehicleUpgrades.onClick)
             destroyElement(aVehicleUpgrades.Form)
             destroyElement(aVehicleUpgrades.ColorForm)
             aVehicleUpgrades.CustomizePlayer = nil
             aVehicleUpgrades.CustomizeVehicle = nil
-            aVehicleUpgradesForm = nil
+            aVehicleUpgrades.Form = nil
+            aVehicleUpgrades.ColorForm = nil
             aVehicleUpgrades.Upgrades = {}
         end
     else

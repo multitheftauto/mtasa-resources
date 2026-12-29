@@ -386,7 +386,7 @@ end
 
 addCommandHandler('addcol',
     function(player, command, ...)
-		if not _TESTING and not isPlayerInACLGroup(player, g_GameOptions.admingroup) then
+		if not _TESTING and not isPlayerInACLGroup(player, g_Settings.admingroup) then
 			return
 		end
         g_SToptimesManager.mapTimes.dbTable:addColumn( ... )
@@ -397,7 +397,7 @@ addCommandHandler('addcol',
 
 addCommandHandler('delcol',
     function(player, command, ...)
-		if not _TESTING and not isPlayerInACLGroup(player, g_GameOptions.admingroup) then
+		if not _TESTING and not isPlayerInACLGroup(player, g_Settings.admingroup) then
 			return
 		end
         g_SToptimesManager.mapTimes.dbTable:deleteColumn( ... )
@@ -408,7 +408,7 @@ addCommandHandler('delcol',
 
 addCommandHandler('rencol',
     function(player, command, ...)
-		if not _TESTING and not isPlayerInACLGroup(player, g_GameOptions.admingroup) then
+		if not _TESTING and not isPlayerInACLGroup(player, g_Settings.admingroup) then
 			return
 		end
         g_SToptimesManager.mapTimes.dbTable:renameColumn( ... )
