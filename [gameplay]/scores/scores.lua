@@ -76,22 +76,30 @@ addEventHandler("onPlayerJoin", root,
 
 addEventHandler("onPlayerWasted", root,
 	function (ammo, killer, weapon)
-		if killer then
-			if killer ~= source then
-				-- killer killed victim
-				setScoreData(killer, "kills", getElementData(killer, "kills") + 1)
-				setScoreData(source, "deaths", getElementData(source, "deaths") + 1)
-				if isColumnActive["ratio"] then
-					updateRatio(killer)
-					updateRatio(source)
-				end
-			else
-				-- victim killed himself
-				setScoreData(source, "self", getElementData(source, "self") + 1)
+		local killerPlayer
+
+		if killer and isElement(killer) then
+			if getElementType(killer) == "player" then
+				killerPlayer = killer
+			elseif getElementType(killer) == "vehicle" then
+				killerPlayer = getVehicleController(killer)
 			end
+		end
+
+		if killerPlayer and killerPlayer ~= source then
+			-- killer killed victim
+			setScoreData(killerPlayer, "kills", (getElementData(killerPlayer, "kills") or 0) + 1)
+			setScoreData(source, "deaths", (getElementData(source, "deaths") or 0) + 1)
+			if isColumnActive["ratio"] then
+				updateRatio(killerPlayer)
+				updateRatio(source)
+			end
+		elseif killer and killer == source then
+			-- victim killed himself
+			setScoreData(source, "self", (getElementData(source, "self") or 0) + 1)
 		else
 			-- victim died
-			setScoreData(source, "deaths", getElementData(source, "deaths") + 1)
+			setScoreData(source, "deaths", (getElementData(source, "deaths") or 0) + 1)
 			if isColumnActive["ratio"] then
 				updateRatio(source)
 			end

@@ -119,20 +119,42 @@ addEventHandler("onPlayerTeamChange", root, function()
 	createPlayerBlip(source)
 end)
 
+local settingPrefix = "*" .. getResourceName(getThisResource()) .. "."
+
 addEventHandler("onSettingChange", root,
 	function(settingName, settingValueEx, settingValue)
-		if settingName == "*use_team_colors" then
-			useTeams = settingValue == "true"
-		elseif settingName == "*use_nametag_colors" then
-			useNametags = settingValue == "true"
-		elseif settingName == "*blip_size" then
-			blipSize = settingValue
-		elseif settingName == "*blip_alpha" then
-			blipAlpha = settingValue
-		elseif settingName == "*blip_color" then
-			color = settingValue
-		elseif settingName == "*blip_range" then
-			blipRange = settingValue
+		if settingName:sub(1, #settingPrefix) ~= settingPrefix then
+			return
+		end
+
+		local setting = settingName:sub(#settingPrefix + 1)
+		local value = fromJSON(settingValue)
+		if value == nil then
+			value = settingValue
+		end
+
+		if setting == "use_team_colors" then
+			useTeams = value == true or value == "true"
+		elseif setting == "use_nametag_colors" then
+			useNametags = value == true or value == "true"
+		elseif setting == "blip_size" then
+			blipSize = tonumber(value)
+		elseif setting == "blip_alpha" then
+			blipAlpha = tonumber(value)
+		elseif setting == "blip_color" then
+			color = value
+		elseif setting == "blip_range" then
+			blipRange = tonumber(value)
+		else
+			return
+		end
+
+		for _, player in ipairs(getElementsByType("player")) do
+			if isElement(blips[player]) then
+				blips[player]:destroy()
+				blips[player] = nil
+				createPlayerBlip(player)
+			end
 		end
 	end
 )

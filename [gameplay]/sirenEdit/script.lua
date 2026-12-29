@@ -325,7 +325,7 @@ function test ( button, state, l, f, x, y, z, element )
 	guiSetText( posLabelY, "Position Y: " .. string.format( "%.3f", sirensTable[selectedItem].y ) )
 
 	sirensTable[selectedItem].z = fixOutput ( result[3] )
-	guiSetText( posLabelY, "Position Y: " .. string.format( "%.3f", sirensTable[selectedItem].y ) )
+	guiSetText( posLabelZ, "Position Z: " .. string.format( "%.3f", sirensTable[selectedItem].z ) )
 
 	applySirenTable ( veh, sirensTable, false )
 
