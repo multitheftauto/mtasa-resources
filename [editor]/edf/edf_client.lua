@@ -115,8 +115,8 @@ function edfGetElementRadius(element, forced)
 	if not handle then return false end
 	local _, _, center = getElementPosition(handle)
 	local radius = getRadius(handle) or 0
-	for _, child in ipairs(getElementChildren(edfGetParent(element))) do
-		local _, _, z = getElementPosition(child)
+	for _, child in ipairs(getElementChildren(forced and element or edfGetParent(element))) do
+		local _, _, z = getElementPosition(edfPhysicalElement(child) or child)
 		radius = math.max(radius, math.abs(z - center) + (edfGetElementRadius(child, true) or 0))
 	end
 	return radius
@@ -140,7 +140,7 @@ function edfGetElementDistanceToBase(element, forced)
 		return getElementDistanceFromCentreOfMassToBaseOfModel(element)
 	end
 	local distance = 0
-	for _, child in ipairs(getElementChildren(edfGetParent(element))) do
+	for _, child in ipairs(getElementChildren(forced and element or edfGetParent(element))) do
 		distance = math.max(distance, edfGetElementDistanceToBase(child, true) or 0)
 	end
 	return distance

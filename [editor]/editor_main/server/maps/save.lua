@@ -270,6 +270,11 @@ addEventHandler("quickSaveResource", root, function() quickSave() end)
 -- Keep the legacy middle argument for existing clients. Only the test handler starts a test.
 function saveResource(resourceName, _, directory)
 	if type(resourceName) ~= "string" or resourceName == "" then return false end
+	if resourceName:lower() == MapIO.dumpResource or resourceName:lower() == MapIO.testResource then
+		triggerClientEvent(client, "saveloadtest_return", client, "save", false, resourceName,
+			"This resource name is reserved for editor backups and testing.")
+		return false
+	end
 	if ( client and not isPlayerAllowedToDoEditorAction(client, "saveAs") ) then
 		triggerClientEvent(client, "saveloadtest_return", client, "save", false, resourceName,
 			"You don't have permissions to save the map!")

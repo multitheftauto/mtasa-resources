@@ -8,7 +8,7 @@ local function checkElementData(element, key, field)
 	if key == "position" or key == "rotation" then return false end
 	local raw = getElementData(element, key)
 	local value = field.default
-	if raw then
+	if raw or (field.datatype == "boolean" and getAllElementData(element)[key] == false) then
 		local datatype = convert[field.datatype] and field.datatype or "string"
 		local converted = convert[datatype](raw, field.validvalues)
 		if converted == nil then
@@ -35,6 +35,7 @@ end
 local function createDummy(element, resource, children, data)
 	local pos, rot = data.position, data.rotation
 	local dummy = createObject(DUMMY_ID, pos[1], pos[2], pos[3], rot[1], rot[2], rot[3])
+	if not dummy then return false end
 	-- Match the rotation order used when saving vehicle representations.
 	for _, child in ipairs(children) do
 		if child.type == "vehicle" then
@@ -77,9 +78,10 @@ local function resolveChildData(child, parent, inherited)
 	return data
 end
 
-local function createNestedChild(kind, resource, data, restricted, replacing)
+local function createNestedChild(kind, resource, data, restricted, replacing, parentData)
 	local nested = createElement(kind)
 	if not nested then return false end
+	applyAppearance(nested, parentData)
 	for key, value in pairs(data) do
 		if key == "position" or key == "rotation" then
 			edfStoreXYZ(nested, key == "position" and "pos" or "rot", unpack(value))
@@ -154,6 +156,7 @@ function edfRepresentElement(theElement, resource, parentData, editorMode, restr
 	local dummy
 	if elementDefinition.glued or editorMode then
 		dummy = createDummy(theElement, resource, children, parentData)
+		if not dummy then return false end
 	end
 	if not editorMode then return theElement end
 
@@ -170,7 +173,7 @@ function edfRepresentElement(theElement, resource, parentData, editorMode, restr
 		elseif restricted[child.type] then
 			outputDebugString("Circular inclusion in element '"..elementType.."': you can't include the type '"..child.type.."' again.", 2)
 		else
-			component = createNestedChild(child.type, resource, data, restricted, replacing)
+			component = createNestedChild(child.type, resource, data, restricted, replacing, parentData)
 			if component then handle = edfGetHandle(component) end
 		end
 		if component then

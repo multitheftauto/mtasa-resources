@@ -78,11 +78,16 @@ function getEDFScriptEnvironment(resource)
 	end
 
 	local function cleanup()
-		if type(env.onStop) == "function" then env.onStop() end
+		if type(env.onStop) == "function" then
+			local ok, err = pcall(env.onStop)
+			if not ok then outputDebugString(tostring(err), 1) end
+		end
 		for _, args in ipairs(events) do
 			if isElement(args[2]) then removeEventHandler(unpack(args)) end
 		end
-		for _, args in ipairs(keys) do unbindKey(unpack(args)) end
+		for _, args in ipairs(keys) do
+			if validKey(args) then unbindKey(unpack(args)) end
+		end
 		for _, args in ipairs(commands) do removeCommandHandler(unpack(args)) end
 		environments[resource] = nil
 	end

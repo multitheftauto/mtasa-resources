@@ -18,17 +18,14 @@ function edfLoadDefinition(fromResource, inResource, alreadyLoaded)
 		return false
 	end
 
-	--if we weren't told where to load it, it's in the def for the same resource we loaded it from
-	if not inResource then inResource = fromResource end
-
-	--create a new table if there is no definition loaded
-	edf[inResource] = edf[inResource] or {}
+	-- Start fresh on reload, then merge every base into the same destination.
+	local inherited = inResource ~= nil
+	if not inherited or not edf[inResource] then
+		inResource = inResource or fromResource
+		edf[inResource] = {definitionName = xmlNodeGetAttribute(definitionRoot, "name")}
+	end
 	local definition = edf[inResource]
-
-	--store the definition name
-	definition.definitionName = xmlNodeGetAttribute(definitionRoot,"name")
-
-	createdRepresentations[inResource] = {}
+	createdRepresentations[inResource] = createdRepresentations[inResource] or {}
 
 	--load all extended resources to be used as a base, and avoid circular extension
 	local extends = xmlNodeGetAttribute(definitionRoot,"extends")
@@ -49,22 +46,24 @@ function edfLoadDefinition(fromResource, inResource, alreadyLoaded)
 					--if there's no circular extensions, load the def
 					alreadyLoaded[extendedResourceName] = true
 					local extendedResource = getResourceFromName(extendedResourceName)
-					edfLoadDefinition(extendedResource, fromResource, alreadyLoaded)
+					if not extendedResource or not edfLoadDefinition(extendedResource, inResource, alreadyLoaded) then
+						outputDebugString("Could not load extended EDF '"..extendedResourceName.."'.", 2)
+					end
 				end
 			end
 		end
 	end
 
 	local serverScripts, clientScripts = EDFServer.parseDefinition(definitionRoot, definition)
+	xmlUnloadFile(definitionRoot)
 	readScripts(serverScripts,clientScripts,fromResource)
+	if inherited then return true end
 	--if we've reached this point, trigger the load event
 	local triggerFrom = root
 	if getResourceState(fromResource) == "running" then
 		triggerFrom = getResourceRootElement(fromResource)
 	end
 	triggerEvent("onEDFLoad",triggerFrom,fromResource)
-
-	xmlUnloadFile(definitionRoot)
 
 	return true
 end

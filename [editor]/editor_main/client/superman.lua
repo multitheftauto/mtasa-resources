@@ -58,16 +58,11 @@ function isPlayerFlying(player)
 end
 
 function setPlayerFlying(player, state)
-  if state == true then state = true
-  else
-	state = nil
-    local self = Superman
-    if isPlayerFlying(player) then
-      self:restorePlayer(player)
-	end
+  if state == true then
+    supermanPlayers[player] = true
+  elseif isPlayerFlying(player) then
+    Superman:restorePlayer(player)
   end
-
-  supermanPlayers[player] = state
   return true
 end
 
@@ -88,7 +83,7 @@ local function iterateFlyingPlayers()
 end
 
 function Superman:restorePlayer(player)
-  setPlayerFlying(player, false)
+  supermanPlayers[player] = nil
   setPedAnimation(player, false)
   setElementVelocity(player, 0, 0, 0)
   setElementRotation(player, 0, 0, 0)
@@ -133,7 +128,7 @@ function Superman.Start()
 
   -- Register events
   addEventHandler("onClientResourceStop", resourceRoot, Superman.Stop, false)
-  addEventHandler("onPlayerQuit", root, Superman.onQuit)
+  addEventHandler("onClientPlayerQuit", root, Superman.onQuit)
   addEventHandler("onClientRender", root, Superman.processFlight)
   addEventHandler("onClientElementStreamIn", root, Superman.onStreamIn)
   addEventHandler("onClientElementStreamOut", root, Superman.onStreamOut)
@@ -159,9 +154,9 @@ end
 --
 -- Join/Quit
 --
-function Superman.onQuit(reason, player)
+function Superman.onQuit()
   local self = Superman
-  player = player or source
+  local player = source
 
   if isPlayerFlying(player) then
     self:restorePlayer(player)

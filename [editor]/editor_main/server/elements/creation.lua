@@ -14,7 +14,7 @@ end
 
 local function register(element, player, options, created)
 	options = options or {}
-	if not setElementParent(element, EditorState.map.container) or not setElementDimension(element, getWorkingDimension()) then
+	if not setElementParent(element, EditorState.map.container) or not edf.edfSetElementDimension(element, getWorkingDimension()) then
 		destroyElement(element)
 		return false
 	end

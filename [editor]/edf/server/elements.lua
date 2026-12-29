@@ -81,9 +81,8 @@ end
 
 local function setRepresentationValue(element, setter, value)
 	if not setter(element, value) then return false end
-	local parent = edfGetParent(element)
 	for _, child in ipairs(getElementChildren(element)) do
-		if edfGetParent(child) == parent then setRepresentationValue(child, setter, value) end
+		if edfGetParent(child) == element then setRepresentationValue(child, setter, value) end
 	end
 	return true
 end

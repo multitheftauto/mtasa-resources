@@ -93,12 +93,10 @@ addEventHandler("saveAsShowDialog", root, function(resources, directory)
 	guiSetText(save.name, "")
 	guiSetText(save.directory, type(directory) == "string" and directory:match("^%[([%w_%-]+)%]$") or "")
 	guiGridListClear(save.list)
-	resourceTypes = {}
+	resourceTypes = {editor_test = "reserved", editor_dump = "reserved"}
 	for _, resource in ipairs(resources) do
 		local name = resource.name:lower()
-		if name == "editor_test" or name == "editor_dump" then
-			resourceTypes[name] = "reserved"
-		else
+		if resourceTypes[name] ~= "reserved" then
 			resourceTypes[name] = resource.type
 			if resource.type == "map" then addMap(save.list, resource) end
 		end

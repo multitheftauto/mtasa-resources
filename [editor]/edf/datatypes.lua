@@ -54,7 +54,7 @@ end
 
 local function numericID(valid)
 	return function(value)
-		local id = tonumber(value)
+		local id = c.integer(value)
 		if id and valid(id) then return id end
 		return nil
 	end
@@ -103,9 +103,11 @@ end
 function c.camera(value)
 	if type(value) == "string" then
 		local parts = split(value, 44)
-		if #parts >= 6 then return {{parts[1], parts[2], parts[3]}, {parts[4], parts[5], parts[6]}} end
-	elseif type(value) == "table" and c.coord3d(value[1]) and c.coord3d(value[2]) then
-		return value
+		value = {parts, {parts[4], parts[5], parts[6]}}
+	end
+	if type(value) == "table" then
+		local origin, target = c.coord3d(value[1]), c.coord3d(value[2])
+		if origin and target then return {origin, target} end
 	end
 	return nil
 end

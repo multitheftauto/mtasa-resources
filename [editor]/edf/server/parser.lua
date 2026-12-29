@@ -23,24 +23,25 @@ local function parseType(datatype)
 	return datatype, nil
 end
 
-local function readFlag(node, name)
+local function readFlag(node, name, previous)
 	local value = xmlNodeGetAttribute(node, name)
 	if value then return convert.boolean(value) end
+	if previous ~= nil then return previous end
 	return true
 end
 
 local function readField(node, field, index)
 	field.index = index
-	local datatype = xmlNodeGetAttribute(node, "type") or field.datatype
-	field.datatype, field.validvalues = parseType(datatype)
+	local datatype = xmlNodeGetAttribute(node, "type")
+	if datatype then field.datatype, field.validvalues = parseType(datatype) end
 	field.default = xmlNodeGetAttribute(node, "default") or field.default
 	local converter = convert[field.datatype]
 	if converter and field.default ~= nil then field.default = converter(field.default, field.validvalues) end
 	field.description = xmlNodeGetAttribute(node, "description") or field.description
 	local models = xmlNodeGetAttribute(node, "validModels")
 	if models then field.validModels = split(models, ",") end
-	field.persistDefault = readFlag(node, "persistDefault")
-	field.required = readFlag(node, "required")
+	field.persistDefault = readFlag(node, "persistDefault", field.persistDefault)
+	field.required = readFlag(node, "required", field.required)
 end
 
 local function readElement(node, element)
@@ -48,10 +49,10 @@ local function readElement(node, element)
 	for _, key in ipairs({"friendlyname", "description", "icon", "parentName", "parentDescription", "shortcut"}) do
 		element[key] = xmlNodeGetAttribute(node, key) or element[key]
 	end
-	element.createable = convert.boolean(xmlNodeGetAttribute(node, "createable") or true)
-	element.glued = convert.boolean(xmlNodeGetAttribute(node, "glued")) or element.glued
+	element.createable = readFlag(node, "createable", element.createable)
+	local glued = xmlNodeGetAttribute(node, "glued")
+	if glued then element.glued = convert.boolean(glued) end
 	element.data = element.data or {}
-	local validShortcut = false
 	for child, index in nodes(node, "data") do
 		local name = xmlNodeGetAttribute(child, "name")
 		if name and string.lower(name) == "id" then
@@ -59,10 +60,9 @@ local function readElement(node, element)
 		elseif name then
 			element.data[name] = element.data[name] or {}
 			readField(child, element.data[name], index)
-			if name == element.shortcut then validShortcut = true end
 		end
 	end
-	if not validShortcut then element.shortcut = nil end
+	if not element.data[element.shortcut] then element.shortcut = nil end
 
 	element.parents = element.parents or {}
 	for parent in nodes(node, "parent") do
@@ -96,7 +96,7 @@ local function readChildData(node, fields)
 		end
 		if value ~= nil then
 			data[key] = value
-		elseif field.default then
+		elseif field.default ~= nil then
 			data[key] = field.default
 		elseif field.required then
 			outputDebugString("Value of required attribute '"..key.."' doesn't match its type ('"..datatype.."'), and there's no valid default.", 1)
@@ -123,9 +123,8 @@ local function readSetting(node, setting)
 	setting.description = xmlNodeGetAttribute(node, "description") or setting.description
 	setting.friendlyname = xmlNodeGetAttribute(node, "friendlyname") or setting.friendlyname
 	setting.datatype = xmlNodeGetAttribute(node, "type") or setting.datatype
-	setting.required = readFlag(node, "required")
+	setting.required = readFlag(node, "required", setting.required)
 	local default = xmlNodeGetAttribute(node, "default")
-	setting.default = nil
 	if default then
 		local datatype, values = parseType(setting.datatype)
 		setting.default = convert[datatype](default, values)
@@ -133,7 +132,7 @@ local function readSetting(node, setting)
 end
 
 function EDFServer.parseDefinition(rootNode, definition)
-	definition.elements = {}
+	definition.elements = definition.elements or {}
 	local pending = {}
 	for node in nodes(rootNode, "element") do
 		local name = getValidElementNodeAttribute(node, "name")
@@ -152,7 +151,7 @@ function EDFServer.parseDefinition(rootNode, definition)
 		readChildren(item.node, item.element.children, definition.elements, false)
 	end
 
-	definition.settings = {}
+	definition.settings = definition.settings or {}
 	for node in nodes(rootNode, "setting") do
 		local name = getValidElementNodeAttribute(node, "name")
 		if name then
