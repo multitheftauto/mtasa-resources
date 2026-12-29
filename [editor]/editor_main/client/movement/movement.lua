@@ -97,11 +97,11 @@ local function changed(value, old)
 	return value[1] ~= old[1] or value[2] ~= old[2] or value[3] ~= old[3]
 end
 
-function Movement.changes(handle, previous)
+function Movement.changes(handle, baseline)
 	local current = Movement.snapshot(handle)
 	local changes = {}
 	for field, value in pairs(current) do
-		if not previous or changed(value, previous[field]) then changes[field] = value end
+		if not baseline or changed(value, baseline[field]) then changes[field] = value end
 	end
 
 	return changes, current
