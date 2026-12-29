@@ -45,8 +45,8 @@ local function prepareResource(job)
 			return false, "Could not overwrite " .. job.resourceName .. ": " .. tostring(reason)
 		end
 		if fileType == "map" and not job.dump then
-			local ok, reason = backupMapFiles(job.resourceName, files)
-			if not ok then return false, reason end
+			local ok, backupError = backupMapFiles(job.resourceName, files)
+			if not ok then return false, backupError end
 		end
 		for _, path in ipairs(files) do
 			job.obsolete[path:lower()] = path

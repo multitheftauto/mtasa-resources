@@ -220,6 +220,6 @@ function mapsettings_radioChange()
 	local preset = guiRadioButtonGetSelected(mapsettings.radioPreset)
 	mapsettings.weather:setEnabled(preset)
 	mapsettings.customWeather:setEnabled(not preset)
-	local weather = preset and mapsettings.weather:getRow() - 1 or mapsettings.customWeather:getValue()
-	if weather then setWeather(weather) end
+	local weatherID = preset and mapsettings.weather:getRow() - 1 or mapsettings.customWeather:getValue()
+	if weatherID then setWeather(weatherID) end
 end

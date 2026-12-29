@@ -32,9 +32,9 @@ function import ( resource, cmd, resourceString )
 	-- An extended EDF can declare the same type as its base. Clone each owner once.
 	local definitions = EditorState.definitions.loaded
 	local byType = {}
-	for resource, definition in pairs(definitions) do
+	for owner, definition in pairs(definitions) do
 		for kind in pairs(definition.elements) do
-			byType[kind] = byType[kind] or resource
+			byType[kind] = byType[kind] or owner
 		end
 	end
 	local success = true

@@ -64,17 +64,17 @@ end
 
 local function readMovement()
 	local dead = isPedDead(localPlayer)
-	local speed = options.normalMaxSpeed
+	local moveSpeed = options.normalMaxSpeed
 	if active(options.key_fastMove, dead) then
-		speed = options.fastMaxSpeed
+		moveSpeed = options.fastMaxSpeed
 	elseif active(options.key_slowMove, dead) then
-		speed = options.slowMaxSpeed
+		moveSpeed = options.slowMaxSpeed
 	end
 	local forward = direction(options.key_forward, options.key_forward_veh, "arrow_u", dead)
 		- direction(options.key_backward, options.key_backward_veh, "arrow_d", dead)
 	local left = direction(options.key_left, options.key_left_veh, "arrow_l", dead)
 		- direction(options.key_right, options.key_right_veh, "arrow_r", dead)
-	return forward * speed, left * speed
+	return forward * moveSpeed, left * moveSpeed
 end
 
 -- Speeds are in units per 60 Hz frame. Integrate the easing curve over the

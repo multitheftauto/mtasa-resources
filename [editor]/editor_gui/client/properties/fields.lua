@@ -134,7 +134,8 @@ end
 -- Existing elements preview changes locally until the user applies or cancels.
 function ui.validCoordinates(value)
 	for i = 1, 3 do
-		if not value[i] or not (math.abs(value[i]) < math.huge) then return false end
+		local coordinate = value[i]
+		if not coordinate or coordinate ~= coordinate or math.abs(coordinate) >= math.huge then return false end
 	end
 	return true
 end
