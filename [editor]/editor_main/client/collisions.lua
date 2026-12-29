@@ -4,8 +4,6 @@
 	Special thanks to Rayco "XeNMaX" Hernandez García for his BIG help.
 ]]
 
-local ZERO_TOLERANCE = 0.000001
-
 local Vector3D = {}
 Vector3D.__index = Vector3D
 collisionTest = {Vector3D = Vector3D}
@@ -27,17 +25,14 @@ local function pointAt(origin, direction, distance)
 		origin.y + direction.y * distance, origin.z + direction.z * distance)
 end
 
-collisionTest.Rectangle = function(lineStart, lineEnd, rectangleCenter, sizeX, sizeY )
-    -- check if line intersects rectangle around element
-
-	lineEnd.x = rectangleCenter.x * lineEnd.x
-	lineEnd.y = rectangleCenter.y * lineEnd.y
-	lineEnd.z = rectangleCenter.z
-
-	if lineEnd.x < (rectangleCenter.x + sizeX/2) and lineEnd.x > (rectangleCenter.x - sizeX/2) then
-		if lineEnd.y < (rectangleCenter.y + sizeY/2) and lineEnd.y > (rectangleCenter.y - sizeY/2) then
-			return lineEnd
-		end
+function collisionTest.Rectangle(start, finish, center, sizeX, sizeY)
+	local direction = difference(finish, start)
+	if direction.z == 0 then return end
+	local t = (center.z - start.z) / direction.z
+	if t < 0 or t > 1 then return end
+	local hit = pointAt(start, direction, t)
+	if math.abs(hit.x - center.x) <= math.abs(sizeX)/2 and math.abs(hit.y - center.y) <= math.abs(sizeY)/2 then
+		return hit
 	end
 end
 
@@ -50,55 +45,33 @@ function collisionTest.Sphere(start, finish, center, radius)
 	local delta = b^2 - 4 * a * c
 	if delta < 0 or a == 0 then return end
 	local distance = (-b - math.sqrt(delta)) / (2 * a)
-	if distance > 0 then return pointAt(start, direction, distance) end
-end
-
-local function insideCap(p, d, t, radiusSquared)
-	local x, y = p.x + t * d.x, p.y + t * d.y
-	return x * x + y * y <= radiusSquared
+	if distance > 0 and distance <= 1 then return pointAt(start, direction, distance) end
 end
 
 function collisionTest.Cylinder(start, finish, center, radius, height)
 	local d = difference(finish, start)
-	local length = d:Module()
-	if length == 0 then return nil end
-	d.x, d.y, d.z = d.x / length, d.y / length, d.z / length
 	local p = difference(start, center)
 	local half = height / 2
-	local radiusSquared = radius * radius
-	local nearest
-
-	-- Intersect the two end caps and restrict side hits to their height range.
+	-- Intersect the height interval with the interval inside the circular footprint.
 	local low, high = -math.huge, math.huge
-	if math.abs(d.z) <= ZERO_TOLERANCE then
-		if math.abs(p.z) > half then return nil end
-	elseif math.abs(d.z) >= 1 - ZERO_TOLERANCE then
-		if radiusSquared - p.x * p.x - p.y * p.y < 0 then return nil end
-		nearest = (d.z > 0 and -p.z or p.z) - half
+	if d.z == 0 then
+		if math.abs(p.z) > half then return end
 	else
-		local inverse = 1 / d.z
-		low, high = (-half - p.z) * inverse, (half - p.z) * inverse
+		low, high = (-half - p.z) / d.z, (half - p.z) / d.z
 		if low > high then low, high = high, low end
-		if insideCap(p, d, low, radiusSquared) then
-			nearest = low
-		elseif insideCap(p, d, high, radiusSquared) then
-			nearest = high
-		end
 	end
 
-	if math.abs(d.z) < 1 - ZERO_TOLERANCE and nearest ~= low then
-		local a = d.x * d.x + d.y * d.y
+	local a = d.x^2 + d.y^2
+	local c = p.x^2 + p.y^2 - radius^2
+	if a == 0 then
+		if c > 0 then return end
+	else
 		local b = p.x * d.x + p.y * d.y
-		local c = p.x * p.x + p.y * p.y - radiusSquared
 		local delta = b * b - c * a
-		if delta < 0 then return nil end
-		local root = delta > ZERO_TOLERANCE and math.sqrt(delta) or 0
-		local side = (-b - root) / a
-		if side < low then side = (-b + root) / a end
-		if side >= low and side <= high then nearest = side end
+		if delta < 0 then return end
+		local root = math.sqrt(delta)
+		low = math.max(low, (-b - root) / a)
+		high = math.min(high, (-b + root) / a)
 	end
-
-	-- Keep entry hits only, matching the editor's selection behaviour.
-	if not nearest or nearest < 0 then return nil end
-	return pointAt(start, d, nearest)
+	if low >= 0 and low <= 1 and low <= high then return pointAt(start, d, low) end
 end

@@ -17,8 +17,6 @@ local g_mouseOver = true
 local INFO_COLOR = -3618561
 local INFO_SCALE,INFO_FONT = 1,"default"
 
-local DRAG_CAMERA_MINIMAL_DISTANCE = 2
-
 local colors = {
 	[CROSSHAIR_NOTHING] = tocolor(255, 255, 255, 102),
 	[CROSSHAIR_WORLD] = tocolor(255, 255, 255, 255),
@@ -86,17 +84,7 @@ addEventHandler("onClientRender", root,
 			end
 			return
 		end
-		if editor.dragElement and not editor.selectedElement then
-			local camX2, camY2, camZ2, lookX, lookY, lookZ = getCameraMatrix()
-			local distance = math.sqrt((editor.dragPosition.x - lookX)^2 +
-									   (editor.dragPosition.y - lookY)^2 +
-				 (editor.dragPosition.z and (editor.dragPosition.z - lookZ)^2 or 0))
-
-			if distance > DRAG_CAMERA_MINIMAL_DISTANCE then
-				selectElement(editor.dragElement, editor.MOUSE_SUBMODE)
-			end
-			return
-		end
+		if editor.mode == editor.CAMERA_MODE then editor.updateDrag(endX, endY, endZ) end
 
 		local targetElement, targetX, targetY, targetZ, buildingInfo = getTargetedElement()
 		if targetElement and not editor.selectWorldBuilding then

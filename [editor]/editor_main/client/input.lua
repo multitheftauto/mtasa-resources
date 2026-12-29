@@ -2,12 +2,22 @@ local editor = EditorState
 
 local g_enableWorld = true
 
-local g_dragTimer
+local press, lastClick
 local DRAG_MINIMUM_CLICK_TIME = 300
-local DRAG_CURSOR_MINIMAL_DISTANCE = 5
+local DOUBLE_CLICK_MAX_DELAY = 500
+local CURSOR_DRAG_PIXELS, CAMERA_DRAG_DISTANCE = 5, 2
 
-local g_lastClick = { tick=getTickCount() }
-local DOUBLE_CLICK_MAX_DELAY = 500 -- In ticks
+function editor.cancelClick()
+	press, lastClick = nil, nil
+end
+
+addEventHandler("onFreecamMode", root, editor.cancelClick)
+addEventHandler("onCursorMode", root, editor.cancelClick)
+addEventHandler("onClientMTAFocusChange", root, editor.cancelClick)
+addEventHandler("onClientElementDestroy", root, function()
+	if press and press.element == source then editor.cancelClick() end
+	if lastClick and lastClick.element == source then lastClick = nil end
+end)
 
 function keyboardUndo()
 	if getKeyState("lctrl") or getKeyState("rctrl") then
@@ -26,8 +36,7 @@ function processFreecamClick(key, keyState)
 	if editor.mode ~= editor.CAMERA_MODE then
 		return
 	end
-	local drop
-	if (not editor.suspended) then
+	if not editor.suspended and g_enableWorld then
 		local clickedElement, targetX, targetY, targetZ = getTargetedElement()
 
 		local camX, camY, camZ, lookX, lookY, lookZ = getCameraMatrix()
@@ -44,50 +53,38 @@ end
 
 function processClick ( clickedElement, key, keyState, lookX, lookY, lookZ )
 
-    -- Hook for select a world building
-	if handleWorldBuildingMode( keyState ) then
-		return
-	end
-
 	if not isElement(clickedElement) then clickedElement = nil end
 	if keyState == "down" then
-		if ((getTickCount() - DOUBLE_CLICK_MAX_DELAY) <= g_lastClick.tick)
-			and g_lastClick.key == key
-			and g_lastClick.element == clickedElement then
-			return processDoubleClick ( clickedElement, key )
+		if handleWorldBuildingMode(keyState) then
+			editor.cancelClick()
+			return
 		end
-		g_lastClick = { key = key, element = clickedElement, tick = getTickCount()  }
-		if clickedElement then
-			g_dragTimer = setTimer ( function()
-					editor.dragPosition.x = lookX
-					editor.dragPosition.y = lookY
-					editor.dragPosition.z = lookZ
-					editor.dragElement = clickedElement
-				end,
-				DRAG_MINIMUM_CLICK_TIME,
-				1
-				)
-		else
-			editor.dragElement = nil
+		local now = getTickCount()
+		press = {key = key, element = clickedElement, tick = now, x = lookX, y = lookY, z = lookZ}
+		if clickedElement and lastClick and lastClick.key == key and lastClick.element == clickedElement
+			and now - lastClick.tick <= DOUBLE_CLICK_MAX_DELAY then
+			lastClick = nil
+			if key == "select_target_keyboard" then press = nil end
+			return processDoubleClick(clickedElement, key)
 		end
+		lastClick = nil
 		return
 	end
-	for k,timer in ipairs(getTimers()) do
-		if timer == g_dragTimer then
-			killTimer ( timer )
-			g_dragTimer = nil
-			break
-		end
+	if not press or press.key ~= key then return end
+	if press.dragged then
+		local dragged = press.dragged
+		press = nil
+		if editor.submode == editor.MOUSE_SUBMODE and editor.selectedElement == dragged then dropElement(true, true) end
+		return
 	end
+	if press.element == clickedElement then lastClick = press end
+	press = nil
 
 	-- attach element
 	if (clickedElement) then
-		if (editor.selectedElement) then
-			editor.dragElement = nil
-			if editor.submode == editor.MOUSE_SUBMODE then
-				dropElement(true,true) --Drop it, and stop here
-				return
-			end
+		if editor.selectedElement and editor.submode == editor.MOUSE_SUBMODE then
+			dropElement(true, true)
+			return
 		end
 
 		if editor.selectedElement ~= clickedElement and isElementLocked(edf.edfGetAncestor(clickedElement)) then
@@ -102,7 +99,6 @@ function processClick ( clickedElement, key, keyState, lookX, lookY, lookZ )
 		end
 	elseif (editor.selectedElement) then
 		if editor.submode == editor.MOUSE_SUBMODE then
-			editor.dragElement = nil
 			if (key == "select_target_mouse") then
 				dropElement(true,true)
 			elseif (key == "select_target_keyboard") then
@@ -111,7 +107,6 @@ function processClick ( clickedElement, key, keyState, lookX, lookY, lookZ )
 			end
 		else
 			dropElement(true,true)
-			editor.dragElement = nil
 		end
 	end
 end
@@ -133,17 +128,30 @@ function processDoubleClick ( clickedElement, key )
 	end
 end
 
--- Drag and drop
-function processCursorMove(cursorX, cursorY, absoluteX, absoluteY, worldX, worldY, worldZ)
-	if editor.dragElement then
-		local distance = math.sqrt((absoluteX - editor.dragPosition.x)^2 + (absoluteY - editor.dragPosition.y)^2)
-		if distance > DRAG_CURSOR_MINIMAL_DISTANCE
-		then
-			selectElement(editor.dragElement, editor.MOUSE_SUBMODE)
-			editor.dragPosition = { }
-			editor.dragElement = nil
-		end
+-- Cursor coordinates are pixels. Freecam uses the camera's world-space target.
+function editor.updateDrag(x, y, z)
+	if not press or press.dragged or not press.element or editor.suspended then return end
+	if getTickCount() - press.tick < DRAG_MINIMUM_CLICK_TIME then return end
+	local camera = editor.mode == editor.CAMERA_MODE
+	if camera and editor.selectedElement then return end
+	if not camera and editor_gui.guiGetMouseOverElement() then return end
+	local threshold = camera and CAMERA_DRAG_DISTANCE or CURSOR_DRAG_PIXELS
+	local dz = camera and (z - press.z) or 0
+	if (x - press.x)^2 + (y - press.y)^2 + dz^2 <= threshold^2 then return end
+	local element = press.element
+	if not isElement(element) or isElementLocked(edf.edfGetAncestor(element)) then
+		editor.cancelClick()
+		return
 	end
+	if selectElement(element, editor.MOUSE_SUBMODE) and press then
+		press.dragged = editor.selectedElement
+	else
+		editor.cancelClick()
+	end
+end
+
+function processCursorMove(_, _, x, y)
+	if editor.mode == editor.CURSOR_MODE then editor.updateDrag(x, y) end
 end
 
 -- selects element mouse is pointing to, or drops selected element (cursor mode)
@@ -155,12 +163,20 @@ function processCursorClick(button, keyState,cursorX, cursorY, worldX, worldY, w
 
 	local key = getControlFromMouseKey(mouseButtonToKeyName(button))
 	if ( clickedGUI ) or editor.suspended or not g_enableWorld or not key then
-        maybeCancelWorldBuildingMode(keyState)
+		if key and (keyState == "down" or (press and press.key == key)) then editor.cancelClick() end
+		maybeCancelWorldBuildingMode(keyState)
 		return
 	end
 
 	local targetElement, targetX, targetY, targetZ = getTargetedElement(worldX, worldY, worldZ)
-	clickedElement = targetElement or clickedElement
+	if targetElement then
+		clickedElement = targetElement
+	elseif clickedElement then
+		if getElementType(clickedElement) == "player" or isColPatchObject(clickedElement) then
+			clickedElement = nil
+		end
+		targetX, targetY, targetZ = worldX, worldY, worldZ
+	end
 
 	if clickedElement then
 		-- get start point of vector
@@ -224,6 +240,7 @@ function unbindInput(commandsOnly)
 end
 
 function setWorldClickEnabled ( bool )
+	if not bool then editor.cancelClick() end
 	g_enableWorld = bool
 	return true
 end

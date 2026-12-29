@@ -8,7 +8,6 @@ local isColless = {
 	vehicle = true,
 	pickup = true,
 	ped = true,
-	water = true,
 }
 local noInteriors = {
 	marker = true,
@@ -16,60 +15,28 @@ local noInteriors = {
 	water = true,
 }
 
-local hitComponents = function (hit)
-	if hit then return hit.x, hit.y, hit.z
-	else return nil end
-end
-
-local commonIntersection = function (startX, startY, startZ, endX, endY, endZ, centerX, centerY, centerZ, element)
-	local _start = Vector3D:new(startX, startY, startZ)
-	local _end = Vector3D:new(endX, endY, endZ)
-	local _center = Vector3D:new(centerX, centerY, centerZ)
-
-	local elementType = getElementType(element)
-	local radius
-	if (elementType == "pickup") then
-		radius = 1
-	elseif (elementType == "marker") then
-		radius = getMarkerSize(element)
-	else
-		radius = getElementRadius(element)
+local function intersection(start, finish, element, kind)
+	if kind == "water" then
+		local x, y, z = getWaterVertexPosition(element, 1)
+		local right = getWaterVertexPosition(element, 2)
+		local _, top = getWaterVertexPosition(element, 3)
+		if not (x and right and top) then return end
+		local center = Vector3D:new((x + right)/2, (y + top)/2, z)
+		return collisionTest.Rectangle(start, finish, center, right - x, top - y)
 	end
-	return hitComponents(collisionTest.Sphere(_start, _end, _center, radius))
-end
 
-local specialIntersections = {
-	marker = function (startX, startY, startZ, endX, endY, endZ, centerX, centerY, centerZ, element)
-		local markerType = getMarkerType(element)
-		local _start = Vector3D:new(startX, startY, startZ)
-		local _end = Vector3D:new(endX, endY, endZ)
-		local _center = Vector3D:new(centerX, centerY, centerZ)
-		local size = getMarkerSize(element)
-
-		if markerType == "corona" or markerType == "ring" or markerType == "arrow" then
-			return hitComponents(collisionTest.Sphere(_start, _end, _center, size))
-		elseif markerType == "cylinder" then
-			return hitComponents(collisionTest.Cylinder(_start, _end, _center, size, size))
-		elseif markerType == "checkpoint" then
-			return hitComponents(collisionTest.Cylinder(_start, _end, _center, size, 60 * size))
+	local center = Vector3D:new(getElementPosition(element))
+	if kind == "marker" then
+		local markerType, size = getMarkerType(element), getMarkerSize(element)
+		if markerType == "cylinder" or markerType == "checkpoint" then
+			local height = markerType == "checkpoint" and 60 * size or size
+			return collisionTest.Cylinder(start, finish, center, size, height)
 		end
-	end,
-	water = function (startX, startY, startZ, endX, endY, endZ, centerX, centerY, centerZ, element)
-		local _start = Vector3D:new(startX, startY, startZ)
-		local _end = Vector3D:new(endX, endY, endZ)
-		local _center = Vector3D:new(centerX, centerY, centerZ)
-		--
-		local x1 = getWaterVertexPosition ( element, 1 )
-		local x2,y1 = getWaterVertexPosition ( element, 2 )
-		--
-		local sizeX = x2 - x1
-		--
-		local _,y2 = getWaterVertexPosition ( element, 3 )
-		local sizeY = y2 - y1
-
-		return hitComponents(collisionTest.Rectangle(_start, _end, _center, sizeX, sizeY))
-	end,
-}
+		return collisionTest.Sphere(start, finish, center, size)
+	end
+	local radius = kind == "pickup" and 1 or getElementRadius(element)
+	if radius then return collisionTest.Sphere(start, finish, center, radius) end
+end
 
 function makeVehicleStatic(vehicle)
 	vehicle = vehicle or source
@@ -104,7 +71,7 @@ end
 addEventHandler("onClientElementStreamIn", root,
 	function ()
 		local elementType = getElementType(source)
-		if isColless[elementType] then
+		if isColless[elementType] or (elementType == "object" and editor.sensitivityMode) then
 			g_colless[source] = true
 		end
 		-- This fixes peds being dark, even though setElementLighting is meant
@@ -115,65 +82,41 @@ addEventHandler("onClientElementStreamIn", root,
 	end
 )
 
-addEventHandler("onClientElementStreamOut", root,
-	function ()
-		if isColless[getElementType(source)] then
-			g_colless[source] = nil
-		end
-	end
-)
+addEventHandler("onClientElementStreamOut", root, function()
+	g_colless[source] = nil
+end)
 
 function processLineForElements(startX, startY, startZ, endX, endY, endZ)
-	local foundElement = false
-	local hitX, hitY, hitZ = nil, nil, nil
-	--limit foundElementDistance to distance to endpoint because the collision check goes past the endpoint for some reason
-	local foundElementDistance = math.sqrt((endX-startX)^2 + (endY-startY)^2 + (endZ-startZ)^2)
-	for v in pairs(g_colless) do
-		while true do
-			--forget elements that have been destroyed
-			if not isElement(v) then
-				g_colless[v] = nil
-				break
-			end
-			--ignore if it's in a different dimension
-			if getElementDimension(v) ~= getWorkingDimension() then
-				break
-			end
+	local start = Vector3D:new(startX, startY, startZ)
+	local finish = Vector3D:new(endX, endY, endZ)
+	local dimension = getWorkingDimension()
+	local nearest, distance = false, math.huge
+	local function consider(element, kind)
+		if element == editor.arrowMarker or getElementDimension(element) ~= dimension then return end
+		if not noInteriors[kind] and getElementInterior(element) ~= editor.workingInterior then return end
+		if kind == "object" and (isColPatchObject(element) or getElementData(element, "edf:dummy", false)) then return end
 
-			--ignore if its not a valid type
-			local strType = getElementType(v)
-			if not isColless[strType] and strType ~= "object" then
-				g_colless[v] = nil
-				break
-			end
-
-			--ignore if it's in a different interior
-			if not noInteriors[strType] and getElementInterior(v) ~= editor.workingInterior then
-				break
-			end
-			--ignore selection arrow marker
-			if v == editor.arrowMarker then
-				break
-			end
-			local centerX, centerY, centerZ = getElementPosition(v)
-			local distance = math.sqrt((centerX-startX)^2 + (centerY-startY)^2 + (centerZ-startZ)^2)
-
-			if (distance <= foundElementDistance) then
-				local intersection = specialIntersections[getElementType(v)] or commonIntersection
-				local _hitX, _hitY, _hitZ = intersection(startX, startY, startZ, endX, endY, endZ, centerX, centerY, centerZ, v)
-
-				if _hitX then
-					foundElement = v
-					foundElementDistance = distance
-					hitX = _hitX
-					hitY = _hitY
-					hitZ = _hitZ
-				end
-			end
-			break
+		local hit = intersection(start, finish, element, kind)
+		if not hit then return end
+		local squared = (hit.x-startX)^2 + (hit.y-startY)^2 + (hit.z-startZ)^2
+		if squared < distance then
+			nearest, distance, finish = element, squared, hit
 		end
 	end
-	return foundElement, hitX, hitY, hitZ
+
+	for element in pairs(g_colless) do
+		if isElement(element) then
+			consider(element, getElementType(element))
+		else
+			g_colless[element] = nil
+		end
+	end
+	-- Water polygons do not emit stream-in events.
+	for _, water in ipairs(getElementsByType("water")) do
+		consider(water, "water")
+	end
+	if nearest then return nearest, finish.x, finish.y, finish.z end
+	return false
 end
 
 function getTargetedElement(hitX, hitY, hitZ)
@@ -254,6 +197,7 @@ end
 function processCursorLineOfSight()
 	local camX, camY, camZ = getCameraMatrix()
 	local _, _, endX, endY, endZ = getCursorPosition()
+	if not endX then return camX, camY, camZ end
 	return traceEditorLine(camX, camY, camZ, endX, endY, endZ)
 end
 
@@ -264,24 +208,5 @@ function toggleSensitivityMode ()
 		if isElementStreamedIn(element) then
 			g_colless[element] = editor.sensitivityMode or nil
 		end
-	end
-	if editor.sensitivityMode then
-		addEventHandler ( "onClientElementStreamIn", root, streamInCollessObjects )
-		addEventHandler ( "onClientElementStreamOut", root, streamOutCollessObjects )
-	else
-		removeEventHandler ( "onClientElementStreamIn", root, streamInCollessObjects )
-		removeEventHandler ( "onClientElementStreamOut", root, streamOutCollessObjects )
-	end
-end
-
-function streamInCollessObjects()
-	if getElementType(source) == "object" then
-		g_colless[source] = true
-	end
-end
-
-function streamOutCollessObjects()
-	if getElementType(source) == "object" then
-		g_colless[source] = nil
 	end
 end

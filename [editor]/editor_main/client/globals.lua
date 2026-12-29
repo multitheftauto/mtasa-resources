@@ -9,6 +9,5 @@ EditorState = {
 	suspended = false,
 	maxSelectDistance = 155,
 	sensitivityMode = false,
-	dragPosition = {},
 }
 EditorState.submode = EditorState.MOUSE_SUBMODE

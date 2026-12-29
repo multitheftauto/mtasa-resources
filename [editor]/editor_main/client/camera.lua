@@ -87,6 +87,7 @@ function suspend(leavePlayersAttached)
 	end
 
 	outputConsole("Suspending editor_main.")
+	editor.cancelClick()
 
 	Movement.getForSubmode(editor.submode).disable()
 	unbindInput(true)

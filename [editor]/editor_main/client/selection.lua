@@ -7,9 +7,7 @@ local g_editorBlip
 
 local g_lock = {}
 
-local hasCol = {
-	object = true,
-}
+local disabledCollisions = {}
 
 local attachable = {
 	marker = true,
@@ -34,13 +32,14 @@ function pickupSelectedElement()
 	end
 end
 
-function setRepresentationCollisionsEnabled(element, state)
-	for k, child in ipairs(getElementChildren(element)) do
+local function disableRepresentationCollisions(element)
+	for _, child in ipairs(getElementChildren(element)) do
 		if edf.edfGetParent(child) == element then
-			if hasCol[getElementType(child)] then
-				setElementCollisionsEnabled(child, state)
+			if getElementType(child) == "object" and getElementCollisionsEnabled(child) then
+				setElementCollisionsEnabled(child, false)
+				disabledCollisions[child] = true
 			end
-			setRepresentationCollisionsEnabled(child, state)
+			disableRepresentationCollisions(child)
 		end
 	end
 end
@@ -63,26 +62,22 @@ function selectElement(element, submode, shortcut, dropreleaseLock, dropclonedro
 
 	if isColPatchObject(element) then return end
 
+	local ancestor = edf.edfGetAncestor(element)
+	local locked = getElementData(ancestor, "me:locked")
+	if locked and locked ~= localPlayer then
+		local owner = isElement(locked) and getElementType(locked) == "player" and getPlayerName(locked)
+		editor_gui.outputMessage("Cannot select element, it is being controlled by " .. (owner or "another player"), 255,255,255)
+		return false
+	end
+
+	if not triggerEvent("onClientElementSelect", element, submode, shortcut) then return false end
+	if editor.selectedElement and dropElement(dropreleaseLock, dropclonedrop) == false then return false end
+
 	if getElementType(element) == "vehicle" and getVehicleType(element) == "Train" then
 		setTrainDerailed(element, true)
 	end
 
-	if not triggerEvent ( "onClientElementSelect", element, submode, shortcut ) then return false end
-
-	if editor.selectedElement then
-		if dropElement(dropreleaseLock, dropclonedrop) == false then return false end
-	end
-
-	-- check the editing lock
-	local locked = getElementData(element, "me:locked")
-	if locked and locked ~= localPlayer then
-		assert(isElement(locked), "Bad lock owner ["..tostring(locked).."] for element: "..getElementType(element))
-		editor_gui.outputMessage("Cannot select element, it is being controlled by " .. getPlayerName(locked), 255,255,255)
-		return false
-	end
-
-	-- check if the element is, or is part of, an EDF element
-	element = edf.edfGetAncestor(element)
+	element = ancestor
 	local handle  = edf.edfGetHandle(element)
 
 	if not handle then
@@ -100,7 +95,7 @@ function selectElement(element, submode, shortcut, dropreleaseLock, dropclonedro
 		local movement = Movement.getForSubmode(submode)
 		if submode == editor.MOUSE_SUBMODE then
 			-- Allow the cursor to point through the dragged element.
-			setRepresentationCollisionsEnabled(element, false)
+			disableRepresentationCollisions(element)
 		end
 
 		assert(movement.attachElement(handle), "movement failed when attaching element: " .. tostring(getElementType(element)))
@@ -140,6 +135,10 @@ function selectElement(element, submode, shortcut, dropreleaseLock, dropclonedro
 end
 
 local function detachSelection()
+	for child in pairs(disabledCollisions) do
+		if isElement(child) then setElementCollisionsEnabled(child, true) end
+		disabledCollisions[child] = nil
+	end
 	if not editor.selectedPart then return end
 	Movement.getForSubmode(editor.submode).detachElement()
 	if isElement(g_editorBlip) then destroyElement(g_editorBlip) end
@@ -162,9 +161,6 @@ function dropElement(releaseLock,clonedrop)
 	if releaseLock ~= false then
 		releaseLock = true
 	end
-
-	-- re-enable collisions for all parts
-	setRepresentationCollisionsEnabled(editor.selectedElement, true)
 
 	detachSelection()
 	Movement.sync(editor.selectedElement, editor.selectedPart, true, releaseLock)
@@ -231,6 +227,7 @@ end
 function lockSelectedElement(element,state)
 	local targetElement = isElement(element) and element or getTargetedElement()
 	if targetElement then
+		targetElement = edf.edfGetAncestor(targetElement)
 		if isElementLocked(targetElement) == state then return end
 		if g_lock[targetElement] then
 			g_lock[targetElement] = nil
@@ -250,10 +247,10 @@ end
 
 addEventHandler("onClientElementDestroy", root, function()
 	g_lock[source] = nil
+	disabledCollisions[source] = nil
 	if source ~= editor.selectedElement and source ~= editor.selectedPart then return end
 	detachSelection()
 	if source ~= editor.selectedElement and isElement(editor.selectedElement) then
-		setRepresentationCollisionsEnabled(editor.selectedElement, true)
 		Movement.sync(editor.selectedElement, nil, true, true)
 	end
 	editor.selectedElement, editor.selectedPart = false, false
