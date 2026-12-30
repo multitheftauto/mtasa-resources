@@ -2,7 +2,7 @@ local mapState = GUIState.map
 local controls = mapState.controls
 local fields = {
 	"locked_time", "useLODs", "removeMapElementData", "timeHour", "timeMinute",
-	"gamespeed", "gravity", "waveheight", "minplayers", "maxplayers",
+	"gamespeed", "gravity", "waveheight", "rainlevel", "cloudsenabled", "sunsize", "moonsize", "minplayers", "maxplayers",
 	"metaAuthor", "metaDescription", "metaName", "metaVersion",
 }
 local lists = {"availGamemodes", "addedGamemodes"}
@@ -33,6 +33,7 @@ function dumpMapSettings()
 	local settings = mapState.settings
 	for _, name in ipairs(fields) do
 		settings[name] = controls[name]:getValue()
+		if (name == "rainlevel" or name == "sunsize" or name == "moonsize") and settings[name] == nil then settings[name] = false end
 	end
 	for _, name in ipairs(lists) do
 		settings[name] = TransferLists.read(controls[name])

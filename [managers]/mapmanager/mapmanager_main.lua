@@ -541,6 +541,20 @@ local settingApplier = {
 	locked_time = function(value) if value then setMinuteDuration(2147483647) else setMinuteDuration(1000) end end,
 	weather = function(value) setWeather(tonumber(value)) end,
 	waveheight = function(value) setWaveHeight(tonumber(value)) end,
+	-- get() returns false for missing settings, so maps store disabled clouds as zero.
+	cloudsenabled = function(value) setCloudsEnabled(tonumber(value) ~= 0) end,
+	rainlevel = function(value)
+		local rain = tonumber(value)
+		if rain and rain >= 0 and rain <= 10 then setRainLevel(rain) else resetRainLevel() end
+	end,
+	sunsize = function(value)
+		local size = tonumber(value)
+		if size and size >= 0 and size < math.huge then setSunSize(size) else resetSunSize() end
+	end,
+	moonsize = function(value)
+		local size = tonumber(value)
+		if size and size >= 0 and size <= 255 and size % 1 == 0 then setMoonSize(size) else resetMoonSize() end
+	end,
 }
 
 local defaultSettings = {
@@ -550,6 +564,10 @@ local defaultSettings = {
 	time = "12:00",
 	weather = 0,
 	waveheight = 0,
+	rainlevel = false,
+	cloudsenabled = true,
+	sunsize = false,
+	moonsize = false,
 }
 
 function applyMapSettings( map )

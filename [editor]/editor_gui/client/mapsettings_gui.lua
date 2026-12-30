@@ -51,6 +51,10 @@ local function cancelMapSettings()
 	local settings = mapState.settings
 	setTime(settings.timeHour, settings.timeMinute)
 	setWaveHeight(settings.waveheight)
+	if settings.rainlevel then setRainLevel(settings.rainlevel) else resetRainLevel() end
+	setCloudsEnabled(settings.cloudsenabled)
+	if settings.sunsize then setSunSize(settings.sunsize) else resetSunSize() end
+	if settings.moonsize then setMoonSize(settings.moonsize) else resetMoonSize() end
 	closeMapSettings()
 end
 
@@ -59,6 +63,12 @@ local function invalid(field)
 end
 
 local function confirmMapSettings()
+	for _, name in ipairs({"sunsize", "moonsize", "rainlevel"}) do
+		local control = mapsettings[name]
+		local value = control:getValue()
+		if guiGetText(control.GUI.editField) ~= "" and not value then return invalid(name) end
+		if name == "moonsize" and value and value % 1 ~= 0 then return invalid("moon size (whole numbers only)") end
+	end
 	local version = mapsettings.metaVersion:getValue() or ""
 	if not (version:match("^%d+$") or version:match("^%d+%.%d+$") or version:match("^%d+%.%d+%.%d+$")) then
 		return invalid('META "Version"')
@@ -131,6 +141,10 @@ function createMapSettings()
 	local environment = mapsettings.environmentTab
 	mapsettings.locked_time = editingControl.boolean:create{x = 0.26, y = 0.04, width = 0.2, height = 0.1, relative = true, parent = environment, label = "Locked time"}
 	mapsettings.useLODs = editingControl.boolean:create{x = 0.46, y = 0.04, width = 0.2, height = 0.1, relative = true, parent = environment, label = "Use LODs"}
+	mapsettings.cloudsenabled = editingControl.boolean:create{x = 0.67, y = 0.04, width = 0.3, height = 0.1, relative = true, parent = environment, label = "Clouds enabled"}
+	addEventHandler("onClientGUIClick", mapsettings.cloudsenabled.GUI.checkbox, function()
+		setCloudsEnabled(mapsettings.cloudsenabled:getValue())
+	end, false)
 	guiCreateMinimalLabel ( 0.02, 0.06, "Time:", true, environment )
 	mapsettings.timeHour = editingControl.natural:create{x = 0.08, y = 0.04, width = 0.07, height = 0.11, relative = true, parent = environment, maxLength = 2, max = 23}
 	mapsettings.timeMinute = editingControl.natural:create{x = 0.16, y = 0.04, width = 0.07, height = 0.11, relative = true, parent = environment, maxLength = 2, max = 59}
@@ -164,6 +178,22 @@ function createMapSettings()
 	mapsettings.waveheight = numberField("Wave Height", 0.02, 0.86, {x = 0.16, y = 0.82, width = 0.1, min = 0, max = 100})
 	mapsettings.minplayers = numberField("Minimum players", 0.35, 0.50, {x = 0.52, y = 0.48, maxLength = 3, max = 128})
 	mapsettings.maxplayers = numberField("Maximum players", 0.35, 0.68, {x = 0.52, y = 0.64, maxLength = 3, min = 2, max = 128})
+	mapsettings.rainlevel = numberField("Rain level", 0.35, 0.86, {x = 0.52, y = 0.82, min = 0, max = 10})
+	mapsettings.rainlevel:addChangeHandler(function(self)
+		local value = self:getValue()
+		if value then setRainLevel(value) else resetRainLevel() end
+	end)
+	mapsettings.sunsize = numberField("Sun size", 0.67, 0.50, {x = 0.82, y = 0.48, width = 0.14, min = 0})
+	mapsettings.moonsize = numberField("Moon size", 0.67, 0.68, {x = 0.82, y = 0.64, width = 0.14, min = 0, max = 255})
+	guiCreateMinimalLabel(0.67, 0.86, "Blank rain/size = default", true, environment)
+	mapsettings.sunsize:addChangeHandler(function(self)
+		local value = self:getValue()
+		if value then setSunSize(value) else resetSunSize() end
+	end)
+	mapsettings.moonsize:addChangeHandler(function(self)
+		local value = self:getValue()
+		if value and value % 1 == 0 then setMoonSize(value) else resetMoonSize() end
+	end)
 	mapsettings.waveheight:addChangeHandler(function(self)
 		local value = self:getValue()
 		if value then setWaveHeight(value) end

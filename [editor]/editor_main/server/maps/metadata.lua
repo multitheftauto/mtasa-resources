@@ -83,6 +83,7 @@ function MapIO.writeMetadata(xml, extraNodes, resource, filename, test, sourceNa
 
 	local settings = {
 		["#time"] = (current.timeHour or defaults.timeHour)..":"..(current.timeMinute or defaults.timeMinute),
+		["#cloudsenabled"] = toJSON(current.cloudsenabled == false and 0 or 1),
 		["#gravity"] = toJSON(tonumber(current.gravity or defaults.gravity)),
 		["#removeMapElementData"] = toJSON(current.removeMapElementData == true),
 	}
@@ -109,6 +110,11 @@ function MapIO.writeMetadata(xml, extraNodes, resource, filename, test, sourceNa
 			if settings[name] == nil and field.default ~= nil then settings[name] = toJSON(field.default) end
 		end
 	end
+
+	-- Clear old overrides when the corresponding input is blank.
+	settings["#rainlevel"] = current.rainlevel and toJSON(current.rainlevel) or nil
+	settings["#sunsize"] = current.sunsize and toJSON(current.sunsize) or nil
+	settings["#moonsize"] = current.moonsize and toJSON(current.moonsize) or nil
 
 	--get the settings node or create one if it doesn't exist
 	local settingsNode = xmlCreateChild(xml, "settings")

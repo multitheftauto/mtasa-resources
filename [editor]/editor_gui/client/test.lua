@@ -76,7 +76,8 @@ local function resumeEditor()
 	engineSetAsynchronousLoading(false, true)
 	editor_main.resume(true)
 	if previous == "full" then
-		setCloudsEnabled(false)
+		setCloudsEnabled(settings.cloudsenabled)
+		if settings.rainlevel then setRainLevel(settings.rainlevel) else resetRainLevel() end
 		GUIState.tutorial.advance("testEnded")
 	end
 end

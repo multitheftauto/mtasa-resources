@@ -11,6 +11,10 @@ local defaults = {
 	timeHour = 12,
 	timeMinute = 00,
 	waveheight = 0,
+	rainlevel = false,
+	cloudsenabled = true,
+	sunsize = false,
+	moonsize = false,
 	weather = 0,
 	metaAuthor = "",
 	metaDescription = "",
@@ -61,6 +65,20 @@ local mapSettingAction = {
 
 	waveheight = setWaveHeight,
 
+	cloudsenabled = setCloudsEnabled,
+
+	rainlevel = function(value)
+		if value then setRainLevel(value) else resetRainLevel() end
+	end,
+
+	sunsize = function(value)
+		if value then setSunSize(value) else resetSunSize() end
+	end,
+
+	moonsize = function(value)
+		if value then setMoonSize(value) else resetMoonSize() end
+	end,
+
 	locked_time = function(value)
 		if (value) then
 			setMinuteDuration(100000)
@@ -78,6 +96,12 @@ function doSaveNewMapSettings( newMapSettings, hidden )
 		return
 	end
 
+	local rain = tonumber(newMapSettings.rainlevel)
+	newMapSettings.rainlevel = rain and rain >= 0 and rain <= 10 and rain or false
+	newMapSettings.cloudsenabled = newMapSettings.cloudsenabled ~= false and tonumber(newMapSettings.cloudsenabled) ~= 0
+	local sun, moon = tonumber(newMapSettings.sunsize), tonumber(newMapSettings.moonsize)
+	newMapSettings.sunsize = sun and sun >= 0 and sun < math.huge and sun or false
+	newMapSettings.moonsize = moon and moon >= 0 and moon <= 255 and moon % 1 == 0 and moon or false
 	mapState.settings = newMapSettings
 	for setting, value in pairs(mapState.settings) do
 		if mapSettingAction[setting] then
