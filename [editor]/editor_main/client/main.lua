@@ -70,4 +70,8 @@ end
 function disableCharacterSounds()
 	-- CJ stealth breathing, fall screaming etc.
 	setWorldSoundEnabled ( 25, false )
+	-- Turn off wind sound
+	setWorldSoundEnabled(0, 0, false, true)
+	setWorldSoundEnabled(0, 29, false, true)
+	setWorldSoundEnabled(0, 30, false, true)
 end
