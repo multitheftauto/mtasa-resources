@@ -51,7 +51,49 @@ addEventHandler("syncMovement", root, function(changes)
 	end
 end)
 
-addEventHandler("syncProperties", root, function(before, after, element)
+-- Merge only the edited texture names, preserving each object's other overrides.
+local function applyTextures(player, selected, before, after, edit)
+	if getElementType(selected) ~= "object" or type(edit) ~= "table" or type(edit.patch) ~= "table" then return end
+	local model = tonumber(after.model) or getElementModel(selected)
+	if edit.model ~= model then return end
+	local function validName(name)
+		return type(name) == "string" and #name > 0 and #name <= 32 and not name:find("[%c*?]")
+	end
+	local patch = {}
+	for name, entry in pairs(edit.patch) do
+		if not validName(name) then return end
+		if entry == false then
+			patch[name] = false
+		else
+			if type(entry) ~= "table" or not validName(entry[2]) or type(entry[1]) ~= "number"
+				or entry[1] % 1 ~= 0 or entry[1] < 0 or entry[1] > 19999 then return end
+			patch[name] = {entry[1], entry[2]}
+		end
+	end
+	local function update(object, previous, values)
+		local old = getElementData(object, "textureReplacements", false) or "-"
+		local entries = not edit.clear and type(old) == "string" and old ~= "-" and fromJSON(old) or {}
+		if type(entries) ~= "table" then return false end
+		for name, entry in pairs(patch) do
+			entries[name] = entry or nil
+		end
+		previous.textureReplacements = old
+		values.textureReplacements = next(entries) and toJSON(entries, true) or "-"
+		return ElementEdit.setProperties(player, object, values, previous)
+	end
+	EditorState.history.batch(function()
+		if not update(selected, before, after) then return false end
+		if edit.matching then
+			for _, object in ipairs(getElementsByType("object", EditorState.map.container)) do
+				if object ~= selected and getElementModel(object) == model and ElementEdit.canEdit(player, "properties", object)
+					and not update(object, {}, {}) then return false end
+			end
+		end
+		return true
+	end)
+end
+
+addEventHandler("syncProperties", root, function(before, after, element, textures)
 	if not client or type(before) ~= "table" then return end
 	local selected = ElementEdit.selection(client)
 	if not selected then return end
@@ -60,5 +102,6 @@ addEventHandler("syncProperties", root, function(before, after, element)
 	elseif source ~= selected and edf.edfGetParent(source) ~= selected then
 		return
 	end
+	if textures and type(after) == "table" then return applyTextures(client, selected, before, after, textures) end
 	ElementEdit.setProperties(client, selected, after, before)
 end)

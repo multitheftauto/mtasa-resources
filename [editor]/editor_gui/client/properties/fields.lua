@@ -117,6 +117,7 @@ local function addControl(field, definition, value, preview, mixed)
 end
 
 function ui.clearControls()
+	ui.clearTextures()
 	for _, control in ipairs(ui.controls) do
 		destroyElement(control.caption)
 		control:destroy()
@@ -271,7 +272,12 @@ function ui.buildFields(elementType, resourceName)
 	table.sort(fields, function(a, b) return data[a].index < data[b].index end)
 	for _, name in ipairs(fields) do
 		local field = data[name]
-		if ui.bulk then
+		if elementType == "object" and name == "textureReplacements" then
+			if element and not ui.bulk then
+				ui.addTextures(element, nextY)
+				nextY = nextY + 28
+			end
+		elseif ui.bulk then
 			addBulkControl(name, field)
 		elseif supportsModel(element, field.validModels) then
 			local value, preview

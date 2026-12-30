@@ -23,10 +23,11 @@ function MapIO.writeScriptingExtension(outPath)
     local header = [[
 -- FILE: mapEditorScriptingExtension_s.lua
 -- PURPOSE: Prevent the map editor feature set being limited by what MTA can load from a map file by adding a script file to maps
--- VERSION: RemoveWorldObjects (v1) AutoLOD (v5) MarkerTarget (v2) DeleteElementData (v1) ColShapes (v3) Particles (v1)
+-- VERSION: RemoveWorldObjects (v1) AutoLOD (v5) MarkerTarget (v2) DeleteElementData (v1) ColShapes (v3) Particles (v1) Textures (v1)
 
 local usedLODModels = {}
 local particles = {}
+local textures = {}
 local LOD_MAP = {}
 local removedModels
 
@@ -201,6 +202,8 @@ function onResourceStartOrStop(startedResource)
 		for i = 1, #objectsTable do
 			local objectElement = objectsTable[i]
 			local x, y, z = getElementPosition(objectElement)
+			local replacements = getElementData(objectElement, "textureReplacements", false)
+			if replacements and replacements ~= "-" then textures[objectElement] = replacements end
 			local offsetX = tonumber(getElementData(objectElement, "moveX"))
 			local offsetY = tonumber(getElementData(objectElement, "moveY"))
 			local offsetZ = tonumber(getElementData(objectElement, "moveZ"))
@@ -282,6 +285,7 @@ local function onPlayerResourceStart(resourceElement)
 	end
 
 	triggerClientEvent(source, "setLODsClient", resourceRoot, usedLODModels)
+	if next(textures) then triggerClientEvent(source, "mapEditorTextures", resourceRoot, textures) end
 	if next(particles) then triggerClientEvent(source, "mapEditorParticles", resourceRoot, particles) end
 end
 addEventHandler("onPlayerResourceStart", root, onPlayerResourceStart)

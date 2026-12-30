@@ -1,6 +1,6 @@
 -- FILE: mapEditorScriptingExtension_c.lua
 -- PURPOSE: Prevent the map editor feature set being limited by what MTA can load from a map file by adding a script file to maps
--- VERSION: RemoveWorldObjects (v1) AutoLOD (v3) BreakableObjects (v1) Particles (v1)
+-- VERSION: RemoveWorldObjects (v1) AutoLOD (v3) BreakableObjects (v1) Particles (v1) Textures (v1)
 
 -- Shared by the editor's live previews and the client script copied to saved maps.
 local function stopParticle(state)
@@ -37,11 +37,127 @@ local function updateParticle(state, options, x, y, z, dimension, interior, now)
 	return true
 end
 
-if getResourceName(getThisResource()) == "editor_main" then
+-- Shared by streamed objects using the same donor texture.
+local shaders, active, saved, previews = {}, {}, {}, {}
+local effect = [[
+texture image;
+technique replace {
+	pass P0 {
+		Texture[0] = <image>;
+		ColorOp[0] = Modulate;
+		ColorArg1[0] = Texture;
+		ColorArg2[0] = Diffuse;
+		AlphaOp[0] = Modulate;
+		AlphaArg1[0] = Texture;
+		AlphaArg2[0] = Diffuse;
+	}
+}
+]]
+local function acquire(entry)
+	local model, name = entry[1], entry[2]
+	if type(model) ~= "number" or model < 0 or model > 19999 or type(name) ~= "string" or name:find("[*?]") then return end
+	local key = model .. ":" .. name
+	local item = shaders[key]
+	if not item then
+		local ok, textures = pcall(engineGetModelTextures, model, name)
+		if not ok or not textures then return end
+		local image = textures[name]
+		for other, texture in pairs(textures) do
+			if other ~= name then destroyElement(texture) end
+		end
+		if not image then return end
+		local shader = dxCreateShader(effect)
+		if not shader or not dxSetShaderValue(shader, "image", image) then
+			if shader then destroyElement(shader) end
+			destroyElement(image)
+			return
+		end
+		item = {shader = shader, image = image, key = key, count = 0}
+		shaders[key] = item
+	end
+	item.count = item.count + 1
+	return item
+end
+
+local function release(object)
+	if not active[object] then return end
+	for name, item in pairs(active[object]) do
+		engineRemoveShaderFromWorldTexture(item.shader, name, object)
+		item.count = item.count - 1
+		if item.count == 0 then
+			shaders[item.key] = nil
+			destroyElement(item.shader)
+			destroyElement(item.image)
+		end
+	end
+	active[object] = nil
+end
+
+local editor = getResourceName(getThisResource()) == "editor_main"
+local function refresh(object)
+	release(object)
+	if not isElementStreamedIn(object) then return end
+	local data = saved[object]
+	if editor then
+		local parent = getElementParent(object)
+		if not parent or getElementType(parent) ~= "mapContainer" then return end
+		data = previews[object] or getElementData(object, "textureReplacements", false)
+	end
+	-- MTA decodes JSON map attributes into tables. Editor previews still use strings.
+	local entries = data
+	if type(data) == "string" and data ~= "-" then entries = fromJSON(data) end
+	if type(entries) ~= "table" then return end
+	local success = true
+	for name, entry in pairs(entries) do
+		if type(name) == "string" and not name:find("[*?]") and type(entry) == "table" then
+			local item = acquire(entry)
+			if item then
+				active[object] = active[object] or {}
+				active[object][name] = item
+				if not engineApplyShaderToWorldTexture(item.shader, name, object) then success = false end
+			else
+				success = false
+			end
+		end
+	end
+	return success
+end
+
+addEventHandler("onClientElementStreamIn", root, function()
+	if getElementType(source) == "object" and (editor or saved[source]) then refresh(source) end
+end)
+addEventHandler("onClientElementStreamOut", root, function() release(source) end)
+addEventHandler("onClientElementDestroy", root, function()
+	release(source)
+	saved[source], previews[source] = nil, nil
+end)
+
+if editor then
+	addEvent("editor:previewTextures", false)
+	addEventHandler("editor:previewTextures", root, function(data)
+		previews[source] = data
+		if refresh(source) == false then cancelEvent() end
+	end)
+	addEventHandler("onClientElementDataChange", root, function(key)
+		if key == "textureReplacements" and getElementType(source) == "object" then refresh(source) end
+	end)
+	addEventHandler("onClientResourceStart", resourceRoot, function()
+		for _, object in ipairs(getElementsByType("object", resourceRoot, true)) do refresh(object) end
+	end)
 	EditorState.updateParticle = updateParticle
 	EditorState.stopParticle = stopParticle
 	return
 end
+
+addEvent("mapEditorTextures", true)
+addEventHandler("mapEditorTextures", resourceRoot, function(entries)
+	for object, data in pairs(entries) do
+		if isElement(object) then
+			saved[object] = data
+			refresh(object)
+		end
+	end
+end, false)
 
 -- Effects cannot be assigned to a dimension. Only create them in the
 -- viewer's current dimension and interior.

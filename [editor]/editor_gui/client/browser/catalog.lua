@@ -96,7 +96,7 @@ addEventHandler("onClientResourceStop", resourceRoot, function()
 	end
 end)
 
-function browser.loadCatalog(elementType, category)
+local function getCatalog(elementType)
 	local catalog = catalogs[elementType]
 	if not catalog or not catalog.file then return false end
 	if not catalog.groups then
@@ -104,6 +104,17 @@ function browser.loadCatalog(elementType, category)
 		catalog.groups, catalog.search = {}, {}
 		catalog.groups[1] = readGroup(catalog.file, catalog.kind, catalog, 1)
 	end
+	return catalog
+end
+
+function browser.objectSearch()
+	local catalog = getCatalog("objectID")
+	return catalog and catalog.search or {}
+end
+
+function browser.loadCatalog(elementType, category)
+	local catalog = getCatalog(elementType)
+	if not catalog then return false end
 	browser.elementType = elementType
 	browser.kind = catalog.kind
 	browser.categories = catalog.groups

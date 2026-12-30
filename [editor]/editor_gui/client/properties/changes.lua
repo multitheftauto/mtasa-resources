@@ -140,7 +140,11 @@ function ui.apply()
 
 	-- Send a single history entry for all fields changed in this dialog.
 	if not isElementLocal(element) then
-		triggerServerEvent("syncProperties", localPlayer, before, after, element)
+		if ui.textureEdit and ui.textureEdit.model ~= getElementModel(element) then
+			outputMessage("Reopen Textures to review the new model before applying.", 255, 0, 0)
+			return false
+		end
+		triggerServerEvent("syncProperties", localPlayer, before, after, element, ui.textureEdit)
 	else
 		outputDebugString("Cannot sync properties for local element.")
 	end

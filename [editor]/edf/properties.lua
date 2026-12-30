@@ -182,7 +182,7 @@ local function objectScaleAxis(index)
 		return (select(index, getObjectScale(object)))
 	end, function(object, value)
 		value = tonumber(value)
-		if not value or not (math.abs(value) < math.huge) then return false end
+		if not value or value ~= value or math.abs(value) >= math.huge then return false end
 		local scale = {getObjectScale(object)}
 		scale[index] = value
 		return setObjectScale(object, unpack(scale))
