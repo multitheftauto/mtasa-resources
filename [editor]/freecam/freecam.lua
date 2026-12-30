@@ -36,6 +36,9 @@ local controlToKey = {
 	accelerate = "w", brake_reverse = "s", vehicle_left = "a", vehicle_right = "d",
 }
 
+-- Hiding the cursor recentres it on a later GUI update. Allow one full
+-- frame for queued absolute mouse positions if no centre event arrives.
+local recenterFrames = 2
 local mouseFrameDelay = 0
 local pitchLimit = math.pi / 2.05
 
@@ -99,7 +102,13 @@ end
 
 local function freecamFrame()
 	local frameFactor = getFrameFactor()
-	if inputBlocked() then
+	local blocked = inputBlocked()
+	if blocked or isCursorShowing() then
+		mouseFrameDelay = recenterFrames
+	elseif mouseFrameDelay > 0 then
+		mouseFrameDelay = mouseFrameDelay - 1
+	end
+	if blocked then
 		speed, strafespeed = 0, 0
 		velocityX, velocityY, velocityZ = 0, 0, 0
 		return
@@ -126,16 +135,16 @@ local function freecamFrame()
 end
 
 local function freecamMouse(_, _, x, y)
-	-- Ignore residual cursor movement after switching back to the camera.
 	if isCursorShowing() or inputBlocked() then
-		mouseFrameDelay = 5
-		return
-	elseif mouseFrameDelay > 0 then
-		mouseFrameDelay = mouseFrameDelay - 1
+		mouseFrameDelay = recenterFrames
 		return
 	end
 
 	local dx, dy = x - width / 2, y - height / 2
+	if mouseFrameDelay > 0 then
+		if math.abs(dx) <= 0.5 and math.abs(dy) <= 0.5 then mouseFrameDelay = 0 end
+		return
+	end
 	if options.invertMouseLook then dy = -dy end
 	local sensitivity = math.rad(options.mouseSensitivity)
 	rotX = (rotX + dx * sensitivity) % (2 * math.pi)
@@ -157,6 +166,8 @@ function setFreecamEnabled(x, y, z)
 		rotY = math.max(-pitchLimit, math.min(pitchLimit, math.atan2(dz, horizontal)))
 	end
 	if x and y and z then setCameraMatrix(x, y, z, x + dx, y + dy, z + dz, 0, options.fov) end
+	width, height = guiGetScreenSize()
+	mouseFrameDelay = recenterFrames
 	lastFrameTick = getTickCount()
 	addEventHandler("onClientRender", root, freecamFrame)
 	addEventHandler("onClientCursorMove", root, freecamMouse)
