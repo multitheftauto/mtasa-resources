@@ -52,6 +52,7 @@ local function copyNativeProperties(source, element, kind)
 	elseif kind == "vehicle" then
 		if getVehicleType(element) == "Train" then setTrainDerailed(element, true) end
 		setVehiclePaintjob(element, getVehiclePaintjob(source))
+		setVehicleOverrideLights(element, getVehicleOverrideLights(source))
 		setVehiclePlateText(element, getVehiclePlateText(source))
 		if getVehicleSirensOn(source) then setVehicleSirensOn(element, true) end
 		local gearDown = getVehicleLandingGearDown(source)

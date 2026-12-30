@@ -21,6 +21,7 @@ EDFServer.constructors = {
 			if cdata[key] then EDFProperties.types.vehicle[key].set(vehicle, cdata[key]) end
 		end
 		if cdata.paintjob then setVehiclePaintjob(vehicle, cdata.paintjob) end
+		if cdata.lightsOn then EDFProperties.types.vehicle.lightsOn.set(vehicle, cdata.lightsOn) end
 		if cdata.upgrades then
 			for i, upgrade in ipairs(cdata.upgrades) do
 				addVehicleUpgrade(vehicle, upgrade)

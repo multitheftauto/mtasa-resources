@@ -224,6 +224,14 @@ local types = {
 		upgrades = field(getVehicleUpgrades, setUpgrades),
 		plate = field(getVehiclePlateText, setVehiclePlateText),
 		paintjob = field(function(vehicle) return tostring(getVehiclePaintjob(vehicle)) end, setVehiclePaintjob),
+		lightsOn = field(function(vehicle)
+			local mode = getVehicleOverrideLights(vehicle)
+			return mode == 0 and "automatic" or tostring(mode == 2)
+		end, function(vehicle, value)
+			if value == "automatic" then return setVehicleOverrideLights(vehicle, 0) end
+			if value ~= "true" and value ~= "false" then return false end
+			return setVehicleOverrideLights(vehicle, value == "true" and 2 or 1)
+		end),
 		sirens = field(function(vehicle) return tostring(getVehicleSirensOn(vehicle)) end, flagSetter(setVehicleSirensOn)),
 		landingGearDown = field(function(vehicle)
 			return tostring(getVehicleLandingGearDown(vehicle))

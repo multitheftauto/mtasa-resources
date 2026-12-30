@@ -40,6 +40,7 @@
 		<data name="color3" type="color" description="RGB vehicle color 3" required="false" />
 		<data name="color4" type="color" description="RGB vehicle color 4" required="false" />
 		<data name="paintjob" type="selection:0,1,2,3" description="Vehicle paintjob" required="false" />
+		<data name="lightsOn" type="selection:automatic,false,true" description="Vehicle lights (automatic, forced off, forced on)" required="false" default="automatic" persistDefault="false" />
 		<data name="upgrades" type="vehicleupgrades" description="Installed vehicle upgrades" required="false" />
 		<data name="plate" type="plate" description="Number plate" required="false" />
 		<data name="sirens" type="selection:false,true" description="Vehicle sirens" required="false" default="false" />
