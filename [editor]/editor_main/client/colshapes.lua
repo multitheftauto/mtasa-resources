@@ -190,9 +190,9 @@ end
 local function vertexPoints(handle, x, y)
 	local px, py = editor.polygonPoint(x, y, handle.z)
 	if not px then return end
-	local points = {unpack(handle.points)}
-	points[handle.index] = {x = px - handle.ox, y = py - handle.oy}
-	return points
+	local vertices = {unpack(handle.points)}
+	vertices[handle.index] = {x = px - handle.ox, y = py - handle.oy}
+	return vertices
 end
 
 local function drawPolygon(s, element, color)

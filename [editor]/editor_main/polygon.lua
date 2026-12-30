@@ -12,8 +12,8 @@ local function height(element, values, key)
 	if value == nil then value = element and getElementData(element, key, false) or "" end
 	if value == "" then return nil end
 	local number = tonumber(value)
-	if not number or not (math.abs(number) <= 3.402823466e38) then return false end
-	return number
+	if number and math.abs(number) <= 3.402823466e38 then return number end
+	return false
 end
 
 function validatePolygonHeights(element, values)
