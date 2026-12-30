@@ -2,7 +2,10 @@
 EDFServer.constructors = {
 	object = function(cdata)
 		local object = createObject(cdata.model, cdata.position[1], cdata.position[2], cdata.position[3], cdata.rotation[1], cdata.rotation[2], cdata.rotation[3])
-		if object then setObjectScale(object, cdata.scale) end
+		if object then
+			local scale = cdata.scale or 1
+			setObjectScale(object, cdata.scaleX or scale, cdata.scaleY or scale, cdata.scaleZ or scale)
+		end
 		return object
 	end,
 	vehicle = function(cdata)

@@ -177,6 +177,18 @@ local function waterSize(axis)
 	end)
 end
 
+local function objectScaleAxis(index)
+	return field(function(object)
+		return (select(index, getObjectScale(object)))
+	end, function(object, value)
+		value = tonumber(value)
+		if not value or not (math.abs(value) < math.huge) then return false end
+		local scale = {getObjectScale(object)}
+		scale[index] = value
+		return setObjectScale(object, unpack(scale))
+	end)
+end
+
 local types = {
 	editorEffect = {
 		effect = field(nil, function(_, value) return type(value) == "string" and #value > 0 and #value < 96 end),
@@ -194,6 +206,9 @@ local types = {
 		doublesided = objectFlag("doublesided", isElementDoubleSided, setElementDoubleSided, false),
 		breakable = objectFlag("breakable", isObjectBreakable, setObjectBreakable, true),
 		scale = field(getObjectScale, requireValue(setObjectScale)),
+		scaleX = objectScaleAxis(1),
+		scaleY = objectScaleAxis(2),
+		scaleZ = objectScaleAxis(3),
 		collisions = field(getCollisions, not clientSide and storeCollisions),
 		moveSpeed = dataDefault("moveSpeed", 1),
 		moveDelay = dataDefault("moveDelay", 0),

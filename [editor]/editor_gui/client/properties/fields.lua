@@ -277,12 +277,33 @@ function ui.buildFields(elementType, resourceName)
 			local value, preview
 			if element then
 				value, preview = editField(element, name, field.datatype)
+				if elementType == "object" and name == "scale" and data.scaleX then
+					local x, y, z = getObjectScale(element)
+					value, preview = x == y and y == z and x or nil, nil
+				end
 			else
 				value = ui.creation.parameters[name]
 				if value == nil then value = field.default end
+				if elementType == "object" and name:match("^scale[XYZ]$") and value == nil then
+					value = ui.creation.parameters.scale or 1
+				end
 			end
 			addControl(name, field, value, preview)
 		end
+	end
+	-- Uniform scale is a shortcut. Only the axes are committed so undo
+	-- can restore the original proportions regardless of field order.
+	if elementType == "object" and not ui.bulk and findField("scaleX") then
+		local uniform = findField("scale")
+		uniform.scaleShortcut = true
+		uniform:addChangeHandler(function(control)
+			local value = control:getValue()
+			if value then
+				for _, axis in ipairs({"scaleX", "scaleY", "scaleZ"}) do
+					findField(axis):setValue(value)
+				end
+			end
+		end)
 	end
 	if elementType == "editorColShape" and not ui.bulk then
 		local shape = findField("type")

@@ -17,7 +17,7 @@ ui.equalValues = equal
 function ui.restorePreview()
 	for _, control in ipairs(ui.controls) do
 		local previous = control.originalValue
-		if not equal(control:getValue(), previous) then
+		if not control.scaleShortcut and not equal(control:getValue(), previous) then
 			control:setValue(previous)
 		end
 	end
@@ -68,6 +68,12 @@ local function applyBulk()
 			end
 			patch[control.datafield] = value
 		end
+	end
+	if ui.elementType == "object" and patch.scale and ui.bulk.fields.scaleX then
+		for _, axis in ipairs({"scaleX", "scaleY", "scaleZ"}) do
+			patch[axis] = patch[axis] or patch.scale
+		end
+		patch.scale = nil
 	end
 	if next(patch) then
 		local ok, message = editor_main.applyGroupProperties(ui.bulk.id, patch)
@@ -127,7 +133,7 @@ function ui.apply()
 		local field = control.datafield
 		local value = control:getValue()
 		local previous = control.originalValue
-		if field and not equal(value, previous) then
+		if field and not control.scaleShortcut and not equal(value, previous) then
 			before[field], after[field] = previous, value
 		end
 	end

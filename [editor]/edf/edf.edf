@@ -7,7 +7,10 @@
 		<data name="dimension" type="integer" description="MTA dimension" default="0" />
 		<data name="alpha" type="integer" description="Alpha level" default="255" />
 		<data name="doublesided" type="selection:false,true" description="MTA double sidedness" required="false" />
-		<data name="scale" type="number" description="Object scale" default="1" required="false" />
+		<data name="scale" type="number" description="Set all three axes" default="1" required="false" />
+		<data name="scaleX" type="number" description="Object scale along the local X axis" required="false" />
+		<data name="scaleY" type="number" description="Object scale along the local Y axis" required="false" />
+		<data name="scaleZ" type="number" description="Object scale along the local Z axis" required="false" />
 		<data name="collisions" type="selection:true,false" description="Object collisions" required="false" default="true" />
 		<data name="breakable" type="selection:true,false" description="Object breakability" required="false" default="true" />
 		<data name="frozen" type="selection:false,true" description="Frozen" required="false" default="false" />

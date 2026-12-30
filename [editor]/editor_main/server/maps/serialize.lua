@@ -47,7 +47,9 @@ local function getMapElementData ( element )
 		else
 			elementData.rotation = {getElementRotation(element)}
 		end
-		if kind == "object" then elementData.scale = nil end
+		if kind == "object" then
+			elementData.scale, elementData.scaleX, elementData.scaleY, elementData.scaleZ = nil, nil, nil, nil
+		end
 	elseif kind == "editorEffect" then
 		elementData.position = {getElementPosition(element)}
 		elementData.rotation = {edf.edfGetElementRotation(element)}
@@ -109,8 +111,20 @@ local function createElementAttributesForSaving(xmlNode, element)
 	-- Dump raw properties from the getters
 	local schema = definitionState.loaded[edf.edfGetCreatorResource(element)].elements[getElementType(element)]
 	local dataFields = schema.data
+	local object = getElementType(element) == "object"
+	if object then
+		local x, y, z = getObjectScale(element)
+		x, y, z = round(x, 4), round(y, 4), round(z, 4)
+		if x == y and y == z then
+			if x ~= 1 then xmlNodeSetAttribute(elementNode, "scale", x) end
+		else
+			xmlNodeSetAttribute(elementNode, "scaleX", x)
+			xmlNodeSetAttribute(elementNode, "scaleY", y)
+			xmlNodeSetAttribute(elementNode, "scaleZ", z)
+		end
+	end
 	for dataField, dataDefinition in pairs(dataFields) do
-		if (dataField ~= "id" and dataField ~= "color1" and dataField ~= "color2" and dataField ~= "color3" and dataField ~= "color4") then
+		if not (object and dataField:match("^scale[XYZ]?$")) and (dataField ~= "id" and dataField ~= "color1" and dataField ~= "color2" and dataField ~= "color3" and dataField ~= "color4") then
 			local value
 			if ( specialSyncers[dataField] ) then
 				value = specialSyncers[dataField](element)

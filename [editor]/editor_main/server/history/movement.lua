@@ -4,9 +4,15 @@ function history.captureMovement(element)
 	local x, y, z = edf.edfGetElementPosition(element)
 	local rx, ry, rz = edf.edfGetElementRotation(element)
 	local kind = getElementType(element)
+	local scale, scaleY, scaleZ
+	if kind == "object" then
+		scale, scaleY, scaleZ = getObjectScale(element)
+	else
+		scale = edf.edfGetElementScale(element)
+	end
 	return {
 		x = x, y = y, z = z, rx = rx, ry = ry, rz = rz,
-		scale = edf.edfGetElementScale(element),
+		scale = scale, scaleY = scaleY, scaleZ = scaleZ,
 		size = kind == "marker" and getMarkerSize(element),
 		minZ = kind == "editorColPolygon" and (getElementData(element, "minZ", false) or ""),
 		maxZ = kind == "editorColPolygon" and (getElementData(element, "maxZ", false) or ""),
@@ -28,7 +34,11 @@ function history.restoreMovement(element, state)
 	elseif state.rx and state.ry and state.rz and not edf.edfSetElementRotation(element, state.rx, state.ry, state.rz) then
 		return false
 	end
-	if state.scale and not edf.edfSetElementScale(element, state.scale) then return false end
+	if state.scaleY then
+		if not setObjectScale(element, state.scale, state.scaleY, state.scaleZ) then return false end
+	elseif state.scale and not edf.edfSetElementScale(element, state.scale) then
+		return false
+	end
 	if state.size and not edf.edfSetElementProperty(element, "size", state.size) then return false end
 	return true
 end
@@ -44,7 +54,8 @@ local function moved(before, after)
 	return before.x ~= after.x or before.y ~= after.y or before.z ~= after.z
 		or before.rx ~= after.rx or before.ry ~= after.ry or before.rz ~= after.rz
 		or before.minZ ~= after.minZ or before.maxZ ~= after.maxZ
-		or before.scale ~= after.scale or before.size ~= after.size or before.target ~= after.target
+		or before.scale ~= after.scale or before.scaleY ~= after.scaleY or before.scaleZ ~= after.scaleZ
+		or before.size ~= after.size or before.target ~= after.target
 end
 
 function history.beginMovement(element, before)
