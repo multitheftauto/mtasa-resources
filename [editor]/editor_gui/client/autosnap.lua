@@ -1,4 +1,4 @@
-local visibleElements = {object=true, vehicle=true, marker=true, pickup=true, ped=true, radararea=true}
+local visibleElements = {object=true, vehicle=true, marker=true, pickup=true, ped=true, blip=true, radararea=true}
 local pending
 
 function cancelAutoSnap()
@@ -13,12 +13,16 @@ function autoSnap(element, retry)
 	local owner = edf.edfGetAncestor(element)
 	if not owner then return false end
 	element = edf.edfGetHandle(owner) or owner
-	if not visibleElements[getElementType(element)] then return false end
+	local kind = getElementType(element)
+	if not visibleElements[kind] then return false end
 	local x, y, z = getElementPosition(element)
 	if not x then return false end
 
 	local radius
-	if getElementType(element) == "radararea" then
+	if kind == "blip" then
+		-- Blips have no model radius. Frame the editor icon from 10 units away.
+		radius = 2
+	elseif kind == "radararea" then
 		local w, h = getRadarAreaSize(element)
 		x, y = x + w / 2, y + h / 2
 		z = getGroundPosition(x, y, 1000) or 0
