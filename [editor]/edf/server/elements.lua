@@ -27,6 +27,9 @@ function edfSetElementPosition(element, x, y, z)
 		return changed(ancestor, "position", edfMoveMarker(element, x, y, z))
 	end
 	local target = edfPhysicalElement(element)
+	if target and getElementType(target) == "radararea" then
+		return changed(ancestor, "position", edfMoveRadarArea(target, x, y))
+	end
 	if target then return changed(ancestor, "position", setElementPosition(target, x, y, z)) end
 	return changed(ancestor, "position", edfStoreXYZ(element, "pos", x, y, z))
 end

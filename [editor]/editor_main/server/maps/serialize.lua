@@ -48,6 +48,11 @@ local function getMapElementData ( element )
 			elementData.rotation = {getElementRotation(element)}
 		end
 		if kind == "object" then elementData.scale = nil end
+	elseif kind == "radararea" then
+		-- The native area has a 2D origin. Its preview height is editor-only.
+		elementData.position, elementData.posZ = nil, nil
+		elementData.posX, elementData.posY = getElementPosition(element)
+		elementData.sizeX, elementData.sizeY, elementData.color = nil, nil, nil
 	elseif kind == "blip" then
 		elementData.position = {getElementPosition(element)}
 		elementData.posX, elementData.posY, elementData.posZ = nil, nil, nil
@@ -151,7 +156,7 @@ local function createElementAttributesForSaving(xmlNode, element)
 	end
 	-- Ensure that the element has a position set, else the map file can't load
 	-- This situation occurs when map is saved while someone is placing a new object.
-	if (not posSetX or not posSetY or not posSetZ) then
+	if not posSetX or not posSetY or (not posSetZ and getElementType(element) ~= "radararea") then
 		local x, y, z = getElementPosition(element)
 		xmlNodeSetAttribute(elementNode, "posX", toAttribute(round(x, 5)))
 		xmlNodeSetAttribute(elementNode, "posY", toAttribute(round(y, 5)))

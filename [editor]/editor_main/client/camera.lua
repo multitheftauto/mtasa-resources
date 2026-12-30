@@ -81,7 +81,7 @@ function getMode()
 	return editor.mode
 end
 
-function suspend(leavePlayersAttached)
+function suspend(leavePlayersAttached, reason)
 	if editor.suspended then
 		return false
 	end
@@ -104,6 +104,7 @@ function suspend(leavePlayersAttached)
 	if not leavePlayersAttached then
 		attachPlayers(false)
 	end
+	editor.suspendReason = reason
 	editor.suspended = true
 end
 
@@ -134,5 +135,6 @@ function resume(dontEnableMove)
 	end
 	attachPlayers(true)
 	disableCharacterSounds()
+	editor.suspendReason = nil
 	editor.suspended = false
 end

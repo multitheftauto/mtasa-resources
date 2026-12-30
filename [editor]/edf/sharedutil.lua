@@ -166,6 +166,12 @@ function edfPhysicalElement(element)
 	return edfGetHandle(element)
 end
 
+-- The client requires Z, but the server reads the fourth argument as the warp flag.
+function edfMoveRadarArea(element, x, y)
+	if clientSide then return setElementPosition(element, x, y, 0) end
+	return setElementPosition(element, x, y)
+end
+
 function edfGetElementPosition(element)
 	local target = edfPhysicalElement(element)
 	local x, y, z

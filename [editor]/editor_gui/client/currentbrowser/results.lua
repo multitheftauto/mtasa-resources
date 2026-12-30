@@ -5,7 +5,9 @@ local function matchesResource(actual, expected)
 	return actual == expected or (actual == "edf" and expected == "editor_main")
 end
 
-local function matches(element, resource, dimension)
+local function matches(element, kind, resource, dimension)
+	-- Player tracking blips live outside the map and have no editor ID.
+	if kind == "blip" and getElementType(getElementParent(element)) ~= "mapContainer" then return false end
 	if browser.ignored[element] or isElementLocal(element) then return false end
 	if getElementDimension(element) ~= dimension or editor_main.isEditorElement(element) then return false end
 	if edf.edfGetParent(element) ~= element then return false end
@@ -45,7 +47,7 @@ function browser.prepareSearch()
 	for row, item in pairs(browser.types) do
 		if selected == 1 or selected == row then
 			for _, element in ipairs(getElementsByType(item.name)) do
-				if matches(element, item.resource, dimension) then
+				if matches(element, item.name, item.resource, dimension) then
 					local text = formatRow(element, item.name)
 					if query == "" or string.find(string.lower(text), query, 1, true) then
 						rows[#rows + 1] = {text, element = element}

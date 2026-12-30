@@ -232,7 +232,7 @@ local types = {
 		posX = field(function(element) return (getElementPosition(element)) end, function(element, x)
 			if not x then return false end
 			local _, y = getElementPosition(element)
-			return setElementPosition(element, x, y, 0)
+			return edfMoveRadarArea(element, x, y)
 		end),
 		posY = field(function(element)
 			local _, y = getElementPosition(element)
@@ -240,7 +240,7 @@ local types = {
 		end, function(element, y)
 			if not y then return false end
 			local x = getElementPosition(element)
-			return setElementPosition(element, x, y, 0)
+			return edfMoveRadarArea(element, x, y)
 		end),
 		color = colorField(getRadarAreaColor, setRadarAreaColor),
 	},

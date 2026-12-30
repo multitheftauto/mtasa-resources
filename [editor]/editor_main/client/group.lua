@@ -29,7 +29,7 @@ function Group.handleFor(element)
 	if not isElement(handle) then return end
 	local kind = getElementType(handle)
 	if not isElementLocal(handle) and (kind == "object" or kind == "vehicle" or kind == "ped"
-		or kind == "pickup" or kind == "marker" or kind == "blip" or kind == "water") then return handle end
+		or kind == "pickup" or kind == "marker" or kind == "radararea" or kind == "blip" or kind == "water") then return handle end
 end
 
 local function choose(elements, mode)
@@ -114,7 +114,7 @@ end
 local function draw()
 	if not current or editor.suspended then return end
 	for i, item in ipairs(current.items) do
-		local x, y = getScreenFromWorldPosition(getElementPosition(item.handle))
+		local x, y = getScreenFromWorldPosition(editor.handlePosition(item.handle))
 		if x then
 			local color = i == 1 and current.primaryColor or current.memberColor
 			dxDrawRectangle(x - 5, y - 5, 10, 10, current.borderColor)

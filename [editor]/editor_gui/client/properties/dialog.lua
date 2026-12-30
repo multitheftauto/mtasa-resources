@@ -82,7 +82,7 @@ function openPropertiesBox(element, resourceName, shortcut, parameters, attach, 
 	end
 	GUIState.tutorial.advance("properties")
 	closeCurrentBrowser()
-	editor_main.suspend(true)
+	editor_main.suspend(true, "properties")
 	editor_main.showCursor(true)
 
 	ui.bulk = bulk

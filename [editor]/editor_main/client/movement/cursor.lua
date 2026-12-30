@@ -9,6 +9,14 @@ local function distanceSquared(x, y, z, tx, ty, tz)
 	return (tx - x)^2 + (ty - y)^2 + (tz - z)^2
 end
 
+local function moveTo(state, x, y, z)
+	if state.area then
+		local w, h = getRadarAreaSize(state.element)
+		x, y, z = x - w / 2, y - h / 2, 0
+	end
+	Movement.setPosition(state.element, x, y, z)
+end
+
 local function place(state, x, y, z)
 	local element = state.element
 	if state.vehicle and state.model ~= getElementModel(element) then
@@ -28,7 +36,7 @@ local function place(state, x, y, z)
 			z = ground + offset
 		end
 	end
-	Movement.setPosition(element, x, y, z)
+	moveTo(state, x, y, z)
 	return true
 end
 
@@ -59,9 +67,9 @@ local function aim(state, cx, cy, cz, x, y, z)
 		local length = math.sqrt(distanceSquared(cx, cy, cz, x, y, z))
 		if length == 0 then return end
 		local ratio = Movement.maxDistance / length
-		Movement.setPosition(state.element, cx + (x - cx) * ratio, cy + (y - cy) * ratio, cz + (z - cz) * ratio)
+		moveTo(state, cx + (x - cx) * ratio, cy + (y - cy) * ratio, cz + (z - cz) * ratio)
 	else
-		Movement.setPosition(state.element, x, y, z)
+		moveTo(state, x, y, z)
 	end
 end
 
@@ -72,6 +80,7 @@ local function selection(element, cursor)
 	local bounds = kind == "object" or kind == "vehicle" or kind == "ped"
 	local state = {
 		element = element, cursor = cursor, bounds = bounds, vehicle = kind == "vehicle", rotatable = bounds or marker,
+		area = kind == "radararea",
 		lift = (kind == "pickup" or kind == "marker" or kind == "blip") and 1 or 0,
 	}
 	if bounds and not state.vehicle then

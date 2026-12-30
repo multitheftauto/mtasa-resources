@@ -8,6 +8,7 @@ local DOUBLE_CLICK_MAX_DELAY = 500
 local CURSOR_DRAG_PIXELS, CAMERA_DRAG_DISTANCE = 5, 2
 
 function editor.cancelClick()
+	editor.cancelAreaResize()
 	if editor.box then editor.cancelBox() end
 	press, lastClick = nil, nil
 end
@@ -208,11 +209,13 @@ function processCursorClick(button, keyState,cursorX, cursorY, worldX, worldY, w
 
 	local key = getControlFromMouseKey(mouseButtonToKeyName(button))
 	if ( clickedGUI ) or editor.suspended or not g_enableWorld or not key then
+		if button == "left" then editor.cancelAreaResize() end
 		if key and (keyState == "down" or (press and press.key == key)) then editor.cancelClick() end
 		maybeCancelWorldBuildingMode(keyState)
 		return
 	end
 
+	if button == "left" and editor.resizeArea(keyState, cursorX, cursorY) then return end
 	local targetElement, targetX, targetY, targetZ = getTargetedElement(worldX, worldY, worldZ)
 	if targetElement then
 		clickedElement = targetElement

@@ -1,8 +1,9 @@
 local editor = EditorState
-local kinds = {"object", "vehicle", "ped", "pickup", "marker", "water", "blip"}
+local kinds = {"object", "vehicle", "ped", "pickup", "marker", "water", "blip", "radararea"}
 local screenX, screenY = guiGetScreenSize()
 
 local function inView(part, kind, dimension)
+	if kind == "radararea" then return editor.areaVisible(part, dimension) end
 	if kind == "blip" then return editor.blipVisible(part, dimension) end
 	return getElementDimension(part) == dimension and (kind == "marker" or kind == "pickup"
 		or kind == "water" or getElementInterior(part) == editor.workingInterior)
@@ -21,7 +22,7 @@ local function candidates()
 		seen[owner] = true
 		local handle = Group.handleFor(owner)
 		if not handle or getElementDimension(owner) ~= dimension then return end
-		local x, y, z = getElementPosition(handle)
+		local x, y, z = editor.handlePosition(handle)
 		if (x - cx)^2 + (y - cy)^2 + (z - cz)^2 > range then return end
 		local sx, sy = getScreenFromWorldPosition(x, y, z)
 		if sx then points[#points + 1] = {element = owner, part = part, kind = kind, x = sx, y = sy} end
@@ -29,8 +30,8 @@ local function candidates()
 
 	for _, map in ipairs(getElementsByType("mapContainer", resourceRoot)) do
 		for _, kind in ipairs(kinds) do
-			-- Water polygons and blips do not participate in streaming.
-			for _, part in ipairs(getElementsByType(kind, map, kind ~= "water" and kind ~= "blip")) do
+			-- Water polygons and radar elements do not participate in streaming.
+			for _, part in ipairs(getElementsByType(kind, map, kind ~= "water" and kind ~= "blip" and kind ~= "radararea")) do
 				consider(part, kind)
 			end
 		end
@@ -100,7 +101,7 @@ function editor.commitBox(box)
 	local additions = {}
 	for _, point in ipairs(box.hits) do
 		local part, kind, element = point.part, point.kind, point.element
-		if isElement(part) and inView(part, kind, dimension) and (kind == "water" or kind == "blip" or isElementStreamedIn(part))
+		if isElement(part) and inView(part, kind, dimension) and (kind == "water" or kind == "blip" or kind == "radararea" or isElementStreamedIn(part))
 			and Group.handleFor(element) and getElementDimension(element) == dimension then
 			additions[#additions + 1] = element
 		end

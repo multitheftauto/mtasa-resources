@@ -1,4 +1,4 @@
-local visibleElements = {object=true, vehicle=true, marker=true, pickup=true, ped=true}
+local visibleElements = {object=true, vehicle=true, marker=true, pickup=true, ped=true, radararea=true}
 local pending
 
 function cancelAutoSnap()
@@ -17,7 +17,15 @@ function autoSnap(element, retry)
 	local x, y, z = getElementPosition(element)
 	if not x then return false end
 
-	local radius = edf.edfGetElementRadius(element)
+	local radius
+	if getElementType(element) == "radararea" then
+		local w, h = getRadarAreaSize(element)
+		x, y = x + w / 2, y + h / 2
+		z = getGroundPosition(x, y, 1000) or 0
+		radius = math.max(2, math.max(math.abs(w), math.abs(h)) / 3)
+	else
+		radius = edf.edfGetElementRadius(element)
+	end
 	if not radius or radius <= 0 then
 		if retry then return false end
 		-- Use a fallback while the model streams in, then retry once.

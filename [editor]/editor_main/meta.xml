@@ -39,6 +39,7 @@
 	<script src="client/movement/keyboard/controls.lua" type="client" />
 	<script src="client/movement/cursor.lua" type="client" />
 	<script src="client/blips.lua" type="client" />
+	<script src="client/radarareas.lua" type="client" />
 	<script src="client/targeting.lua" type="client" />
 	<script src="client/selection.lua" type="client" />
 	<script src="client/group.lua" type="client" />
@@ -170,6 +171,7 @@
 	<file src="client/images/cursor.png" />
 
 	<file src="client/images/icons/blip.png" />
+	<file src="client/images/icons/radararea.png" />
 	<file src="client/images/icons/marker.png" />
 	<file src="client/images/icons/object.png" />
 	<file src="client/images/icons/vehicle.png" />

@@ -155,12 +155,14 @@ local function renderHoverOverGridLines()
 	if EditorState.suspended or guiGetInputEnabled() or isMTAWindowActive() then return end
 	if EditorState.mode == EditorState.CURSOR_MODE and editor_gui.guiGetMouseOverElement() then return end
 	local element = getTargetedElement()
-	if not isElement(element) or getElementType(element) == "blip" or getElementDimension(element) ~= getElementDimension(localPlayer) then return end
+	if not isElement(element) or getElementDimension(element) ~= getElementDimension(localPlayer) then return end
+	local kind = getElementType(element)
+	if kind == "blip" or kind == "radararea" then return end
 	if element == attachedToElement and exports.editor_gui:sx_getOptionData("enableBox") then return end
 
 	local x, y, z = edf.edfGetElementPosition(element)
 	if not x then return end
-	local m = getElementType(element) ~= "pickup" and getElementMatrix(element)
+	local m = kind ~= "pickup" and getElementMatrix(element)
 	local corners = getCorners(element, m, x, y, z)
 	if corners then
 		local r, g, b = hsvToRgb(getTickCount() / 2000 % 1, 1, 1)

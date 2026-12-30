@@ -149,6 +149,9 @@ function getTargetedElement(hitX, hitY, hitZ)
 		targetX, targetY, targetZ = tempHitX, tempHitY, tempHitZ
 	end
 
+	local area, ax, ay, az = editor.targetRadarArea(camX, camY, camZ, targetX, targetY, targetZ)
+	if area then return area, ax, ay, az end
+
 	if targetedElement then
 		if getElementType(targetedElement) == "player" then
 			targetedElement = false

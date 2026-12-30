@@ -65,6 +65,14 @@
 		<data name="color" type="color" description="Color (#RRGGBBAA hex string)" default="#00F9" />
 		<data name="dimension" type="integer" description="MTA dimension" default="0" />
 	</element>
+	<element name="radararea" icon="client/images/icons/radararea.png" friendlyname="Radar area">
+		<data name="posX" type="number" description="X axis west corner position" default="0" />
+		<data name="posY" type="number" description="Y axis south corner position" default="0" />
+		<data name="sizeX" type="number" description="X axis size" default="20" />
+		<data name="sizeY" type="number" description="Y axis size" default="20" />
+		<data name="color" type="color" description="Color (#RRGGBBAA hex string)" default="#00F9" />
+		<data name="dimension" type="integer" description="MTA dimension" default="0" />
+	</element>
 	<element name="marker" friendlyname="Marker" icon="client/images/icons/marker.png">
 		<data name="position" type="coord3d" description="XYZ position" default="0,0,0" />
 		<data name="type" type="markerType" description="Marker type" default="cylinder" />
