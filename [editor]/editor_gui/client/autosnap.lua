@@ -1,4 +1,4 @@
-local visibleElements = {object=true, vehicle=true, marker=true, pickup=true, ped=true, blip=true, radararea=true, editorColShape=true, editorColPolygon=true}
+local visibleElements = {water=true, object=true, vehicle=true, marker=true, pickup=true, ped=true, blip=true, radararea=true, editorColShape=true, editorColPolygon=true}
 local pending
 
 function cancelAutoSnap()
@@ -38,6 +38,13 @@ function autoSnap(element, retry)
 		z = z + h / 2
 		local span = box and math.max(getElementData(element, "width"), getElementData(element, "depth")) or 2 * getElementData(element, "radius")
 		radius = math.max(2, span / 3, h / 3)
+	elseif kind == "water" then
+		radius = 2
+		for i = 1, 4 do
+			local vx, vy = getWaterVertexPosition(element, i)
+			if not vx then break end
+			radius = math.max(radius, math.abs(vx-x)*2/3, math.abs(vy-y)*2/3)
+		end
 	elseif kind == "radararea" then
 		local w, h = getRadarAreaSize(element)
 		x, y = x + w / 2, y + h / 2

@@ -6,6 +6,7 @@ local function addLabel(bar, value, right)
 	guiSetPosition(label, x, height / 2, false)
 	guiSetSize(label, width, height, false)
 	guiLabelSetColor(label, 0, 0, 0)
+	return label
 end
 
 local function updateFromCursor(self)
@@ -44,11 +45,12 @@ editingControl.register("slider", {
 		self.range = self.max - self.min
 		local bar = guiCreateProgressBar(info.x, info.y, info.width, info.height, info.relative, info.parent)
 		self.GUI.bar = bar
-		addLabel(bar, self.min)
-		addLabel(bar, self.max, true)
 		self:setValue(info.value)
-		self:addHandler("onClientGUIClick", bar, updateFromCursor, true)
-		self:addHandler("onClientGUIMouseDown", bar, drag, true)
+		-- Propagated clicks on a parent tab would reach every slider on it.
+		for _, target in ipairs({bar, addLabel(bar, self.min), addLabel(bar, self.max, true)}) do
+			self:addHandler("onClientGUIClick", target, updateFromCursor)
+			self:addHandler("onClientGUIMouseDown", target, drag)
+		end
 		self:addHandler("onClientMTAFocusChange", root, stopDrag)
 		return self
 	end,

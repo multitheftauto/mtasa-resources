@@ -91,6 +91,7 @@
 		<data name="alpha" type="integer" description="Alpha level" default="255" />
 	</element>
 	<element name="water" friendlyname="Water" icon="client/images/icons/water.png">
+		<data name="shallow" type="boolean" description="Nearly invisible water. Swimming and diving still work. Applies on map test or reload." default="false" required="false" persistDefault="false" />
 		<data name="position" type="coord3d" description="XYZ position" default="0,0,0" />
 		<data name="sizeX" type="natural" description="The width of the water" default="20" />
 		<data name="sizeY" type="natural" description="The breadth of the water" default="20" />

@@ -4,15 +4,15 @@ local screenX, screenY = guiGetScreenSize()
 local shapes, nextRefresh = {}, 0
 local grips, drag, hovered = {}, nil, nil
 local normal, hover, selected = tocolor(111, 238, 164, 210), tocolor(88, 218, 255), tocolor(255, 220, 60)
+local waterColor = tocolor(45, 172, 255, 230)
 local dark = tocolor(15, 20, 25, 225)
 
--- Only the map's editable definitions have handles. Runtime collision triggers
--- are created by the saved map's server script.
+-- Native water and editor collision shapes share picking and resize handles.
 local function refresh()
 	local previous = shapes
 	shapes = {}
 	for _, map in ipairs(getElementsByType("mapContainer", resourceRoot)) do
-		for _, kind in ipairs({"editorColShape", "editorColPolygon"}) do
+		for _, kind in ipairs({"editorColShape", "editorColPolygon", "water"}) do
 			for _, element in ipairs(getElementsByType(kind, map)) do
 				if not isElementLocal(element) and not getElementData(element, "edf:rep", false) then
 					shapes[element] = previous[element] or {}
@@ -23,7 +23,7 @@ local function refresh()
 end
 
 addEventHandler("onClientElementCreate", resourceRoot, function()
-	if Polygon.isShape(getElementType(source)) then nextRefresh = 0 end
+	if getElementType(source) == "water" or Polygon.isShape(getElementType(source)) then nextRefresh = 0 end
 end)
 addEventHandler("onClientElementDestroy", resourceRoot, function()
 	shapes[source] = nil
@@ -77,7 +77,7 @@ local function intersectPolygon(s, start, finish)
 end
 
 local function intersect(s, start, finish)
-	if s.kind == "Polygon" then return intersectPolygon(s, start, finish) end
+	if s.waterOutline or s.kind == "Polygon" then return intersectPolygon(s, start, finish) end
 	local center = vector:new(s.x, s.y, s.cz)
 	if s.kind == "Sphere" then return collisionTest.Sphere(start, finish, center, s.radius) end
 	if s.kind == "Tube" then return collisionTest.Cylinder(start, finish, center, s.radius, s.height) end
@@ -201,7 +201,7 @@ local function drawPolygon(s, element, color)
 		local x, y = pointer()
 		if x then vertices = vertexPoints(drag, x, y) or vertices end
 	end
-	local editing = not editor.suspended and not Group.active and element == editor.selectedElement
+	local editing = not s.waterOutline and not editor.suspended and not Group.active and element == editor.selectedElement
 		and editor.mode == editor.CURSOR_MODE and editor.submode == editor.KEYBOARD_SUBMODE
 	local prev = vertices[#vertices]
 	for i, point in ipairs(vertices) do
@@ -232,6 +232,9 @@ local function resizeAt(x, y)
 	local value = drag.value * (1 + scale)
 	if exports.editor_gui:sx_getOptionData("enablePrecisionSnap") then
 		value = Movement.snap(value, tonumber(exports.editor_gui:sx_getOptionData("precisionLevel")))
+	end
+	if drag.field == "sizeX" or drag.field == "sizeY" then
+		return math.max(2, math.min(5996, 2 * math.floor(value / 2 + 0.5)))
 	end
 	return math.max(0.01, value)
 end
@@ -275,8 +278,9 @@ local function draw(element, s, cx, cy, cz)
 	local x, y, z = getElementPosition(element)
 	local range = editor.maxSelectDistance^2
 	if (x - cx)^2 + (y - cy)^2 > range then return end
-	local polygon = getElementType(element) == "editorColPolygon"
-	local kind = polygon and "Polygon" or getElementData(element, "type", false)
+	local elementType = getElementType(element)
+	local polygon, water = elementType == "editorColPolygon", elementType == "water"
+	local kind = water and "Rectangle" or polygon and "Polygon" or getElementData(element, "type", false)
 	if not kind then return end
 	s.x, s.y, s.z, s.kind = x, y, z, kind
 	if polygon then
@@ -289,17 +293,33 @@ local function draw(element, s, cx, cy, cz)
 		s.high = tonumber(getElementData(element, "maxZ", false))
 		if s.low and s.high and s.low > s.high then s.low, s.high = s.high, s.low end
 	else
-		s.radius = tonumber(getElementData(element, "radius", false)) or 3
-		s.width = tonumber(getElementData(element, "width", false)) or 6
-		s.depth = tonumber(getElementData(element, "depth", false)) or 6
-		s.height = tonumber(getElementData(element, "height", false)) or 4
+		if water then
+			local x1, y1 = getWaterVertexPosition(element, 1)
+			local x2, y2 = getWaterVertexPosition(element, 2)
+			local x3, y3 = getWaterVertexPosition(element, 3)
+			local x4, y4 = getWaterVertexPosition(element, 4)
+			s.waterOutline = not (x4 and x1 == x3 and x2 == x4 and y1 == y2 and y3 == y4)
+			if s.waterOutline then
+				-- Convert native row order back to perimeter order.
+				s.points = {{x=x1-x,y=y1-y}, {x=x2-x,y=y2-y}}
+				if x4 then s.points[3] = {x=x4-x,y=y4-y} end
+				s.points[#s.points+1] = {x=x3-x,y=y3-y}
+			end
+			s.sizeX, s.sizeY = x2-x1, y3-y1
+		else
+			s.radius = tonumber(getElementData(element, "radius", false)) or 3
+			s.width = tonumber(getElementData(element, "width", false)) or 6
+			s.depth = tonumber(getElementData(element, "depth", false)) or 6
+			s.height = tonumber(getElementData(element, "height", false)) or 4
+		end
 		if drag and drag.element == element then
 			local mx, my = pointer()
 			if mx then s[drag.field] = resizeAt(mx, my) end
 		end
 	end
+	if water then s.width, s.depth = s.sizeX, s.sizeY end
 	local tall = kind == "Tube" or kind == "Cuboid"
-	local flat = polygon or kind == "Circle" or kind == "Rectangle"
+	local flat = polygon or kind == "Circle" or (kind == "Rectangle" and not water)
 	s.cz = z + (tall and s.height / 2 or flat and 0.15 or 0)
 	if polygon then
 		s.cz = s.low and s.high and (s.low + s.high) / 2 or s.low or s.high or s.cz
@@ -308,18 +328,23 @@ local function draw(element, s, cx, cy, cz)
 	if distance > range then return end
 	s.visible = true
 	local active = element == editor.selectedPart or Group.contains(element)
-	local color = active and selected or element == hovered and hover or normal
-	if polygon then drawPolygon(s, element, color) else wireframe(s, color) end
+	local color = active and selected or element == hovered and hover or water and waterColor or normal
+	if polygon or s.waterOutline then drawPolygon(s, element, color) else wireframe(s, color) end
 	local sx, sy = getScreenFromWorldPosition(x, y, s.cz)
 	if sx and (active or isLineOfSightClear(cx, cy, cz, x, y, s.cz, true, false, false, true, true)) then
 		s.sx, s.sy = sx, sy
 		dxDrawRectangle(sx - 18, sy - 18, 36, 36, color)
 		dxDrawRectangle(sx - 16, sy - 16, 32, 32, dark)
-		dxDrawImage(sx - 15, sy - 15, 30, 30, polygon and "client/images/icons/colpolygon.png" or "client/images/icons/colshape.png")
+		local icon = water and "water" or polygon and "colpolygon" or "colshape"
+		dxDrawImage(sx - 15, sy - 15, 30, 30, "client/images/icons/" .. icon .. ".png")
 	end
 	if polygon or editor.suspended or Group.active or element ~= editor.selectedElement
 		or editor.mode ~= editor.CURSOR_MODE or editor.submode ~= editor.KEYBOARD_SUBMODE then return end
-	if kind == "Cuboid" or kind == "Rectangle" then
+	if water then
+		if s.waterOutline then return end
+		grip(element, s, "sizeX", s.width / 2, 0, 0)
+		grip(element, s, "sizeY", 0, s.depth / 2, 0)
+	elseif kind == "Cuboid" or kind == "Rectangle" then
 		grip(element, s, "width", s.width / 2, 0, 0)
 		grip(element, s, "depth", 0, s.depth / 2, 0)
 	else
@@ -347,10 +372,10 @@ local function render()
 	local cx, cy, cz = getCameraMatrix()
 	local dimension = getWorkingDimension()
 	local enabled = exports.editor_gui:sx_getOptionData("showColShapes")
-	if not enabled then drag, hovered = nil, nil end
+	if not enabled and drag and getElementType(drag.element) ~= "water" then drag = nil end
 	for element, shape in pairs(shapes) do
 		shape.visible, shape.sx = false, nil
-		if enabled and getElementDimension(element) == dimension then
+		if (enabled or getElementType(element) == "water") and getElementDimension(element) == dimension then
 			draw(element, shape, cx, cy, cz)
 		end
 	end

@@ -50,11 +50,6 @@ function Movement.snap(value, step)
 	return tonumber(("%.0f"):format(value / step)) * step
 end
 
-local function snapVector(x, y, z, option)
-	local step = tonumber(exports.editor_gui:sx_getOptionData(option))
-	return Movement.snap(x, step), Movement.snap(y, step), Movement.snap(z, step)
-end
-
 -- Page Up/Down translates absolute bounds. Blank limits stay unlimited.
 local limits = {"minZ", "maxZ"}
 function Movement.shiftPolygon(element, dz)
@@ -68,7 +63,15 @@ end
 function Movement.setPosition(element, x, y, z, vertical)
 	if not isElement(element) then return false end
 	if exports.editor_gui:sx_getOptionData("enablePrecisionSnap") then
-		x, y, z = snapVector(x, y, z, "precisionLevel")
+		local step = tonumber(exports.editor_gui:sx_getOptionData("precisionLevel"))
+		if getElementType(element) == "water" then
+			-- EDF snaps the translation to the native XY grid. Preserve the
+			-- exact water level during horizontal keyboard movement.
+			local _, _, currentZ = getElementPosition(element)
+			if z ~= currentZ then z = Movement.snap(z, step) end
+		else
+			x, y, z = Movement.snap(x, step), Movement.snap(y, step), Movement.snap(z, step)
+		end
 	end
 	if Group.active then return Group.translate(x, y, z, vertical) end
 	if vertical and getElementType(element) == "editorColPolygon" then
@@ -78,7 +81,7 @@ function Movement.setPosition(element, x, y, z, vertical)
 		Movement.shiftPolygon(element, newZ - oldZ)
 		return true
 	end
-	if exports.edf:isRotatableMarker(element) then
+	if getElementType(element) == "water" or exports.edf:isRotatableMarker(element) then
 		return exports.edf:edfSetElementPosition(element, x, y, z)
 	end
 	return setElementPosition(element, x, y, z)

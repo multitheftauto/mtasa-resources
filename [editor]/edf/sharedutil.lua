@@ -166,6 +166,18 @@ function edfPhysicalElement(element)
 	return edfGetHandle(element)
 end
 
+-- Snap the translation, not the centre. A six-unit pool has an odd centre.
+function edfMoveWater(element, x, y, z)
+	local cx, cy = getElementPosition(element)
+	local dx, dy = 2 * math.floor((x-cx+1)/2), 2 * math.floor((y-cy+1)/2)
+	for i = 1, 4 do
+		local vx, vy = getWaterVertexPosition(element, i)
+		if not vx then break end
+		if math.abs(vx+dx) > 3000 or math.abs(vy+dy) > 3000 then return false end
+	end
+	return setElementPosition(element, cx+dx, cy+dy, z)
+end
+
 -- The client requires Z, but the server reads the fourth argument as the warp flag.
 function edfMoveRadarArea(element, x, y)
 	if clientSide then return setElementPosition(element, x, y, 0) end

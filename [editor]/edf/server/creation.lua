@@ -91,9 +91,26 @@ local function buildElement(kind, resource, client, data, editorMode, source)
 	local element
 	if constructors[kind] then
 		if source then
-			element = cloneElement(source)
+			if kind == "water" then
+				local vertices = {}
+				for i = 1, 4 do
+					local x, y, z = getWaterVertexPosition(source, i)
+					if not x then break end
+					vertices[#vertices+1], vertices[#vertices+2], vertices[#vertices+3] = x, y, z
+				end
+				data.shallow = edfGetElementProperty(source, "shallow")
+				vertices[#vertices+1] = data.shallow
+				element = createWater(unpack(vertices))
+			else
+				element = cloneElement(source)
+			end
 			if not element then return false end
 			copyNativeProperties(source, element, kind)
+		elseif kind == "water" and data.waterPoints then
+			data.waterPoints[#data.waterPoints+1] = convert.boolean(data.shallow) == true
+			element = createWater(unpack(data.waterPoints))
+			if not element then return false end
+			data.waterPoints = nil
 		else
 			local values = {}
 			for key, field in pairs(fields) do
@@ -104,6 +121,9 @@ local function buildElement(kind, resource, client, data, editorMode, source)
 			end
 			element = constructors[kind](values)
 			if not element then return false end
+		end
+		if kind == "water" then
+			setElementData(element, "shallow", convert.boolean(data.shallow) == true)
 		end
 		setElementInterior(element, data.interior)
 		setElementDimension(element, data.dimension)

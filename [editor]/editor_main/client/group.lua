@@ -155,7 +155,13 @@ local function preview(rotating, inPlace)
 	local previous, angles
 	for _, item in ipairs(current.items) do
 		local handle = item.handle
-		if not inPlace then setElementPosition(handle, transform(item.position)) end
+		if not inPlace then
+			if getElementType(handle) == "water" then
+				exports.edf:edfSetElementPosition(handle, transform(item.position))
+			else
+				setElementPosition(handle, transform(item.position))
+			end
+		end
 		if item.targetPoint then
 			local x, y, z = transform(item.rotatedTarget or item.targetPoint)
 			setMarkerTarget(handle, x, y, z)

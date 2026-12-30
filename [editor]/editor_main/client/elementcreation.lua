@@ -41,6 +41,9 @@ function doCreateElement ( elementType, resourceName, creationParameters, attach
 		editor_gui.outputMessage("This element definition is no longer available.", 255, 0, 0)
 		return false
 	end
+	if elementType == "water" and not (creationParameters and creationParameters.position) then
+		return editorBeginPolygon(resourceName, true)
+	end
 	if elementType == "editorColPolygon" and not (creationParameters and creationParameters.points) then
 		return editorBeginPolygon(resourceName)
 	end

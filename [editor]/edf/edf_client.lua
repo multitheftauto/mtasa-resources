@@ -46,6 +46,7 @@ function edfSetElementPosition(element, x, y, z, synchronize)
 	if not (x and y and z) then return end
 	if isRotatableMarker(element) then return edfMoveMarker(element, x, y, z) end
 	local target = edfPhysicalElement(element)
+	if target and getElementType(target) == "water" then return edfMoveWater(target, x, y, z) end
 	if target then return setElementPosition(target, x, y, z) end
 	return edfStoreXYZ(element, "pos", x, y, z, synchronize)
 end

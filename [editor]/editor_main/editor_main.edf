@@ -111,4 +111,11 @@
 		<data name="maxZ" type="string" description="Maximum world Z. Leave blank for no upper limit." default="" required="false" persistDefault="false" />
 		<data name="dimension" type="integer" description="MTA dimension" default="0" />
 	</element>
+	<element name="water" friendlyname="Water" icon="client/images/icons/water.png">
+		<data name="shallow" type="boolean" description="Nearly invisible water. Swimming and diving still work. Applies on map test or reload." default="false" required="false" persistDefault="false" />
+		<data name="position" type="coord3d" description="Centre of the water surface. X and Y move in steps of 2." default="0,0,0" />
+		<data name="sizeX" type="natural" description="Width along X (even, 2 to 5996)" default="20" />
+		<data name="sizeY" type="natural" description="Depth along Y (even, 2 to 5996)" default="20" />
+		<data name="dimension" type="integer" description="MTA dimension" default="0" />
+	</element>
 </def>

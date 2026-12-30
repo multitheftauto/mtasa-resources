@@ -62,6 +62,9 @@ local function addControl(field, definition, value, preview, mixed)
 	parameters.window, parameters.dropHeight = ui.window, 200
 	parameters.label, parameters.datafield = label, field
 	parameters.validvalues, parameters.value = definition.validvalues, value
+	if ui.elementType == "water" and field == "shallow" then
+		label, parameters.label = "Shallow", "Applies on test or reload"
+	end
 	if ui.elementType == "editorColShape" and shapeSizes[field] then
 		parameters.min = 0.01
 	elseif kind == "integer" and definition.validvalues then
@@ -194,6 +197,9 @@ local function editField(element, field, datatype)
 		return edf.edfGetElementInterior(element), function(control)
 			edf.edfSetElementInterior(element, control:getValue(), false)
 		end
+	elseif field == "shallow" and getElementType(element) == "water" then
+		-- Native water has no live setter. Commit the flag only on Apply.
+		return edf.edfGetElementProperty(element, field)
 	elseif field == "alpha" then
 		return edf.edfGetElementAlpha(element) or 255
 	end
@@ -229,6 +235,15 @@ local function addBulkControl(name, field)
 	addControl(name, field, value, nil, mixed)
 end
 
+local function rectangularWater(element)
+	local x4, y4 = getWaterVertexPosition(element, 4)
+	if not x4 then return false end
+	local x1, y1 = getWaterVertexPosition(element, 1)
+	local x2, y2 = getWaterVertexPosition(element, 2)
+	local x3, y3 = getWaterVertexPosition(element, 3)
+	return x1 == x3 and x2 == x4 and y1 == y2 and y3 == y4
+end
+
 function ui.buildFields(elementType, resourceName)
 	local element = ui.element
 	local data
@@ -242,7 +257,15 @@ function ui.buildFields(elementType, resourceName)
 	end
 
 	local fields = {}
-	for name in pairs(data) do table.insert(fields, name) end
+	local hideSize = false
+	if elementType == "water" then
+		for _, water in ipairs(ui.bulk and ui.bulk.elements or {element}) do
+			if not rectangularWater(water) then hideSize = true break end
+		end
+	end
+	for name in pairs(data) do
+		if not hideSize or (name ~= "sizeX" and name ~= "sizeY") then table.insert(fields, name) end
+	end
 	table.sort(fields, function(a, b) return data[a].index < data[b].index end)
 	for _, name in ipairs(fields) do
 		local field = data[name]

@@ -54,7 +54,7 @@ function keyboard.translate(state)
 	local vertical = z ~= 0
 	local speed = Movement.getSpeed(speeds)
 	x, y, z = x * speed, y * speed, z * speed
-	if localSpace and getElementType(state.element) ~= "editorColPolygon" then
+	if localSpace and getElementType(state.element) ~= "editorColPolygon" and getElementType(state.element) ~= "water" then
 		x, y, z = localPosition(state, x, y, z)
 	else
 		x, y, z = cameraPosition(state, x, y, z)

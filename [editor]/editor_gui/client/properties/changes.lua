@@ -80,6 +80,17 @@ local function applyBulk()
 end
 
 function ui.apply()
+	if ui.elementType == "water" then
+		for _, control in ipairs(ui.controls) do
+			if (control.datafield == "sizeX" or control.datafield == "sizeY") and (not ui.bulk or guiCheckBoxGetSelected(control.caption)) then
+				local size = tonumber(control:getValue())
+				if not size or size < 2 or size > 5996 or size % 2 ~= 0 then
+					outputMessage("Water sizes must be even numbers from 2 to 5996.", 255, 0, 0)
+					return false
+				end
+			end
+		end
+	end
 	if ui.elementType == "editorColPolygon" then
 		local limits = {}
 		for _, control in ipairs(ui.controls) do

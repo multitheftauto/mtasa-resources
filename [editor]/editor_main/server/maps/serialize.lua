@@ -53,6 +53,15 @@ local function getMapElementData ( element )
 		elementData.position = {getElementPosition(element)}
 		elementData.posX, elementData.posY, elementData.posZ = nil, nil, nil
 		elementData.rotation, elementData.rotX, elementData.rotY, elementData.rotZ = nil, nil, nil, nil
+	elseif kind == "water" then
+		elementData.position = {getElementPosition(element)}
+		elementData.posX, elementData.posY, elementData.posZ = nil, nil, nil
+		elementData.sizeX, elementData.sizeY, elementData.rotation = nil, nil, nil
+		-- Native maps read numbered vertices, including the Z of each corner.
+		for i = 1, 4 do
+			local x, y, z = getWaterVertexPosition(element, i)
+			elementData["posX"..i], elementData["posY"..i], elementData["posZ"..i] = x or nil, y, z
+		end
 	elseif kind == "radararea" then
 		-- The native area has a 2D origin. Its preview height is editor-only.
 		elementData.position, elementData.posZ = nil, nil

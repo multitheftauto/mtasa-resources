@@ -144,6 +144,38 @@ local shapeSize = field(nil, function(_, value)
 	return type(value) == "number" and value > 0 and value < math.huge
 end)
 
+-- Water vertices occupy the even XY grid. Move opposite edges symmetrically
+-- where possible and keep the same grid alignment when undoing a resize.
+local function waterSize(axis)
+	local function get(element)
+		local a = select(axis, getWaterVertexPosition(element, 1))
+		local b = select(axis, getWaterVertexPosition(element, axis + 1))
+		return b - a
+	end
+	return field(get, function(element, value)
+		local size = tonumber(value)
+		if not size or size < 2 or size > 5996 or size % 2 ~= 0 then return false end
+		local old = get(element)
+		if old == size then return true end
+		local corners = {}
+		for i = 1, 4 do
+			local x, y, z = getWaterVertexPosition(element, i)
+			if not x then return false end
+			corners[i] = {x, y, z}
+		end
+		local a, b, c, d = unpack(corners)
+		if a[1] ~= c[1] or b[1] ~= d[1] or a[2] ~= b[2] or c[2] ~= d[2] then return false end
+		local low = a[axis] - 2 * (math.floor(size / 4) - math.floor(old / 4))
+		if low < -3000 or low + size > 3000 then return false end
+		for i, point in ipairs(corners) do
+			local far = i == axis + 1 or i == 4
+			point[axis] = low + (far and size or 0)
+			if not setWaterVertexPosition(element, i, unpack(point)) then return false end
+		end
+		return true
+	end)
+end
+
 local types = {
 	editorColShape = {
 		radius = shapeSize, width = shapeSize, depth = shapeSize, height = shapeSize,
@@ -259,16 +291,12 @@ local types = {
 		ordering = boundedInteger(getBlipOrdering, setBlipOrdering, -32768, 32767),
 	},
 	water = {
-		sizeX = field(function(element)
-			local x1 = getWaterVertexPosition(element, 1)
-			local x2 = getWaterVertexPosition(element, 2)
-			return x2 - x1
-		end),
-		sizeY = field(function(element)
-			local _, y1 = getWaterVertexPosition(element, 2)
-			local _, y2 = getWaterVertexPosition(element, 3)
-			return y2 - y1
-		end),
+		shallow = field(function(element)
+			local value = getElementData(element, "shallow", false)
+			return value == true or value == "true" or value == "1" or value == 1
+		end, function(_, value) return type(value) == "boolean" end),
+		sizeX = waterSize(1),
+		sizeY = waterSize(2),
 	},
 }
 

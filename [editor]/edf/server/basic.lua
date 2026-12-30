@@ -93,11 +93,13 @@ EDFServer.constructors = {
 		return ped
 	end,
 	water = function(cdata)
-		return createWater (
-			cdata.position[1] - cdata.sizeX/2, cdata.position[2] - cdata.sizeY/2, cdata.position[3],
-			cdata.position[1] + cdata.sizeX/2, cdata.position[2] - cdata.sizeY/2, cdata.position[3],
-			cdata.position[1] - cdata.sizeX/2, cdata.position[2] + cdata.sizeY/2, cdata.position[3],
-			cdata.position[1] + cdata.sizeX/2, cdata.position[2] + cdata.sizeY/2, cdata.position[3]
-		)
+		local x, y, z = unpack(cdata.position)
+		local w, d = tonumber(cdata.sizeX), tonumber(cdata.sizeY)
+		if not w or not d or w < 2 or d < 2 or w > 5996 or d > 5996 or w % 2 ~= 0 or d % 2 ~= 0 then return false end
+		local function edge(center, size)
+			return math.max(-3000, math.min(3000 - size, 2 * math.floor((center - size / 2 + 1) / 2)))
+		end
+		local left, bottom = edge(x, w), edge(y, d)
+		return createWater(left, bottom, z, left+w, bottom, z, left, bottom+d, z, left+w, bottom+d, z, cdata.shallow == true)
 	end,
 }

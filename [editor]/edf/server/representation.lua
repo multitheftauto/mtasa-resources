@@ -7,6 +7,9 @@ local DUMMY_ID = 3045
 local function checkElementData(element, key, field)
 	if key == "position" or key == "rotation" then return false end
 	local raw = getElementData(element, key)
+	if key == "shallow" and getElementType(element) == "water" then
+		raw = edfGetElementProperty(element, key)
+	end
 	local value = field.default
 	if raw or (field.datatype == "boolean" and getAllElementData(element)[key] == false) then
 		local datatype = convert[field.datatype] and field.datatype or "string"

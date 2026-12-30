@@ -44,6 +44,18 @@ function ElementEdit.create(player, elementType, resourceName, parameters, optio
 	if not player or not ElementEdit.canEdit(player, "create") then return false end
 	if type(elementType) ~= "string" or type(resourceName) ~= "string" then return false end
 	if parameters and type(parameters) ~= "table" then return false end
+	if elementType == "water" and parameters and parameters.waterPoints ~= nil then
+		if not ElementEdit.isVector(parameters.position) then return false end
+		local _, corners, x, y = Polygon.waterCorners(parameters.waterPoints)
+		local z = parameters.position[3]
+		if not corners or math.abs(z) > 3.402823466e38 then return false end
+		parameters.position = {x, y, z}
+		local vertices = {}
+		for i, p in ipairs(corners) do
+			vertices[3*i-2], vertices[3*i-1], vertices[3*i] = p.x, p.y, z
+		end
+		parameters.waterPoints = vertices
+	end
 	if elementType == "editorColPolygon" then
 		if not Polygon.decode(parameters and parameters.points) or not validatePolygonHeights(nil, parameters) then return false end
 	end
