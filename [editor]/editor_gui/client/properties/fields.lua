@@ -65,7 +65,9 @@ local function addControl(field, definition, value, preview, mixed)
 	if ui.elementType == "water" and field == "shallow" then
 		label, parameters.label = "Shallow", "Applies on test or reload"
 	end
-	if ui.elementType == "editorColShape" and shapeSizes[field] then
+	if ui.elementType == "editorEffect" and (field == "density" or field == "speed") then
+		parameters.min, parameters.max = 0, field == "density" and 2 or 32
+	elseif ui.elementType == "editorColShape" and shapeSizes[field] then
 		parameters.min = 0.01
 	elseif kind == "integer" and definition.validvalues then
 		parameters.min, parameters.max = tonumber(definition.validvalues[1]), tonumber(definition.validvalues[2])

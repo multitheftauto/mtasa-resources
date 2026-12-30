@@ -1,12 +1,12 @@
 local editor = EditorState
-local kinds = {"object", "vehicle", "ped", "pickup", "marker", "water", "blip", "radararea", "editorColShape", "editorColPolygon"}
-local unstreamed = {water = true, blip = true, radararea = true, editorColShape = true, editorColPolygon = true}
+local kinds = {"object", "vehicle", "ped", "pickup", "marker", "water", "blip", "editorEffect", "radararea", "editorColShape", "editorColPolygon"}
+local unstreamed = {editorEffect = true, water = true, blip = true, radararea = true, editorColShape = true, editorColPolygon = true}
 local screenX, screenY = guiGetScreenSize()
 
 local function inView(part, kind, dimension)
 	if Polygon.isShape(kind) then return editor.shapeVisible(part, dimension) end
 	if kind == "radararea" then return editor.areaVisible(part, dimension) end
-	if kind == "blip" then return editor.blipVisible(part, dimension) end
+	if kind == "blip" or kind == "editorEffect" then return editor.blipVisible(part, dimension) end
 	return getElementDimension(part) == dimension and (kind == "marker" or kind == "pickup"
 		or kind == "water" or getElementInterior(part) == editor.workingInterior)
 end

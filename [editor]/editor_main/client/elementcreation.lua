@@ -41,6 +41,9 @@ function doCreateElement ( elementType, resourceName, creationParameters, attach
 		editor_gui.outputMessage("This element definition is no longer available.", 255, 0, 0)
 		return false
 	end
+	if elementType == "editorEffect" and not (creationParameters and creationParameters.effect) then
+		return EditorState.openEffectBrowser(resourceName, definition.data.effect.validvalues)
+	end
 	if elementType == "water" and not (creationParameters and creationParameters.position) then
 		return editorBeginPolygon(resourceName, true)
 	end
@@ -51,7 +54,9 @@ function doCreateElement ( elementType, resourceName, creationParameters, attach
 	creationParameters = creationParameters or {}
 	if not creationParameters.position then
 		local targetX, targetY, targetZ = processCameraLineOfSight()
-		if elementType == "editorColShape" then
+		if elementType == "editorEffect" then
+			creationParameters.position = {targetX, targetY, targetZ + 0.1}
+		elseif elementType == "editorColShape" then
 			creationParameters.position = {targetX, targetY, targetZ}
 			creationParameters.interior = 0
 		elseif elementType == "radararea" then

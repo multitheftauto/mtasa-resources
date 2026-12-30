@@ -105,7 +105,7 @@ local function validMovement(element, changes)
 		if kind ~= "editorColPolygon" or not validatePolygonHeights(element, changes) then return false end
 	end
 	if changes.rotation ~= nil then
-		if kind ~= "object" and kind ~= "vehicle" and kind ~= "ped" and kind ~= "player" then return false end
+		if kind ~= "object" and kind ~= "vehicle" and kind ~= "ped" and kind ~= "player" and kind ~= "editorEffect" then return false end
 		if not ElementEdit.isVector(changes.rotation) then return false end
 	end
 	if changes.scale ~= nil and (kind ~= "object" or not finite(changes.scale)) then return false end

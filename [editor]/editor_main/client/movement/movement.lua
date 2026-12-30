@@ -99,6 +99,8 @@ function Movement.snapshot(handle)
 		if kind == "object" and not getElementData(handle, "edf:dummy", false) then state.scale = getObjectScale(handle) end
 	elseif kind == "ped" or kind == "player" then
 		state.rotation = {getElementRotation(handle, "default", true)}
+	elseif kind == "editorEffect" then
+		state.rotation = {exports.edf:edfGetElementRotation(handle)}
 	elseif kind == "editorColPolygon" then
 		state.minZ = getElementData(handle, "minZ", false) or ""
 		state.maxZ = getElementData(handle, "maxZ", false) or ""

@@ -48,6 +48,11 @@ local function getMapElementData ( element )
 			elementData.rotation = {getElementRotation(element)}
 		end
 		if kind == "object" then elementData.scale = nil end
+	elseif kind == "editorEffect" then
+		elementData.position = {getElementPosition(element)}
+		elementData.rotation = {edf.edfGetElementRotation(element)}
+		elementData.posX, elementData.posY, elementData.posZ = nil, nil, nil
+		elementData.rotX, elementData.rotY, elementData.rotZ = nil, nil, nil
 	elseif Polygon.isShape(kind) then
 		elementData.interior = nil
 		elementData.position = {getElementPosition(element)}

@@ -150,7 +150,8 @@ local function waterSize(axis)
 	local function get(element)
 		local a = select(axis, getWaterVertexPosition(element, 1))
 		local b = select(axis, getWaterVertexPosition(element, axis + 1))
-		return b - a
+		-- A triangle's tip can lie below its base. Sizes are unsigned.
+		return math.abs(b - a)
 	end
 	return field(get, function(element, value)
 		local size = tonumber(value)
@@ -177,6 +178,14 @@ local function waterSize(axis)
 end
 
 local types = {
+	editorEffect = {
+		effect = field(nil, function(_, value) return type(value) == "string" and #value > 0 and #value < 96 end),
+		density = field(nil, function(_, value) return type(value) == "number" and value >= 0 and value <= 2 end),
+		speed = field(nil, function(_, value) return type(value) == "number" and value >= 0 and value <= 32 end),
+		drawDistance = field(nil, function(_, value)
+			return type(value) == "number" and value % 1 == 0 and value >= 0 and value <= 8191
+		end),
+	},
 	editorColShape = {
 		radius = shapeSize, width = shapeSize, depth = shapeSize, height = shapeSize,
 	},

@@ -7,7 +7,8 @@ local DUMMY_ID = 3045
 local function checkElementData(element, key, field)
 	if key == "position" or key == "rotation" then return false end
 	local raw = getElementData(element, key)
-	if key == "shallow" and getElementType(element) == "water" then
+	-- Older maps can contain signed water sizes. Use the live vertices.
+	if (key == "shallow" or key == "sizeX" or key == "sizeY") and getElementType(element) == "water" then
 		raw = edfGetElementProperty(element, key)
 	end
 	local value = field.default

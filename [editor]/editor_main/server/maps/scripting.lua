@@ -23,9 +23,10 @@ function MapIO.writeScriptingExtension(outPath)
     local header = [[
 -- FILE: mapEditorScriptingExtension_s.lua
 -- PURPOSE: Prevent the map editor feature set being limited by what MTA can load from a map file by adding a script file to maps
--- VERSION: RemoveWorldObjects (v1) AutoLOD (v5) MarkerTarget (v2) DeleteElementData (v1) ColShapes (v3)
+-- VERSION: RemoveWorldObjects (v1) AutoLOD (v5) MarkerTarget (v2) DeleteElementData (v1) ColShapes (v3) Particles (v1)
 
 local usedLODModels = {}
+local particles = {}
 local LOD_MAP = {}
 local removedModels
 
@@ -150,6 +151,16 @@ function onResourceStartOrStop(startedResource)
 	end
 
 	if startEvent then
+		-- Keep the effect settings for late joiners even when map data is cleared.
+		for _, node in ipairs(getElementsByType("editorEffect", source)) do
+			local data = getAllElementData(node)
+			setElementDimension(node, tonumber(data.dimension) or getElementDimension(node))
+			setElementInterior(node, tonumber(data.interior) or getElementInterior(node))
+			particles[node] = {
+				effect = data.effect, density = data.density, speed = data.speed,
+				rotX = data.rotX, rotY = data.rotY, rotZ = data.rotZ, drawDistance = data.drawDistance,
+			}
+		end
 		for _, marker in ipairs(getElementsByType("marker", source)) do
 			applyMarkerTarget(marker)
 		end
@@ -271,6 +282,7 @@ local function onPlayerResourceStart(resourceElement)
 	end
 
 	triggerClientEvent(source, "setLODsClient", resourceRoot, usedLODModels)
+	if next(particles) then triggerClientEvent(source, "mapEditorParticles", resourceRoot, particles) end
 end
 addEventHandler("onPlayerResourceStart", root, onPlayerResourceStart)
 

@@ -30,7 +30,7 @@ function Group.handleFor(element)
 	local kind = getElementType(handle)
 	if not isElementLocal(handle) and (kind == "object" or kind == "vehicle" or kind == "ped"
 		or kind == "pickup" or kind == "marker" or Polygon.isShape(kind)
-		or kind == "radararea" or kind == "blip" or kind == "water") then return handle end
+		or kind == "radararea" or kind == "blip" or kind == "editorEffect" or kind == "water") then return handle end
 end
 
 local function choose(elements, mode)
@@ -171,7 +171,9 @@ local function preview(rotating, inPlace)
 				angles = getEulerFromQuat(multiply(current.rotation, item.orientation))
 				previous = item.orientation
 			end
-			if item.ped then
+			if item.emitter then
+				exports.edf:edfSetElementRotation(handle, angles[1], angles[2], angles[3], false)
+			elseif item.ped then
 				setElementRotation(handle, 0, 0, angles[3], "default", true)
 			else
 				setElementRotation(handle, angles[1], angles[2], angles[3], "ZYX")
@@ -271,6 +273,7 @@ function Group.begin(elements, disableChildren)
 		local item = Movement.snapshot(handle)
 		item.handle = handle
 		item.ped = getElementType(handle) == "ped"
+		item.emitter = getElementType(handle) == "editorEffect"
 		-- Repeated props often have identical orientations. Their immutable bases can be shared.
 		local last, r = group.items[i - 1], item.rotation
 		if not r or (r[1] == 0 and r[2] == 0 and r[3] == 0) then
@@ -318,7 +321,10 @@ local function restore(group, rejected)
 				setElementData(handle, "minZ", item.minZ, false)
 				setElementData(handle, "maxZ", item.maxZ, false)
 			end
-			if item.rotation then
+			if item.emitter then
+				local r = item.rotation
+				exports.edf:edfSetElementRotation(handle, r[1], r[2], r[3], false)
+			elseif item.rotation then
 				local r = item.rotation
 				setElementRotation(handle, r[1], r[2], r[3], item.ped and "default" or "ZYX", true)
 			end

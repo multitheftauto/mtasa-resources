@@ -6,23 +6,41 @@ local nextRefresh = 0
 local normal, hover, selected = tocolor(230, 230, 230), tocolor(92, 224, 255), tocolor(255, 220, 60)
 local background = tocolor(20, 22, 28, 220)
 
--- Blips do not stream. Refresh after bulk map loads as well as individual edits.
+-- Blips and particle emitters share the same screen-space selection handles.
 local function refresh()
+	local old = blips
 	blips = {}
 	for _, map in ipairs(getElementsByType("mapContainer", resourceRoot)) do
-		for _, blip in ipairs(getElementsByType("blip", map)) do
-			if not isElementLocal(blip) and not getElementData(blip, "edf:rep", false) then
-				blips[blip] = {}
+		for _, kind in ipairs({"blip", "editorEffect"}) do
+			for _, element in ipairs(getElementsByType(kind, map)) do
+				if not isElementLocal(element) and not getElementData(element, "edf:rep", false) then
+					blips[element] = old[element] or {emitter = kind == "editorEffect"}
+					old[element] = nil
+				end
 			end
 		end
+	end
+	for _, point in pairs(old) do
+		if point.emitter then editor.stopParticle(point) end
 	end
 end
 
 addEventHandler("onClientElementCreate", resourceRoot, function()
-	if getElementType(source) == "blip" then nextRefresh = 0 end
+	local kind = getElementType(source)
+	if kind == "blip" or kind == "editorEffect" then nextRefresh = 0 end
+end)
+
+addEventHandler("onClientElementDataChange", resourceRoot, function(key)
+	local point = blips[source]
+	if point and point.emitter and (key == "effect" or key == "speed" or key == "density"
+		or key == "drawDistance" or key == "rotX" or key == "rotY" or key == "rotZ") then
+		point.settings = nil
+	end
 end)
 
 addEventHandler("onClientElementDestroy", resourceRoot, function()
+	local point = blips[source]
+	if point and point.emitter then editor.stopParticle(point) end
 	blips[source] = nil
 end)
 
@@ -57,18 +75,39 @@ local function render()
 		visible[i].visible = false
 		visible[i] = nil
 	end
-	if not editor.mode or editor.suspended or getElementData(resourceRoot, "g_in_test") then return end
+	if not editor.mode or (editor.suspended and editor.suspendReason ~= "properties") or getElementData(resourceRoot, "g_in_test") then
+		if next(blips) then
+			for _, point in pairs(blips) do
+				if point.emitter then editor.stopParticle(point) end
+			end
+			blips, nextRefresh = {}, 0
+		end
+		return
+	end
 	local now = getTickCount()
 	if now >= nextRefresh then
 		refresh()
 		nextRefresh = now + 1000
 	end
-	if not next(blips) or not exports.editor_gui:sx_getOptionData("showBlips") then return end
+	if not next(blips) then return end
+	local showBlips = not editor.suspended and exports.editor_gui:sx_getOptionData("showBlips")
+	local interior = getWorkingInterior()
 
 	local cx, cy, cz = getCameraMatrix()
 	local range, dimension = editor.maxSelectDistance ^ 2, getWorkingDimension()
 	for blip, point in pairs(blips) do
-		if getElementDimension(blip) == dimension then
+		local visibleHere = getElementDimension(blip) == dimension
+		if point.emitter then
+			visibleHere = visibleHere and getElementInterior(blip) == interior
+			if visibleHere then
+				point.settings = point.settings or getAllElementData(blip)
+				local x, y, z = getElementPosition(blip)
+				editor.updateParticle(point, point.settings, x, y, z, dimension, interior, now)
+			elseif point.particle then
+				editor.stopParticle(point)
+			end
+		end
+		if visibleHere and (point.emitter or showBlips) then
 			local x, y, z = getElementPosition(blip)
 			local distance = (x - cx)^2 + (y - cy)^2 + (z - cz)^2
 			if distance <= range then
@@ -89,8 +128,10 @@ local function render()
 		local edge = point.active and selected or blip == target and hover or normal
 		dxDrawRectangle(x - halfSize, y - halfSize, halfSize * 2, halfSize * 2, edge)
 		dxDrawRectangle(x - 16.5, y - 16.5, 33, 33, background)
-		local icon = getBlipIcon(blip)
-		if icon == 0 then
+		local icon = not point.emitter and getBlipIcon(blip)
+		if point.emitter then
+			dxDrawImage(x - 15, y - 15, 30, 30, "client/images/icons/flame.png")
+		elseif icon == 0 then
 			local r, g, b = getBlipColor(blip)
 			dxDrawCircle(x, y, 10.5, 0, 360, tocolor(r, g, b))
 		else
