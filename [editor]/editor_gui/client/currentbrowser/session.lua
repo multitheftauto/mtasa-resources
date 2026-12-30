@@ -201,6 +201,7 @@ end
 function closeCurrentBrowser()
 	if not browser.showing then return end
 	browser.showing = false
+	browser.returnToFreecam = nil
 	cancelAutoSnap()
 	local callback = browser.callback
 	local element = selectedElement()

@@ -46,6 +46,7 @@ local defaultControls = {
 {	name="properties_toggle",		key ="F3",				friendlyName="Show Properties Box"				},
 {	name="edf_next",				key ="mouse_wheel_up",	friendlyName="EDF Next resource"				},
 {	name="edf_prev",				key ="mouse_wheel_down",friendlyName="EDF Prev resource"				},
+{	name="currentelements_toggle",	key ="F7",				friendlyName="Toggle Current Elements"			},
 {	name="currentelements_up",		key ="num_8",			friendlyName="Current Elements Up"				},
 {	name="currentelements_down",	key ="num_2",			friendlyName="Current Elements Down"			},
 {	name="browser_up",				key ="arrow_u",			friendlyName="Model Browser Up"					},

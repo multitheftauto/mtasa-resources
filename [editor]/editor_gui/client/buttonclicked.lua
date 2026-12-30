@@ -10,6 +10,22 @@ local function toggleBrowser(element, resource)
 	end
 end
 
+addEventHandler("onClientResourceStart", resourceRoot, function()
+	bindControl("currentelements_toggle", "down", function()
+		local browser = GUIState.currentElements
+		if isCurrentBrowserShowing() then
+			local restore = browser.returnToFreecam
+			closeCurrentBrowser()
+			if restore then editor_main.setMode(1) end
+		else
+			if editor_main.getMode() == 1 then
+				browser.returnToFreecam = editor_main.setMode(2)
+			end
+			showCurrentBrowser()
+		end
+	end)
+end)
+
 local function clickElement(item, button)
 	if button == "left" then
 		exports.editor_main:doCreateElement(item.elementName, item.resource, false, true, item.shortcut)
