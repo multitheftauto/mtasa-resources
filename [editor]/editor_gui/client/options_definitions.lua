@@ -63,6 +63,7 @@ Options = {
 		},
 		{title = "Advanced",
 			{
+				{name = "showColShapes", xml = "show_colshapes", default = true, label = "Show collision shapes in 3D"},
 				{name = "showRadarAreas", xml = "show_radar_areas", default = true, label = "Show radar areas in 3D"},
 				{name = "randomizeRotation", xml = "enablerandomrot", default = false, label = "Randomize rotation on element creation"},
 				{name = "randomizeRotationAxis", xml = "randomizerotaxis", default = "XYZ", label = "Rotation axes:", rows = {"X", "Y", "Z", "XY", "XZ", "YZ", "XYZ"}},

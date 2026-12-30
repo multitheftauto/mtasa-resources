@@ -136,7 +136,7 @@ local clientSide = isClient()
 local thisResource = getThisResource()
 local basic = {
 	object = true, vehicle = true, pickup = true, marker = true, blip = true,
-	colshape = true, radararea = true, ped = true, water = true,
+	colshape = true, editorColShape = true, editorColPolygon = true, radararea = true, ped = true, water = true,
 }
 
 function edfGetHandle(element)

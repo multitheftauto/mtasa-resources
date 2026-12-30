@@ -80,6 +80,22 @@ local function applyBulk()
 end
 
 function ui.apply()
+	if ui.elementType == "editorColPolygon" then
+		local limits = {}
+		for _, control in ipairs(ui.controls) do
+			local key = control.datafield
+			if (key == "minZ" or key == "maxZ") and (not ui.bulk or guiCheckBoxGetSelected(control.caption)) then
+				limits[key] = control:getValue()
+			end
+		end
+		for _, element in ipairs(ui.bulk and ui.bulk.elements or {ui.element}) do
+			local ok, message = editor_main.validatePolygonHeights(element, limits)
+			if not ok then
+				outputMessage(message, 255, 0, 0)
+				return false
+			end
+		end
+	end
 	if ui.bulk then return applyBulk() end
 	for _, control in ipairs(ui.controls) do
 		if control.numeric and control:getValue() == nil and (control.required or control.originalValue ~= nil

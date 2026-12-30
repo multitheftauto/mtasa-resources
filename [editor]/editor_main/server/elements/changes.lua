@@ -91,7 +91,7 @@ function ElementEdit.isVector(value)
 	return type(value) == "table" and #value == 3 and finite(value[1]) and finite(value[2]) and finite(value[3])
 end
 
-local movementFields = {"position", "rotation", "scale", "target", "size"}
+local movementFields = {"position", "rotation", "scale", "target", "size", "minZ", "maxZ"}
 local movementKeys = {}
 for _, name in ipairs(movementFields) do movementKeys[name] = true end
 
@@ -101,6 +101,9 @@ local function validMovement(element, changes)
 	end
 	local kind = getElementType(edf.edfGetHandle(element) or element)
 	if changes.position ~= nil and not ElementEdit.isVector(changes.position) then return false end
+	if changes.minZ ~= nil or changes.maxZ ~= nil then
+		if kind ~= "editorColPolygon" or not validatePolygonHeights(element, changes) then return false end
+	end
 	if changes.rotation ~= nil then
 		if kind ~= "object" and kind ~= "vehicle" and kind ~= "ped" and kind ~= "player" then return false end
 		if not ElementEdit.isVector(changes.rotation) then return false end
@@ -197,6 +200,13 @@ function ElementEdit.setProperties(player, element, values, previous)
 	if not ElementEdit.canEdit(player, "properties", element) then return false end
 	if type(values) ~= "table" or (previous ~= nil and type(previous) ~= "table") then return false end
 
+	if getElementType(element) == "editorColPolygon" then
+		if not validatePolygonHeights(element, values) then return false end
+		if values.points ~= nil or (previous and previous.points ~= nil) then
+			if not Polygon.decode(values.points) then return false end
+			if previous then previous.points = getElementData(element, "points", false) end
+		end
+	end
 	local fields, before, after = {}, {}, {}
 	for field, value in pairs(values) do
 		if not validProperty(field, value) then return false end

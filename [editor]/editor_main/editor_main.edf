@@ -96,4 +96,19 @@
 		<data name="armor" type="integer" description="Ped armor" default="0" />
 		<data name="alpha" type="integer" description="Alpha level" default="255" />
 	</element>
+	<element name="editorColShape" friendlyname="Collision shape" icon="client/images/icons/colshape.png">
+		<data name="position" type="coord3d" description="XY centre. Z is the sphere centre, tube or cuboid base, or 2D preview height." default="0,0,0" />
+		<data name="type" type="selection:Sphere,Circle,Tube,Rectangle,Cuboid" description="Circles and rectangles cover all heights." default="Sphere" />
+		<data name="radius" type="number" description="Sphere, circle or tube radius" default="3" />
+		<data name="width" type="number" description="Rectangle or cuboid length along X" default="6" />
+		<data name="depth" type="number" description="Rectangle or cuboid length along Y" default="6" />
+		<data name="height" type="number" description="Tube or cuboid height along Z" default="4" />
+		<data name="dimension" type="integer" description="MTA dimension" default="0" />
+	</element>
+	<element name="editorColPolygon" friendlyname="Collision polygon" icon="client/images/icons/colpolygon.png">
+		<data name="position" type="coord3d" description="XY origin and preview height when both Z limits are blank." default="0,0,0" />
+		<data name="minZ" type="string" description="Minimum world Z. Leave blank for no lower limit." default="" required="false" persistDefault="false" />
+		<data name="maxZ" type="string" description="Maximum world Z. Leave blank for no upper limit." default="" required="false" persistDefault="false" />
+		<data name="dimension" type="integer" description="MTA dimension" default="0" />
+	</element>
 </def>

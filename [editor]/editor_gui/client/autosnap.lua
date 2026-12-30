@@ -1,4 +1,4 @@
-local visibleElements = {object=true, vehicle=true, marker=true, pickup=true, ped=true, blip=true, radararea=true}
+local visibleElements = {object=true, vehicle=true, marker=true, pickup=true, ped=true, blip=true, radararea=true, editorColShape=true, editorColPolygon=true}
 local pending
 
 function cancelAutoSnap()
@@ -22,6 +22,22 @@ function autoSnap(element, retry)
 	if kind == "blip" then
 		-- Blips have no model radius. Frame the editor icon from 10 units away.
 		radius = 2
+	elseif kind == "editorColPolygon" then
+		local extent = 0
+		for _, offset in ipairs(split(getElementData(element, "points", false) or "", 44)) do
+			extent = math.max(extent, math.abs(tonumber(offset) or 0))
+		end
+		local low = tonumber(getElementData(element, "minZ", false))
+		local high = tonumber(getElementData(element, "maxZ", false))
+		z = low and high and (low + high) / 2 or low or high or z
+		radius = math.max(2, extent * 0.7, low and high and (high - low) / 3 or 0)
+	elseif kind == "editorColShape" then
+		local shape = getElementData(element, "type")
+		local box = shape == "Rectangle" or shape == "Cuboid"
+		local h = (shape == "Cuboid" or shape == "Tube") and getElementData(element, "height") or 0
+		z = z + h / 2
+		local span = box and math.max(getElementData(element, "width"), getElementData(element, "depth")) or 2 * getElementData(element, "radius")
+		radius = math.max(2, span / 3, h / 3)
 	elseif kind == "radararea" then
 		local w, h = getRadarAreaSize(element)
 		x, y = x + w / 2, y + h / 2

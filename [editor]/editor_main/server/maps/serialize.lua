@@ -48,6 +48,11 @@ local function getMapElementData ( element )
 			elementData.rotation = {getElementRotation(element)}
 		end
 		if kind == "object" then elementData.scale = nil end
+	elseif Polygon.isShape(kind) then
+		elementData.interior = nil
+		elementData.position = {getElementPosition(element)}
+		elementData.posX, elementData.posY, elementData.posZ = nil, nil, nil
+		elementData.rotation, elementData.rotX, elementData.rotY, elementData.rotZ = nil, nil, nil, nil
 	elseif kind == "radararea" then
 		-- The native area has a 2D origin. Its preview height is editor-only.
 		elementData.position, elementData.posZ = nil, nil

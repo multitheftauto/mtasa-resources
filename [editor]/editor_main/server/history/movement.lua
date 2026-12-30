@@ -3,10 +3,13 @@ local history = EditorState.history
 function history.captureMovement(element)
 	local x, y, z = edf.edfGetElementPosition(element)
 	local rx, ry, rz = edf.edfGetElementRotation(element)
+	local kind = getElementType(element)
 	return {
 		x = x, y = y, z = z, rx = rx, ry = ry, rz = rz,
 		scale = edf.edfGetElementScale(element),
-		size = getElementType(element) == "marker" and getMarkerSize(element),
+		size = kind == "marker" and getMarkerSize(element),
+		minZ = kind == "editorColPolygon" and (getElementData(element, "minZ", false) or ""),
+		maxZ = kind == "editorColPolygon" and (getElementData(element, "maxZ", false) or ""),
 		target = edf.isRotatableMarker(element) and (getElementData(element, "target") or ""),
 	}
 end
@@ -14,6 +17,10 @@ end
 function history.restoreMovement(element, state)
 	if state.x and state.y and state.z then
 		if not edf.edfSetElementPosition(element, state.x, state.y, state.z) then return false end
+	end
+	if state.minZ then
+		if not edf.edfSetElementProperty(element, "minZ", state.minZ) then return false end
+		if not edf.edfSetElementProperty(element, "maxZ", state.maxZ) then return false end
 	end
 	-- A marker target is an absolute point. Euler angles alone lose its distance.
 	if state.target then
@@ -36,6 +43,7 @@ end
 local function moved(before, after)
 	return before.x ~= after.x or before.y ~= after.y or before.z ~= after.z
 		or before.rx ~= after.rx or before.ry ~= after.ry or before.rz ~= after.rz
+		or before.minZ ~= after.minZ or before.maxZ ~= after.maxZ
 		or before.scale ~= after.scale or before.size ~= after.size or before.target ~= after.target
 end
 

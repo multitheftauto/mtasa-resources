@@ -22,6 +22,7 @@
 
 	<!-- Shared resource interfaces and working dimension -->
 	<script src="shared.lua" type="shared" />
+	<script src="polygon.lua" type="shared" />
 	<script src="groupfields.lua" type="shared" />
 	<export function="getWorkingDimension" type="client" />
 	<export function="getWorkingDimension" type="server" />
@@ -40,6 +41,7 @@
 	<script src="client/movement/cursor.lua" type="client" />
 	<script src="client/blips.lua" type="client" />
 	<script src="client/radarareas.lua" type="client" />
+	<script src="client/colshapes.lua" type="client" />
 	<script src="client/targeting.lua" type="client" />
 	<script src="client/selection.lua" type="client" />
 	<script src="client/group.lua" type="client" />
@@ -104,6 +106,7 @@
 
 	<!-- Collision patches -->
 	<script src="client/colpatch.lua" type="client" />
+	<script src="client/colpolygons.lua" type="client" />
 
 	<!-- Incremental rotation with quaternions -->
 	<script src="client/rotation.lua" type="client" />
@@ -122,6 +125,7 @@
 	<export function="getSelectedElements" type="client" />
 	<export function="getGroupPropertyFields" type="client" />
 	<export function="applyGroupProperties" type="client" />
+	<export function="validatePolygonHeights" type="client" />
 	<export function="isGroupSelectable" type="client" />
 	<export function="setElementsSelected" type="client" />
 	<export function="getSelectedElement" type="client" />
@@ -172,6 +176,8 @@
 
 	<file src="client/images/icons/blip.png" />
 	<file src="client/images/icons/radararea.png" />
+	<file src="client/images/icons/colpolygon.png" />
+	<file src="client/images/icons/colshape.png" />
 	<file src="client/images/icons/marker.png" />
 	<file src="client/images/icons/object.png" />
 	<file src="client/images/icons/vehicle.png" />

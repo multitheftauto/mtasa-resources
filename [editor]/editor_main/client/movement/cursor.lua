@@ -83,6 +83,9 @@ local function selection(element, cursor)
 		area = kind == "radararea",
 		lift = (kind == "pickup" or kind == "marker" or kind == "blip") and 1 or 0,
 	}
+	if kind == "editorColShape" and getElementData(element, "type") == "Sphere" then
+		state.lift = tonumber(getElementData(element, "radius")) or 3
+	end
 	if bounds and not state.vehicle then
 		local represented = kind == "object" and exports.edf:edfGetParent(element) ~= element
 		if represented then

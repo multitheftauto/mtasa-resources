@@ -44,6 +44,9 @@ function ElementEdit.create(player, elementType, resourceName, parameters, optio
 	if not player or not ElementEdit.canEdit(player, "create") then return false end
 	if type(elementType) ~= "string" or type(resourceName) ~= "string" then return false end
 	if parameters and type(parameters) ~= "table" then return false end
+	if elementType == "editorColPolygon" then
+		if not Polygon.decode(parameters and parameters.points) or not validatePolygonHeights(nil, parameters) then return false end
+	end
 	if parameters then
 		for field in pairs(parameters) do
 			if not ElementEdit.isPropertyName(field) then return false end

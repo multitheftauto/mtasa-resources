@@ -140,7 +140,14 @@ local function setPickup(element, kind, amount)
 	return setPickupType(element, 2, kind, amount)
 end
 
+local shapeSize = field(nil, function(_, value)
+	return type(value) == "number" and value > 0 and value < math.huge
+end)
+
 local types = {
+	editorColShape = {
+		radius = shapeSize, width = shapeSize, depth = shapeSize, height = shapeSize,
+	},
 	object = {
 		model = model,
 		doublesided = objectFlag("doublesided", isElementDoubleSided, setElementDoubleSided, false),

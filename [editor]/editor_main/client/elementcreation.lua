@@ -41,10 +41,17 @@ function doCreateElement ( elementType, resourceName, creationParameters, attach
 		editor_gui.outputMessage("This element definition is no longer available.", 255, 0, 0)
 		return false
 	end
+	if elementType == "editorColPolygon" and not (creationParameters and creationParameters.points) then
+		return editorBeginPolygon(resourceName)
+	end
+	editorCancelPolygon()
 	creationParameters = creationParameters or {}
 	if not creationParameters.position then
 		local targetX, targetY, targetZ = processCameraLineOfSight()
-		if elementType == "radararea" then
+		if elementType == "editorColShape" then
+			creationParameters.position = {targetX, targetY, targetZ}
+			creationParameters.interior = 0
+		elseif elementType == "radararea" then
 			creationParameters.posX = creationParameters.posX or targetX - (creationParameters.sizeX or definition.data.sizeX.default) / 2
 			creationParameters.posY = creationParameters.posY or targetY - (creationParameters.sizeY or definition.data.sizeY.default) / 2
 		elseif elementType ~= "object" and elementType ~= "vehicle" then

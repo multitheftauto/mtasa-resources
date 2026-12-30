@@ -32,6 +32,7 @@ function editor.areaVisible(area, dimension)
 end
 
 function editor.handlePosition(element)
+	if Polygon.isShape(getElementType(element)) then return editor.shapePosition(element) end
 	local point = areas[element]
 	if point and point.z then return point.x, point.y, point.z end
 	return getElementPosition(element)

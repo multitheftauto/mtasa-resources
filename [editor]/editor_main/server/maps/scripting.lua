@@ -23,7 +23,7 @@ function MapIO.writeScriptingExtension(outPath)
     local header = [[
 -- FILE: mapEditorScriptingExtension_s.lua
 -- PURPOSE: Prevent the map editor feature set being limited by what MTA can load from a map file by adding a script file to maps
--- VERSION: RemoveWorldObjects (v1) AutoLOD (v5) MarkerTarget (v2) DeleteElementData (v1)
+-- VERSION: RemoveWorldObjects (v1) AutoLOD (v5) MarkerTarget (v2) DeleteElementData (v1) ColShapes (v3)
 
 local usedLODModels = {}
 local LOD_MAP = {}
@@ -37,6 +37,61 @@ local function clearMapElementData(parent)
 		clearMapElementData(element)
 	end
 end
+
+-- MTA loads custom XML tags as dummies. Replace each editor node before
+-- map scripts use its ID and before optional element data cleanup.
+local function createMapShape(node)
+	local data = getAllElementData(node)
+	local x, y, z = getElementPosition(node)
+	local r, w, d, h = tonumber(data.radius), tonumber(data.width), tonumber(data.depth), tonumber(data.height)
+	local shape
+	if getElementType(node) == "editorColPolygon" then
+		local offsets = split(tostring(data.points or ""), 44)
+		if #offsets >= 6 and #offsets <= 512 and #offsets % 2 == 0 then
+			local args = {x, y}
+			for i = 1, #offsets, 2 do
+				local dx, dy = tonumber(offsets[i]), tonumber(offsets[i + 1])
+				if not dx or not dy then return end
+				args[i + 2], args[i + 3] = x + dx, y + dy
+			end
+			shape = createColPolygon(unpack(args))
+			local low, high = tonumber(data.minZ), tonumber(data.maxZ)
+			if shape and (low or high) then
+				setColPolygonHeight(shape, low or false, high or false)
+			end
+		end
+	elseif data.type == "Sphere" and r and r > 0 then
+		shape = createColSphere(x, y, z, r)
+	elseif data.type == "Circle" and r and r > 0 then
+		shape = createColCircle(x, y, r)
+	elseif data.type == "Tube" and r and r > 0 and h and h > 0 then
+		shape = createColTube(x, y, z, r, h)
+	elseif w and w > 0 and d and d > 0 then
+		if data.type == "Rectangle" then
+			shape = createColRectangle(x - w / 2, y - d / 2, w, d)
+		elseif data.type == "Cuboid" and h and h > 0 then
+			shape = createColCuboid(x - w / 2, y - d / 2, z, w, d, h)
+		end
+	end
+	local id = getElementID(node)
+	if not shape then
+		outputDebugString("Invalid collision shape: " .. tostring(id), 2)
+		return
+	end
+	setElementParent(shape, getElementParent(node))
+	setElementDimension(shape, tonumber(data.dimension) or getElementDimension(node))
+	data.interior = nil
+	for key, value in pairs(data) do setElementData(shape, key, value) end
+	for _, child in ipairs(getElementChildren(node)) do setElementParent(child, shape) end
+	destroyElement(node)
+	if id and id ~= "" then setElementID(shape, id) end
+end
+
+addEventHandler("onResourceStart", resourceRoot, function()
+	for _, kind in ipairs({"editorColShape", "editorColPolygon"}) do
+		for _, node in ipairs(getElementsByType(kind, resourceRoot)) do createMapShape(node) end
+	end
+end, false, "high")
 
 local function applyMarkerTarget(marker)
 	local target = getElementData(marker, "target")

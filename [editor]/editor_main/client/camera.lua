@@ -89,6 +89,10 @@ function suspend(leavePlayersAttached, reason)
 	outputConsole("Suspending editor_main.")
 	editor.cancelClick()
 
+	-- Commit translated limits before Properties validates a partial height edit.
+	if reason == "properties" and isElement(editor.selectedElement) and getElementType(editor.selectedElement) == "editorColPolygon" then
+		Movement.sync(editor.selectedElement, editor.selectedPart)
+	end
 	Movement.getForSubmode(editor.submode).disable()
 	unbindInput(true)
 	triggerEvent("onEditorSuspended",root)

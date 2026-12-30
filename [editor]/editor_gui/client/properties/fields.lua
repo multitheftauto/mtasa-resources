@@ -35,6 +35,17 @@ local function bulkChanged(control)
 	if not control.cancelled then guiCheckBoxSetSelected(control.caption, true) end
 end
 
+local shapeSizes = {radius = true, width = true, depth = true, height = true}
+
+local function updateShapeFields(control)
+	local kind = control:getValue()
+	local box = kind == "Rectangle" or kind == "Cuboid"
+	findField("radius"):setEnabled(not box)
+	findField("width"):setEnabled(box)
+	findField("depth"):setEnabled(box)
+	findField("height"):setEnabled(kind == "Tube" or kind == "Cuboid")
+end
+
 local function addControl(field, definition, value, preview, mixed)
 	local kind = definition.datatype
 	local prototype = editingControl[kind]
@@ -51,7 +62,9 @@ local function addControl(field, definition, value, preview, mixed)
 	parameters.window, parameters.dropHeight = ui.window, 200
 	parameters.label, parameters.datafield = label, field
 	parameters.validvalues, parameters.value = definition.validvalues, value
-	if kind == "integer" and definition.validvalues then
+	if ui.elementType == "editorColShape" and shapeSizes[field] then
+		parameters.min = 0.01
+	elseif kind == "integer" and definition.validvalues then
 		parameters.min, parameters.max = tonumber(definition.validvalues[1]), tonumber(definition.validvalues[2])
 	end
 	local model
@@ -245,6 +258,11 @@ function ui.buildFields(elementType, resourceName)
 			end
 			addControl(name, field, value, preview)
 		end
+	end
+	if elementType == "editorColShape" and not ui.bulk then
+		local shape = findField("type")
+		shape:addChangeHandler(updateShapeFields)
+		updateShapeFields(shape)
 	end
 	if element and not ui.bulk then addSelectionLock(element) end
 	ui.sizeContent(math.max(nextY, contentHeight))

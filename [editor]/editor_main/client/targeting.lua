@@ -149,6 +149,9 @@ function getTargetedElement(hitX, hitY, hitZ)
 		targetX, targetY, targetZ = tempHitX, tempHitY, tempHitZ
 	end
 
+	local shape, sx, sy, sz = editor.targetShape(camX, camY, camZ, targetX, targetY, targetZ)
+	if shape then return shape, sx, sy, sz end
+
 	local area, ax, ay, az = editor.targetRadarArea(camX, camY, camZ, targetX, targetY, targetZ)
 	if area then return area, ax, ay, az end
 

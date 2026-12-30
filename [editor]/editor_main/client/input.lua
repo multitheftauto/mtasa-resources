@@ -9,6 +9,7 @@ local CURSOR_DRAG_PIXELS, CAMERA_DRAG_DISTANCE = 5, 2
 
 function editor.cancelClick()
 	editor.cancelAreaResize()
+	editor.cancelShapeResize()
 	if editor.box then editor.cancelBox() end
 	press, lastClick = nil, nil
 end
@@ -25,6 +26,7 @@ addEventHandler("onClientElementDestroyed", root, cancelRemovedClick)
 
 function keyboardUndo()
 	if editor.modifierDown("history") then
+		if editor.polygonDraft then return editor.undoPolygonPoint() end
 		if Group.active then return dropElement(true, false, "undo") end
 		return triggerServerEvent("doUndo", localPlayer)
 	end
@@ -207,15 +209,26 @@ function processCursorClick(button, keyState,cursorX, cursorY, worldX, worldY, w
 		clickedGUI = editor_gui.guiGetMouseOverElement()
 	end
 
+	if editor.polygonDraft then
+		if not clickedGUI and not editor.suspended and g_enableWorld and keyState == "down" then
+			editor.polygonClick(button, cursorX, cursorY)
+		end
+		return
+	end
+
 	local key = getControlFromMouseKey(mouseButtonToKeyName(button))
 	if ( clickedGUI ) or editor.suspended or not g_enableWorld or not key then
-		if button == "left" then editor.cancelAreaResize() end
+		if button == "left" then
+			editor.cancelAreaResize()
+			editor.cancelShapeResize()
+		end
 		if key and (keyState == "down" or (press and press.key == key)) then editor.cancelClick() end
 		maybeCancelWorldBuildingMode(keyState)
 		return
 	end
 
-	if button == "left" and editor.resizeArea(keyState, cursorX, cursorY) then return end
+	if button == "left" and (editor.resizeShape(keyState, cursorX, cursorY)
+		or editor.resizeArea(keyState, cursorX, cursorY)) then return end
 	local targetElement, targetX, targetY, targetZ = getTargetedElement(worldX, worldY, worldZ)
 	if targetElement then
 		clickedElement = targetElement

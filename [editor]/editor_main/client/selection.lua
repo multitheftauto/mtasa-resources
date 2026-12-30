@@ -12,6 +12,8 @@ local disabledCollisions = {}
 local attachable = {
 	blip = true,
 	radararea = true,
+	editorColShape = true,
+	editorColPolygon = true,
 	marker = true,
 	vehicle = true,
 	pickup = true,
@@ -114,9 +116,9 @@ function selectElement(element, submode, shortcut, dropreleaseLock, dropclonedro
 	editor.selectedElement = element
 
 	if handle then
-		-- Radar elements have their own editor highlights.
+		-- Radar elements and collision shapes have their own editor highlights.
 		local kind = getElementType(handle)
-		if kind ~= "blip" and kind ~= "radararea" then
+		if kind ~= "blip" and kind ~= "radararea" and not Polygon.isShape(kind) then
 			g_editorBlip = createBlipAttachedTo(handle, 0, 2, 255, 255, 0, 255)
 			if submode == editor.KEYBOARD_SUBMODE then createArrowMarker(handle) end
 		end

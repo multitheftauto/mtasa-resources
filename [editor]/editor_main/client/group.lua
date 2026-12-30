@@ -29,7 +29,8 @@ function Group.handleFor(element)
 	if not isElement(handle) then return end
 	local kind = getElementType(handle)
 	if not isElementLocal(handle) and (kind == "object" or kind == "vehicle" or kind == "ped"
-		or kind == "pickup" or kind == "marker" or kind == "radararea" or kind == "blip" or kind == "water") then return handle end
+		or kind == "pickup" or kind == "marker" or Polygon.isShape(kind)
+		or kind == "radararea" or kind == "blip" or kind == "water") then return handle end
 end
 
 local function choose(elements, mode)
@@ -174,11 +175,16 @@ local function preview(rotating, inPlace)
 	return true
 end
 
-function Group.translate(x, y, z)
+function Group.translate(x, y, z, vertical)
 	local px, py, pz = transform(current.items[1].position)
 	local dx, dy, dz = x - px, y - py, z - pz
 	-- Freecam can return the same snapped destination every render frame.
 	if dx*dx + dy*dy + dz*dz < 1e-16 then return true end
+	if vertical and dz ~= 0 then
+		for _, item in ipairs(current.items) do
+			if item.minZ ~= nil then Movement.shiftPolygon(item.handle, dz) end
+		end
+	end
 	local t = current.offset
 	t[1], t[2], t[3] = t[1] + dx, t[2] + dy, t[3] + dz
 	return preview(false)
@@ -302,6 +308,10 @@ local function restore(group, rejected)
 		local handle = item.handle
 		if isElement(handle) and not Group.contains(handle) and not (rejected and handle == editor.selectedPart) then
 			setElementPosition(handle, unpack(item.position))
+			if item.minZ ~= nil then
+				setElementData(handle, "minZ", item.minZ, false)
+				setElementData(handle, "maxZ", item.maxZ, false)
+			end
 			if item.rotation then
 				local r = item.rotation
 				setElementRotation(handle, r[1], r[2], r[3], item.ped and "default" or "ZYX", true)

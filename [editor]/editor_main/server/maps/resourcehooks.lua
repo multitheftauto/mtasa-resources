@@ -119,6 +119,10 @@ function flattenTree ( baseElement, newParent, newEditorParent, resourceTable )
 			local fromResource = resourceTable[elementType]
 			local edfElements = EditorState.definitions.loaded[fromResource].elements
 			local elementDimension = edf.edfGetElementDimension(element) or 0
+			-- Custom map nodes carry their dimension as an XML attribute.
+			if Polygon.isShape(elementType) then
+				elementDimension = tonumber(getElementData(element, "dimension", false)) or elementDimension
+			end
 
 			local creationParameters = {}
 			for dataField, dataDefinition in pairs(edfElements[elementType].data) do

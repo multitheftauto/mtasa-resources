@@ -51,9 +51,10 @@ function keyboard.translate(state)
 	local z = axis("element_move_upwards", "element_move_downwards")
 	if x == 0 and y == 0 and z == 0 then return end
 
+	local vertical = z ~= 0
 	local speed = Movement.getSpeed(speeds)
 	x, y, z = x * speed, y * speed, z * speed
-	if localSpace then
+	if localSpace and getElementType(state.element) ~= "editorColPolygon" then
 		x, y, z = localPosition(state, x, y, z)
 	else
 		x, y, z = cameraPosition(state, x, y, z)
@@ -61,5 +62,5 @@ function keyboard.translate(state)
 	if x == state.x and y == state.y and z == state.z then return end
 	-- Accumulate unsnapped coordinates so small steps can cross the snap threshold.
 	state.x, state.y, state.z = x, y, z
-	Movement.setPosition(state.element, x, y, z)
+	Movement.setPosition(state.element, x, y, z, vertical)
 end

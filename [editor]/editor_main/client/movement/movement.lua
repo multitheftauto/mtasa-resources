@@ -55,12 +55,29 @@ local function snapVector(x, y, z, option)
 	return Movement.snap(x, step), Movement.snap(y, step), Movement.snap(z, step)
 end
 
-function Movement.setPosition(element, x, y, z)
+-- Page Up/Down translates absolute bounds. Blank limits stay unlimited.
+local limits = {"minZ", "maxZ"}
+function Movement.shiftPolygon(element, dz)
+	if dz == 0 then return end
+	for _, key in ipairs(limits) do
+		local value = tonumber(getElementData(element, key, false))
+		if value then setElementData(element, key, tostring(value + dz), false) end
+	end
+end
+
+function Movement.setPosition(element, x, y, z, vertical)
 	if not isElement(element) then return false end
 	if exports.editor_gui:sx_getOptionData("enablePrecisionSnap") then
 		x, y, z = snapVector(x, y, z, "precisionLevel")
 	end
-	if Group.active then return Group.translate(x, y, z) end
+	if Group.active then return Group.translate(x, y, z, vertical) end
+	if vertical and getElementType(element) == "editorColPolygon" then
+		local _, _, oldZ = getElementPosition(element)
+		if not setElementPosition(element, x, y, z) then return false end
+		local _, _, newZ = getElementPosition(element)
+		Movement.shiftPolygon(element, newZ - oldZ)
+		return true
+	end
 	if exports.edf:isRotatableMarker(element) then
 		return exports.edf:edfSetElementPosition(element, x, y, z)
 	end
@@ -79,6 +96,9 @@ function Movement.snapshot(handle)
 		if kind == "object" and not getElementData(handle, "edf:dummy", false) then state.scale = getObjectScale(handle) end
 	elseif kind == "ped" or kind == "player" then
 		state.rotation = {getElementRotation(handle, "default", true)}
+	elseif kind == "editorColPolygon" then
+		state.minZ = getElementData(handle, "minZ", false) or ""
+		state.maxZ = getElementData(handle, "maxZ", false) or ""
 	elseif kind == "marker" then
 		state.size = getMarkerSize(handle)
 		if exports.edf:isRotatableMarker(handle) then
