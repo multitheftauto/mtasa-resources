@@ -10,7 +10,6 @@ Options = {
 				{name = "iconSize", xml = "icon_size", default = "medium", label = "Icon size:", rows = {"small", "medium", "large"}},
 				{name = "topAlign", xml = "alignment_topmenu", default = "center", label = "Control panel alignment:", rows = alignments},
 				{name = "bottomAlign", xml = "alignment_bottommenu", default = "left", label = "Creation panel alignment:", rows = alignments},
-				{name = "enableSounds", xml = "enablesounds", default = true, label = "Enable Sounds"},
 				{name = "tutorialOnStart", xml = "tutorial_on_start", default = true, label = "Query for tutorial on start"},
 				{name = "enableBox", xml = "enablebox", default = true, label = "Enable Bounding Box"},
 				{name = "enableHoverBoundingBox", xml = "enablehoverboundingbox", default = false, label = "Show bounding box on hover"},
@@ -60,6 +59,14 @@ Options = {
 			{
 				{name = "multiSelectPivot", xml = "multiselect_pivot", default = "Centre", label = "Default rotation pivot:", rows = {"Centre", "Primary", "Individual"}},
 			},
+		},
+		{title = "Sounds",
+			{
+				{name = "enableSounds", xml = "enablesounds", default = true, label = "Enable Sounds"},
+				{name = "disableWindSound", xml = "disable_wind_sound", default = false, label = "Disable wind sound"},
+				{name = "disableWaterSound", xml = "disable_water_sound", default = false, label = "Disable water + random gunshots"},
+			},
+			{},
 		},
 		{title = "Advanced",
 			{

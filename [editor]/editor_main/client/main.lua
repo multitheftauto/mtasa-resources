@@ -4,6 +4,7 @@ local START_X, START_Y, START_Z = 2483, -1666, 21
 local START_LOOKX, START_LOOKY, START_LOOKZ = 2483, -1566, 21
 
 local started = false
+local previousAmbientSound
 
 function startEditor()
 	if started then return end
@@ -37,7 +38,15 @@ end
 
 addEventHandler("onClientResourceStart", root, startEditor)
 
+local function restoreAmbientSound()
+	if previousAmbientSound ~= nil then
+		setAmbientSoundEnabled("general", previousAmbientSound)
+		previousAmbientSound = nil
+	end
+end
+
 function stopEditor()
+	restoreAmbientSound()
 	if not started then return end
 	attachPlayers(false)
 	engineSetAsynchronousLoading ( true, false )
@@ -67,11 +76,27 @@ function setWorkingInterior( interior )
 	return true
 end
 
+function setEnvironmentSounds(windEnabled, waterEnabled)
+	setWorldSoundEnabled(0, 0, windEnabled, true)
+	setWorldSoundEnabled(0, 29, windEnabled, true)
+	setWorldSoundEnabled(0, 30, windEnabled, true)
+
+	-- Water shares the general ambient sound channel.
+	if waterEnabled then
+		restoreAmbientSound()
+	else
+		if previousAmbientSound == nil then
+			previousAmbientSound = isAmbientSoundEnabled("general")
+		end
+		setAmbientSoundEnabled("general", false)
+	end
+end
+
 function disableCharacterSounds()
 	-- CJ stealth breathing, fall screaming etc.
 	setWorldSoundEnabled ( 25, false )
-	-- Turn off wind sound
-	setWorldSoundEnabled(0, 0, false, true)
-	setWorldSoundEnabled(0, 29, false, true)
-	setWorldSoundEnabled(0, 30, false, true)
+	local getOption = editor_gui and editor_gui.sx_getOptionData
+	if getOption then
+		setEnvironmentSounds(not getOption("disableWindSound"), not getOption("disableWaterSound"))
+	end
 end

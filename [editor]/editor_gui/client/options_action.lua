@@ -31,6 +31,7 @@ end
 
 function Options.apply(values, refresh)
 	GUIState.soundEnabled = values.enableSounds
+	editor_main.setEnvironmentSounds(not values.disableWindSound, not values.disableWaterSound)
 	editor_main.setMultiSelectOptions(values.multiSelectPivot)
 	applyLayout(values, refresh)
 	if freecam then applyCamera() end

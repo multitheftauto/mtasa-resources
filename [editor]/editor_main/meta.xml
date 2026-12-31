@@ -159,6 +159,7 @@
 	<export function="registerEditorElements" type="client" />
 	<export function="updateArrowMarker" type="client" />
 	<export function="setMovementOptions" type="client" />
+	<export function="setEnvironmentSounds" type="client" />
 	<export function="setMultiSelectOptions" type="client" />
 	<export function="setMovementType" type="client" />
 	<export function="enableMouseOver" type="client" />
