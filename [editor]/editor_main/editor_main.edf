@@ -133,4 +133,12 @@
 		<data name="interior" type="integer" description="GTA interior world" default="0" />
 		<data name="dimension" type="integer" description="MTA dimension" default="0" />
 	</element>
+	<element name="building" friendlyname="Building" icon="client/images/icons/building.png" shortcut="model">
+		<data name="model" type="objectID" description="Static GTA model." default="3598" persistDefault="true" />
+		<data name="position" type="coord3d" description="XYZ position" default="0,0,0" />
+		<data name="rotation" type="coord3d" description="XYZ rotation" default="0,0,0" />
+		<data name="interior" type="integer:0,255" description="GTA interior world" default="0" />
+		<data name="dimension" type="integer:0,65535" description="MTA dimension" default="0" />
+		<data name="collisions" type="selection:true,false" description="Enable collisions when the map runs" default="true" />
+	</element>
 </def>

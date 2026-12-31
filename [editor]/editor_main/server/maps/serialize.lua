@@ -37,7 +37,7 @@ local function getMapElementData ( element )
 	local kind = getElementType(element)
 	-- Native transforms use the map's rotation order. Clones and live edits
 	-- can leave the original XML coordinates in element data.
-	if kind == "object" or kind == "vehicle" or kind == "ped" then
+	if kind == "object" or kind == "building" or kind == "vehicle" or kind == "ped" then
 		elementData.position = {getElementPosition(element)}
 		elementData.posX, elementData.posY, elementData.posZ = nil, nil, nil
 		elementData.rotX, elementData.rotY, elementData.rotZ = nil, nil, nil
@@ -47,7 +47,9 @@ local function getMapElementData ( element )
 		else
 			elementData.rotation = {getElementRotation(element)}
 		end
-		if kind == "object" then
+		if kind == "building" then
+			elementData.model, elementData.collisions = nil, nil
+		elseif kind == "object" then
 			elementData.scale, elementData.scaleX, elementData.scaleY, elementData.scaleZ = nil, nil, nil, nil
 		end
 	elseif kind == "editorEffect" then

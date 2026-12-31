@@ -62,12 +62,20 @@ function doCreateElement ( elementType, resourceName, creationParameters, attach
 		elseif elementType == "radararea" then
 			creationParameters.posX = creationParameters.posX or targetX - (creationParameters.sizeX or definition.data.sizeX.default) / 2
 			creationParameters.posY = creationParameters.posY or targetY - (creationParameters.sizeY or definition.data.sizeY.default) / 2
-		elseif elementType ~= "object" and elementType ~= "vehicle" then
+		elseif elementType ~= "object" and elementType ~= "vehicle" and elementType ~= "building" then
 			creationParameters.position = nil
 		else
 			creationParameters.position = {targetX, targetY, targetZ + .5}
 		end
 		creationParameters.rotation = getRandomRotation()
+	end
+
+	if elementType == "building" then
+		local pos = creationParameters.position
+		if math.abs(pos[1]) > 3000 or math.abs(pos[2]) > 3000 then
+			editor_gui.outputMessage("Buildings must be placed inside the GTA map boundaries.", 255, 190, 70)
+			return false
+		end
 	end
 
 	local requiresCreationBox = false

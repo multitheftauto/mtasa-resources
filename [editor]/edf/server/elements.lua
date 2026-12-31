@@ -44,7 +44,7 @@ function edfSetElementRotation(element, x, y, z, order)
 	end
 	setElementData(ancestor, "rotation", {x, y, z, order})
 	local kind = getElementType(element)
-	if kind == "object" or kind == "vehicle" then
+	if kind == "object" or kind == "building" or kind == "vehicle" then
 		if not (x and y and z) then return false end
 	elseif kind == "player" or kind == "ped" then
 		x, y = 0, 0
@@ -58,6 +58,7 @@ function edfSetElementRotation(element, x, y, z, order)
 end
 
 function edfGetElementScale(element)
+	if getElementType(element) == "building" then return false end
 	if getElementType(element) == "object" then return getObjectScale(element) or 1 end
 	local handle = edfGetHandle(element)
 	if handle then return getObjectScale(handle) or false end
@@ -65,6 +66,7 @@ function edfGetElementScale(element)
 end
 
 function edfSetElementScale(element, scale)
+	if getElementType(element) == "building" then return false end
 	local ancestor = edfGetAncestor(element) or element
 	if type(scale) == "table" then scale = scale[1] end
 	local target = getElementType(element) == "object" and element or edfGetHandle(element)

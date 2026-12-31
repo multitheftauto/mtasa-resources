@@ -74,6 +74,7 @@ function Movement.setPosition(element, x, y, z, vertical)
 		end
 	end
 	if Group.active then return Group.translate(x, y, z, vertical) end
+	if (math.abs(x) > 3000 or math.abs(y) > 3000) and getElementType(element) == "building" then return false end
 	if vertical and getElementType(element) == "editorColPolygon" then
 		local _, _, oldZ = getElementPosition(element)
 		if not setElementPosition(element, x, y, z) then return false end
@@ -94,9 +95,11 @@ function Movement.snapshot(handle)
 	if not isElement(handle) or isElementLocal(handle) then return {} end
 	local kind = getElementType(handle)
 	local state = {position = {getElementPosition(handle)}}
-	if kind == "object" or kind == "vehicle" then
+	if kind == "object" or kind == "building" or kind == "vehicle" then
 		state.rotation = {getElementRotation(handle, "ZYX")}
-		if kind == "object" and not getElementData(handle, "edf:dummy", false) then state.scale = getObjectScale(handle) end
+		if kind == "object" and not getElementData(handle, "edf:dummy", false) then
+			state.scale = getObjectScale(handle)
+		end
 	elseif kind == "ped" or kind == "player" then
 		state.rotation = {getElementRotation(handle, "default", true)}
 	elseif kind == "editorEffect" then

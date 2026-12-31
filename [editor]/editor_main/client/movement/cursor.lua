@@ -77,7 +77,7 @@ local function selection(element, cursor)
 	local kind = getElementType(element)
 	local edfRotation = kind == "editorEffect" or exports.edf:isRotatableMarker(element)
 	if edfRotation then clearElementQuat(element) end
-	local bounds = kind == "object" or kind == "vehicle" or kind == "ped"
+	local bounds = kind == "object" or kind == "building" or kind == "vehicle" or kind == "ped"
 	local state = {
 		element = element, cursor = cursor, bounds = bounds, vehicle = kind == "vehicle", rotatable = bounds or edfRotation,
 		area = kind == "radararea",

@@ -1,5 +1,13 @@
 -- basic element create functions table (cdata holds creation parameters)
 EDFServer.constructors = {
+	building = function(cdata)
+		local x, y, z = unpack(cdata.position)
+		if math.abs(x) > 3000 or math.abs(y) > 3000 then return false end
+		local rx, ry, rz = unpack(cdata.rotation)
+		local building = createBuilding(cdata.model, x, y, z, rx, ry, rz, cdata.interior)
+		if building and cdata.collisions == "false" then setElementData(building, "collisions", "false") end
+		return building
+	end,
 	object = function(cdata)
 		local object = createObject(cdata.model, cdata.position[1], cdata.position[2], cdata.position[3], cdata.rotation[1], cdata.rotation[2], cdata.rotation[3])
 		if object then

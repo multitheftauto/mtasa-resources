@@ -61,13 +61,7 @@ local function hide(action, batch)
 	return true
 end
 
-local function show(action)
-	local element = action.element
-	if action.id and action.id ~= "" and getElementByID(action.id) then return false end
-	if not edf.edfSetElementDimension(element, getWorkingDimension()) then return false end
-	if action.id and action.id ~= "" then setElementID(element, action.id) end
-	action.hidden = false
-	removeElementData(element, "me:hidden")
+function history.restoreLinks(action, element)
 	for _, child in ipairs(action.children) do
 		if isElement(child) then setElementData(child, "me:parent", element) end
 	end
@@ -75,6 +69,16 @@ local function show(action)
 		local owner, property = unpack(reference)
 		if isElement(owner) then edf.edfSetElementProperty(owner, property, element) end
 	end
+end
+
+local function show(action)
+	local element = action.element
+	if action.id and action.id ~= "" and getElementByID(action.id) then return false end
+	if not edf.edfSetElementDimension(element, getWorkingDimension()) then return false end
+	if action.id and action.id ~= "" then setElementID(element, action.id) end
+	action.hidden = false
+	removeElementData(element, "me:hidden")
+	history.restoreLinks(action, element)
 	action.children, action.references = nil, nil
 	triggerEvent("onElementCreate", element, true)
 	triggerClientEvent(root, "onClientElementCreate", element)
@@ -95,5 +99,5 @@ function history.delete(element, batch)
 	local action = { kind = "delete", element = element, apply = apply }
 	if not hide(action, batch) then return false end
 	history.record(action)
-	return true
+	return true, action
 end

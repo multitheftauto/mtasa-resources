@@ -81,7 +81,7 @@ local function applyTextures(player, selected, before, after, edit)
 		values.textureReplacements = next(entries) and toJSON(entries, true) or "-"
 		return ElementEdit.setProperties(player, object, values, previous)
 	end
-	EditorState.history.batch(function()
+	return EditorState.history.batch(function()
 		if not update(selected, before, after) then return false end
 		if edit.matching then
 			for _, object in ipairs(getElementsByType("object", EditorState.map.container)) do
@@ -93,7 +93,7 @@ local function applyTextures(player, selected, before, after, edit)
 	end)
 end
 
-addEventHandler("syncProperties", root, function(before, after, element, textures)
+addEventHandler("syncProperties", root, function(before, after, element, textures, convert)
 	if not client or type(before) ~= "table" then return end
 	local selected = ElementEdit.selection(client)
 	if not selected then return end
@@ -102,6 +102,16 @@ addEventHandler("syncProperties", root, function(before, after, element, texture
 	elseif source ~= selected and edf.edfGetParent(source) ~= selected then
 		return
 	end
-	if textures and type(after) == "table" then return applyTextures(client, selected, before, after, textures) end
-	ElementEdit.setProperties(client, selected, after, before)
+	local applied
+	if textures and type(after) == "table" then
+		applied = applyTextures(client, selected, before, after, textures)
+	else
+		applied = ElementEdit.setProperties(client, selected, after, before)
+	end
+	if convert == true then
+		ElementEdit.drop(client, selected)
+		if not applied or not ElementEdit.convert(client, selected) then
+			editor_gui.outputMessage("Conversion failed. The original element was kept.", client, 255, 100, 70)
+		end
+	end
 end)

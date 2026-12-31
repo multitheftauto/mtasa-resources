@@ -21,8 +21,27 @@ function ui.confirm()
 	if ui.changed then ui.apply() else ui.close() end
 end
 
+local pendingConversion
+
+function ui.convertElement(button)
+	if button ~= "left" or not ui.open or waitingForRelease or ui.bulk or ui.creating then return end
+	if ui.elementType == "building" then return ui.apply(true) end
+	if ui.elementType ~= "object" then return end
+	pendingConversion = ui.element
+	exports.dialogs:messageBox("Convert to building?",
+		"Buildings lose object-only settings such as scale, textures, transparency and movement. You can undo the conversion. Continue?",
+		"convertBuildingCallback", "QUESTION", "YESNO")
+end
+
+function convertBuildingCallback(result)
+	local element = pendingConversion
+	pendingConversion = nil
+	if result == "YES" and ui.open and element and element == ui.element then ui.apply(true) end
+end
+
 function ui.close()
 	if not ui.open then return end
+	pendingConversion = nil
 	ui.open = false
 	guiSetInputEnabled(false)
 	guiSetVisible(ui.window, false)
@@ -109,9 +128,11 @@ function openPropertiesBox(element, resourceName, shortcut, parameters, attach, 
 		guiSetText(ui.id, id)
 		addEventHandler("onClientElementDataChange", element, updateID)
 	end
-	guiSetText(ui.typeLabel, ui.elementType)
+	guiSetText(ui.typeLabel, ui.elementType == "building" and "Building" or ui.elementType)
 	local single = not ui.creating and not bulk
 	guiSetVisible(ui.bulkHint, bulk ~= false and bulk ~= nil)
+	guiSetVisible(ui.convert, single and (ui.elementType == "object" or ui.elementType == "building"))
+	guiSetText(ui.convert, ui.elementType == "object" and "Convert to building" or "Convert to object")
 	guiSetVisible(ui.id, single)
 	guiSetVisible(ui.idLabel, single)
 	guiSetVisible(ui.btnPullout, single)

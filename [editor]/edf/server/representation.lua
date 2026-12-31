@@ -7,6 +7,10 @@ local DUMMY_ID = 3045
 local function checkElementData(element, key, field)
 	if key == "position" or key == "rotation" then return false end
 	local raw = getElementData(element, key)
+	if getElementType(element) == "building" then
+		if key == "model" then return getElementModel(element) end
+		if key == "collisions" and not raw then raw = tostring(getElementCollisionsEnabled(element)) end
+	end
 	-- Older maps can contain signed water sizes. Use the live vertices.
 	if (key == "shallow" or key == "sizeX" or key == "sizeY") and getElementType(element) == "water" then
 		raw = edfGetElementProperty(element, key)
@@ -137,6 +141,10 @@ function edfRepresentElement(theElement, resource, parentData, editorMode, restr
 		parentData[dataField] = checkedData
 	end
 
+	if elementType == "building" and editorMode then
+		-- Keep the saved flag in EDF data but allow picking the model in the editor.
+		setElementCollisionsEnabled(theElement, true)
+	end
 	if elementType == "marker" then
 		edfSetMarkerTarget(theElement, parentData.target)
 		edfApplyMarkerTargetArrowProperties(theElement, parentData.targetcolor, parentData.targetsize)

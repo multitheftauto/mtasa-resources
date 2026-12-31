@@ -18,7 +18,7 @@ end
 
 local function formatRow(element, kind)
 	local id = tostring(getElementID(element))
-	if kind == "object" or kind == "vehicle" or kind == "ped" then
+	if kind == "object" or kind == "building" or kind == "vehicle" or kind == "ped" then
 		local model = getElementModel(element) or getElementData(element, "model") or "Unknown"
 		return id .. " [" .. model .. "]"
 	end

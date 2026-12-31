@@ -7,7 +7,7 @@ function keyboard.readRotation(state)
 		state.rx, state.ry, state.rz = exports.edf:edfGetElementRotation(element)
 	elseif kind == "player" or kind == "ped" then
 		state.rx, state.ry, state.rz = getElementRotation(element, "default", true)
-	elseif kind == "object" or kind == "vehicle" then
+	elseif kind == "object" or kind == "building" or kind == "vehicle" then
 		state.rx, state.ry, state.rz = getElementRotation(element, "ZYX")
 	end
 end
@@ -75,7 +75,7 @@ function keyboard.resetRotation(state, kind)
 	if kind == "ped" then
 		state.rz = 0
 		setHeading(state.element, 0)
-	elseif kind == "vehicle" or kind == "object" or kind == "editorEffect" or exports.edf:isRotatableMarker(state.element) then
+	elseif kind == "vehicle" or kind == "object" or kind == "building" or kind == "editorEffect" or exports.edf:isRotatableMarker(state.element) then
 		clearElementQuat(state.element)
 		setHeading(state.element, state.rz)
 		state.rx, state.ry = 0, 0
@@ -90,7 +90,7 @@ function keyboard.rotateWheel(state, key)
 	keyboard.readRotation(state)
 	local element = state.element
 	local kind = getElementType(element)
-	if kind == "vehicle" or kind == "object" or kind == "editorEffect" or exports.edf:isRotatableMarker(element) then
+	if kind == "vehicle" or kind == "object" or kind == "building" or kind == "editorEffect" or exports.edf:isRotatableMarker(element) then
 		local world = not getCommandState("mod_rotate_local")
 		state.rx, state.ry, state.rz = applyIncrementalRotation(element, "yaw", speed, world)
 		rotatePeds(element, -state.rz)

@@ -85,7 +85,7 @@ local function applyBulk()
 	ui.close()
 end
 
-function ui.apply()
+function ui.apply(convert)
 	if ui.elementType == "water" then
 		for _, control in ipairs(ui.controls) do
 			if (control.datafield == "sizeX" or control.datafield == "sizeY") and (not ui.bulk or guiCheckBoxGetSelected(control.caption)) then
@@ -120,6 +120,13 @@ function ui.apply()
 			outputMessage("Invalid number for " .. control.label .. ".", 255, 0, 0)
 			return false
 		end
+		if (ui.elementType == "building" or convert) and control.datafield == "position" then
+			local pos = control:getValue()
+			if ui.validCoordinates(pos) and (math.abs(pos[1]) > 3000 or math.abs(pos[2]) > 3000) then
+				outputMessage("Building X and Y must be between -3000 and 3000.", 255, 0, 0)
+				return false
+			end
+		end
 		if control.name == "coord3d" and not ui.validCoordinates(control:getValue()) then
 			outputMessage("Invalid coordinates for " .. control.label .. ".", 255, 0, 0)
 			return false
@@ -143,6 +150,13 @@ function ui.apply()
 		if ui.textureEdit and ui.textureEdit.model ~= getElementModel(element) then
 			outputMessage("Reopen Textures to review the new model before applying.", 255, 0, 0)
 			return false
+		end
+		if convert then
+			-- Finish movement before replacing the element, keeping its lock for the request.
+			if editor_main.getSelectedElement() ~= element or not editor_main.dropElement(false) then return false end
+			triggerServerEvent("syncProperties", localPlayer, before, after, element, ui.textureEdit, true)
+			ui.close()
+			return
 		end
 		triggerServerEvent("syncProperties", localPlayer, before, after, element, ui.textureEdit)
 	else

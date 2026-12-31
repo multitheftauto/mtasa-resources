@@ -28,7 +28,7 @@ function Group.handleFor(element)
 	local handle = edf.edfGetHandle(element) or element
 	if not isElement(handle) then return end
 	local kind = getElementType(handle)
-	if not isElementLocal(handle) and (kind == "object" or kind == "vehicle" or kind == "ped"
+	if not isElementLocal(handle) and (kind == "object" or kind == "building" or kind == "vehicle" or kind == "ped"
 		or kind == "pickup" or kind == "marker" or Polygon.isShape(kind)
 		or kind == "radararea" or kind == "blip" or kind == "editorEffect" or kind == "water") then return handle end
 end

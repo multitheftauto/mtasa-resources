@@ -135,7 +135,7 @@ end
 local clientSide = isClient()
 local thisResource = getThisResource()
 local basic = {
-	object = true, vehicle = true, pickup = true, marker = true, blip = true,
+	object = true, building = true, vehicle = true, pickup = true, marker = true, blip = true,
 	colshape = true, editorEffect = true, editorColShape = true, editorColPolygon = true, radararea = true, ped = true, water = true,
 }
 
@@ -203,7 +203,7 @@ function edfGetElementRotation(element)
 	if isRotatableMarker(element) then return edfGetMarkerRotation(element) end
 	local kind = getElementType(element)
 	local x, y, z
-	if kind == "object" or kind == "vehicle" or kind == "player" or kind == "ped" then
+	if kind == "object" or kind == "building" or kind == "vehicle" or kind == "player" or kind == "ped" then
 		x, y, z = getElementRotation(element)
 	else
 		local handle = edfGetHandle(element)

@@ -2,6 +2,7 @@ local definitionState = EditorState.definitions
 
 local function syncElementPosition(element, value)
 	local x, y, z = unpack(value)
+	if getElementType(element) == "building" and (math.abs(x) > 3000 or math.abs(y) > 3000) then return false end
 	return edf.edfSetElementPosition(element, x, y, z)
 end
 
@@ -105,7 +106,7 @@ local function validMovement(element, changes)
 		if kind ~= "editorColPolygon" or not validatePolygonHeights(element, changes) then return false end
 	end
 	if changes.rotation ~= nil then
-		if kind ~= "object" and kind ~= "vehicle" and kind ~= "ped" and kind ~= "player" and kind ~= "editorEffect" then return false end
+		if kind ~= "object" and kind ~= "building" and kind ~= "vehicle" and kind ~= "ped" and kind ~= "player" and kind ~= "editorEffect" then return false end
 		if not ElementEdit.isVector(changes.rotation) then return false end
 	end
 	if changes.scale ~= nil and (kind ~= "object" or not finite(changes.scale)) then return false end

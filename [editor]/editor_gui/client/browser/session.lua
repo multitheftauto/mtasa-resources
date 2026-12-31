@@ -48,6 +48,7 @@ function startBrowser(elementType, callback, initialCat, initialModel, rememberL
 	}
 	enterPreview()
 	guiSetVisible(gui.doubleside, elementType == "objectID")
+	guiSetVisible(gui.explainBuildings, elementType == "objectID")
 	addEventHandler("onClientGUIWorldClick", root, browser.searchClick)
 	bindControl("toggle_cursor", "down", browser.toggleCursor)
 	bindControl("browser_confirm", "down", browser.applySelected)
@@ -140,6 +141,7 @@ function browser.toggleCursor()
 		if item then preview.setModel(tonumber(item[2])) end
 	else
 		editor_main.showCursor(false)
+		guiSetVisible(gui.buildingGuide, false)
 		guiSetVisible(gui.window, false)
 		browser.look.enable(true)
 		preview.stopRotation()

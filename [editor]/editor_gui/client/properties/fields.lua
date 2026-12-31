@@ -94,7 +94,7 @@ local function addControl(field, definition, value, preview, mixed)
 			control:setVehicle(ui.element or model:getValue())
 		end)
 	end
-	if not ui.bulk and field == "model" and ui.element and (ui.elementType == "object" or ui.elementType == "vehicle") then
+	if not ui.bulk and field == "model" and ui.element and (ui.elementType == "object" or ui.elementType == "building" or ui.elementType == "vehicle") then
 		adjustModelHeight(control, ui.element)
 	end
 

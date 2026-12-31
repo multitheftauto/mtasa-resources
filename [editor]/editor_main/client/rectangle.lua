@@ -1,6 +1,6 @@
 local editor = EditorState
-local kinds = {"object", "vehicle", "ped", "pickup", "marker", "water", "blip", "editorEffect", "radararea", "editorColShape", "editorColPolygon"}
-local unstreamed = {editorEffect = true, water = true, blip = true, radararea = true, editorColShape = true, editorColPolygon = true}
+local kinds = {"object", "building", "vehicle", "ped", "pickup", "marker", "water", "blip", "editorEffect", "radararea", "editorColShape", "editorColPolygon"}
+local unstreamed = {building = true, editorEffect = true, water = true, blip = true, radararea = true, editorColShape = true, editorColPolygon = true}
 local screenX, screenY = guiGetScreenSize()
 
 local function inView(part, kind, dimension)

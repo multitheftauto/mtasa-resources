@@ -19,6 +19,7 @@ local attachable = {
 	vehicle = true,
 	pickup = true,
 	object = true,
+	building = true,
 	ped = true,
 	water = true,
 }

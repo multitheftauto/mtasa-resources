@@ -48,7 +48,7 @@ end
 -- Keep the default toolbar stable. Append new types here in release order.
 local defaultOrder = {
 	marker = 1, object = 2, ped = 3, pickup = 4, vehicle = 5,
-	selectWorldObject = 6, removeWorldObject = 7, blip = 8, radararea = 9, editorColShape = 10, editorColPolygon = 11, water = 12, editorEffect = 13,
+	selectWorldObject = 6, removeWorldObject = 7, blip = 8, radararea = 9, editorColShape = 10, editorColPolygon = 11, water = 12, editorEffect = 13, building = 14,
 }
 
 local function sortedElements(resource, elements, seen)

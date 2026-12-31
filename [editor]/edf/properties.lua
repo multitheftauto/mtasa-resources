@@ -190,6 +190,10 @@ local function objectScaleAxis(index)
 end
 
 local types = {
+	building = {
+		model = model,
+		collisions = field(getCollisions, not clientSide and storeCollisions),
+	},
 	editorEffect = {
 		effect = field(nil, function(_, value) return type(value) == "string" and #value > 0 and #value < 96 end),
 		density = field(nil, function(_, value) return type(value) == "number" and value >= 0 and value <= 2 end),

@@ -78,6 +78,7 @@
 
 	<!-- MessageBox exports -->
 	<export function="newCallback" type="client" />
+	<export function="convertBuildingCallback" type="client" />
 	<export function="openCallback" type="client" />
 	<export function="saveCallback" type="client" />
 

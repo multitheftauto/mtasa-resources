@@ -3,6 +3,7 @@ addEvent ( "onClientElementPropertyChanged" )
 
 local radiusFuncs = {
 	object = getElementRadius,
+	building = getElementRadius,
 	marker = getMarkerSize,
 	ped = getElementRadius,
 	vehicle = getElementRadius,
@@ -36,6 +37,7 @@ addEventHandler ( "hideDummy",root,
 )
 
 function edfGetElementScale(element)
+	if getElementType(element) == "building" then return false end
 	if getElementType(element) == "object" then return (getObjectScale(element)) end
 	local target = edfPhysicalElement(element)
 	if target and target ~= element then return getElementData(target, "scale") end
@@ -55,7 +57,7 @@ function edfSetElementRotation(element, x, y, z, synchronize)
 	if not (x and y and z) then return end
 	if isRotatableMarker(element) then return edfSetMarkerRotation(element, x, y, z) end
 	local kind = getElementType(element)
-	if kind == "object" or kind == "vehicle" or kind == "player" or kind == "ped" then
+	if kind == "object" or kind == "building" or kind == "vehicle" or kind == "player" or kind == "ped" then
 		exports.editor_main:clearElementQuat(element)
 		return setElementRotation(element, x, y, z)
 	end
@@ -65,6 +67,7 @@ function edfSetElementRotation(element, x, y, z, synchronize)
 end
 
 function edfSetElementScale(element, scale)
+	if getElementType(element) == "building" then return false end
 	if not scale then return end
 	if type(scale) == "table" then scale = scale[1] end
 	if getElementType(element) == "object" then return setObjectScale(element, scale) end
