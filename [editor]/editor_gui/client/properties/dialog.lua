@@ -136,6 +136,7 @@ function openPropertiesBox(element, resourceName, shortcut, parameters, attach, 
 	guiSetVisible(ui.id, single)
 	guiSetVisible(ui.idLabel, single)
 	guiSetVisible(ui.btnPullout, single)
+	guiSetVisible(ui.btnCopyLua, single and ui.canCopyLua(ui.elementType))
 	guiSetVisible(ui.parentLabel, single)
 	for _, widget in pairs(ui.parent.GUI) do guiSetVisible(widget, single) end
 	ui.buildFields(ui.elementType, ui.resourceName)

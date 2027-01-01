@@ -34,6 +34,7 @@
 	<script src="client/properties/fields.lua" type="client" />
 	<script src="client/properties/changes.lua" type="client" />
 	<script src="client/properties/actions.lua" type="client" />
+	<script src="client/properties/copylua.lua" type="client" />
 	<script src="client/properties/dialog.lua" type="client" />
 	<script src="client/options_definitions.lua" type="client" />
 	<script src="client/options_gui.lua" type="client" />
