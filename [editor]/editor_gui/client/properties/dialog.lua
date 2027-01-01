@@ -117,7 +117,8 @@ function openPropertiesBox(element, resourceName, shortcut, parameters, attach, 
 	elseif ui.creating then
 		ui.elementType, ui.resourceName = element, resourceName
 		ui.creation = {parameters = parameters or {}, attach = attach ~= false, shortcut = creationShortcut}
-		guiSetText(ui.window, "NEW ELEMENT: " .. element)
+		if element == "editorSound" then ui.seedSound(ui.creation.parameters) end
+		guiSetText(ui.window, "NEW ELEMENT: " .. (element == "editorSound" and "3D sound" or element))
 	else
 		ui.element = element
 		ui.elementType = getElementType(element)
@@ -128,7 +129,7 @@ function openPropertiesBox(element, resourceName, shortcut, parameters, attach, 
 		guiSetText(ui.id, id)
 		addEventHandler("onClientElementDataChange", element, updateID)
 	end
-	guiSetText(ui.typeLabel, ui.elementType == "building" and "Building" or ui.elementType)
+	guiSetText(ui.typeLabel, ui.elementType == "building" and "Building" or ui.elementType == "editorSound" and "3D sound" or ui.elementType)
 	local single = not ui.creating and not bulk
 	guiSetVisible(ui.bulkHint, bulk ~= false and bulk ~= nil)
 	guiSetVisible(ui.convert, single and (ui.elementType == "object" or ui.elementType == "building"))
@@ -150,5 +151,6 @@ function openPropertiesBox(element, resourceName, shortcut, parameters, attach, 
 	guiSetInputEnabled(true)
 	guiSetVisible(ui.window, true)
 	ui.open = true
+	if ui.creating and element == "editorSound" then ui.browseSounds() end
 	if shortcut and not bulk then focusShortcut(element, shortcut) end
 end

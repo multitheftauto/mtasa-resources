@@ -31,6 +31,8 @@
 	<script src="client/properties/window.lua" type="client" />
 	<script src="client/properties/tooltips.lua" type="client" />
 	<script src="client/properties/textures.lua" type="client" />
+	<script src="client/browser/soundbanks.lua" type="client" />
+	<script src="client/browser/sounds.lua" type="client" />
 	<script src="client/properties/fields.lua" type="client" />
 	<script src="client/properties/changes.lua" type="client" />
 	<script src="client/properties/actions.lua" type="client" />

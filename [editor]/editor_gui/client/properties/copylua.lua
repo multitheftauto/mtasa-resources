@@ -3,7 +3,7 @@ local ui = GUIState.properties
 local names = {
 	object = "object", building = "building", vehicle = "vehicle", ped = "ped",
 	marker = "marker", pickup = "pickup", blip = "blip", radararea = "area",
-	editorColShape = "shape", editorColPolygon = "polygon", editorEffect = "effect",
+	editorColShape = "shape", editorColPolygon = "polygon", editorEffect = "effect", editorSound = "sound",
 	water = "water", removeWorldObject = "removal",
 }
 
@@ -139,6 +139,19 @@ local function generate(kind, element, p, id)
 		end
 		vertices[#vertices + 1] = p.shallow
 		create("createWater", unpack(vertices))
+	elseif kind == "editorSound" then
+		local path = ui.soundPath(p.url)
+		if path ~= "" then
+			create("playSound3D", path, x, y, z, p.looped == "true")
+		else
+			create("playSFX3D", p.container, p.bankId, p.soundId, x, y, z, p.looped == "true")
+		end
+		table.insert(lines, 1, "-- Client-side")
+		lines[#lines + 1] = "if not sound then return end"
+		set("setSoundVolume", p.volume)
+		assert(ui.validSoundSpeed(p.speed))
+		set("setSoundSpeed", p.speed)
+		set("setSoundMaxDistance", p.maxDistance)
 	elseif kind == "editorEffect" then
 		create("createEffect", p.effect, x, y, z, rx, ry, rz, p.drawDistance, false)
 		set("setEffectDensity", p.density)

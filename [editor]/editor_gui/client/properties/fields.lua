@@ -65,7 +65,9 @@ local function addControl(field, definition, value, preview, mixed)
 	if ui.elementType == "water" and field == "shallow" then
 		label, parameters.label = "Shallow", "Applies on test or reload"
 	end
-	if ui.elementType == "editorEffect" and (field == "density" or field == "speed") then
+	if ui.elementType == "editorSound" and field == "volume" then
+		parameters.min, parameters.max = 0, 1
+	elseif ui.elementType == "editorEffect" and (field == "density" or field == "speed") then
 		parameters.min, parameters.max = 0, field == "density" and 2 or 32
 	elseif ui.elementType == "editorColShape" and shapeSizes[field] then
 		parameters.min = 0.01
@@ -116,7 +118,37 @@ local function addControl(field, definition, value, preview, mixed)
 	contentHeight = math.max(contentHeight, nextY + (dropdown[kind] and 205 or 0))
 end
 
+local browseButton, previewButton, stopButton
+
+function ui.browseSounds()
+	ui.openSoundBrowser(findField)
+end
+
+local function previewAudio(button)
+	if button ~= "left" then return end
+	local bank, id = findField("bankId"):getValue(), findField("soundId"):getValue()
+	local volume = findField("volume"):getValue()
+	local speed = findField("speed"):getValue()
+	if not ui.validSoundSpeed(speed) then return outputMessage("Enter a sound speed greater than zero.", 255, 180, 0) end
+	local path = ui.soundPath(findField("url"):getValue())
+	if not volume or (path == "" and (not bank or not id)) then
+		return outputMessage("Enter a bank ID, sound ID and volume to preview.", 255, 180, 0)
+	end
+	-- Audition at the listener, even if the placement point is out of range.
+	if not ui.playSoundPreview(findField("container"):getValue(), bank, id, findField("looped"):getValue() == "true", volume, speed, path) then
+		if path ~= "" then return outputMessage("Audio unavailable. Check the URL or use a file from a running resource.", 255, 180, 0) end
+		return outputMessage("Sound unavailable. Check the container, bank ID and sound ID or your GTA audio files.", 255, 180, 0)
+	end
+end
+
 function ui.clearControls()
+	if previewButton then
+		ui.closeSoundBrowser()
+		destroyElement(browseButton)
+		destroyElement(previewButton)
+		destroyElement(stopButton)
+		browseButton, previewButton, stopButton = nil, nil, nil
+	end
 	ui.clearTextures()
 	for _, control in ipairs(ui.controls) do
 		destroyElement(control.caption)
@@ -295,6 +327,18 @@ function ui.buildFields(elementType, resourceName)
 				end
 			end
 			addControl(name, field, value, preview)
+			if elementType == "editorSound" and name == "url" then
+				guiEditSetMaxLength(findField("url").GUI.editField, 2048)
+			end
+			if elementType == "editorSound" and name == "speed" then
+				browseButton = guiCreateButton(10, nextY, 120, 23, "Browse sounds...", false, ui.pane)
+				previewButton = guiCreateButton(135, nextY, 75, 23, "Preview", false, ui.pane)
+				addEventHandler("onClientGUIClick", browseButton, ui.browseSounds, false)
+				stopButton = guiCreateButton(215, nextY, 75, 23, "Stop", false, ui.pane)
+				addEventHandler("onClientGUIClick", previewButton, previewAudio, false)
+				addEventHandler("onClientGUIClick", stopButton, ui.stopSoundPreview, false)
+				nextY = nextY + 28
+			end
 		end
 	end
 	-- Uniform scale is a shortcut. Only the axes are committed so undo

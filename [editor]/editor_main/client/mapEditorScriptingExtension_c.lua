@@ -1,8 +1,56 @@
 -- FILE: mapEditorScriptingExtension_c.lua
 -- PURPOSE: Prevent the map editor feature set being limited by what MTA can load from a map file by adding a script file to maps
--- VERSION: RemoveWorldObjects (v1) AutoLOD (v3) BreakableObjects (v1) Particles (v1) Textures (v1)
+-- VERSION: RemoveWorldObjects (v1) AutoLOD (v3) BreakableObjects (v1) Particles (v1) Sounds (v2) Textures (v1)
 
 -- Shared by the editor's live previews and the client script copied to saved maps.
+local containers = {genrl=true, feet=true, pain_a=true, script=true, spc_ea=true, spc_fa=true,
+	spc_ga=true, spc_na=true, spc_pa=true}
+
+local function stopSoundPoint(state)
+	if isElement(state.sound) then stopSound(state.sound) end
+	state.sound, state.entered = nil, nil
+end
+
+local function updateSoundPoint(state, node, cx, cy, cz)
+	local settings = state.settings
+	local x, y, z = getElementPosition(node)
+	local range = math.max(1, math.min(8191, tonumber(settings.maxDistance) or 20))
+	if (x-cx)^2 + (y-cy)^2 + (z-cz)^2 > range^2 then
+		if state.entered then stopSoundPoint(state) end
+		return
+	end
+	if state.entered then
+		if isElement(state.sound) and (state.x ~= x or state.y ~= y or state.z ~= z) then
+			setElementPosition(state.sound, x, y, z)
+			state.x, state.y, state.z = x, y, z
+		end
+		return
+	end
+
+	-- Completed one-shots and missing audio must not retry every frame.
+	state.entered = true
+	local looped = settings.looped == "true" or settings.looped == true
+	local path = type(settings.url) == "string" and settings.url:match("^%s*(.-)%s*$")
+	local sound
+	if path and path ~= "" then
+		sound = playSound3D(path, x, y, z, looped)
+	else
+		local container = settings.container or "genrl"
+		local bank, id = tonumber(settings.bankId) or 136, tonumber(settings.soundId) or 65
+		if not containers[container] or bank < 0 or bank > 65535 or id < 0 or id > 65535
+			or bank % 1 ~= 0 or id % 1 ~= 0 then return end
+		sound = playSFX3D(container, bank, id, x, y, z, looped)
+	end
+	if not sound then return end
+	state.sound, state.x, state.y, state.z = sound, x, y, z
+	setElementDimension(sound, getElementDimension(node))
+	setElementInterior(sound, getElementInterior(node))
+	setSoundVolume(sound, math.max(0, math.min(1, tonumber(settings.volume) or 1)))
+	local speed = tonumber(settings.speed)
+	setSoundSpeed(sound, speed and speed > 0 and speed < math.huge and speed or 1)
+	setSoundMaxDistance(sound, range)
+end
+
 local function stopParticle(state)
 	if isElement(state.particle) then destroyElement(state.particle) end
 	state.particle, state.retry = nil, nil
@@ -144,6 +192,8 @@ if editor then
 	addEventHandler("onClientResourceStart", resourceRoot, function()
 		for _, object in ipairs(getElementsByType("object", resourceRoot, true)) do refresh(object) end
 	end)
+	EditorState.stopSoundPoint = stopSoundPoint
+	EditorState.updateSoundPoint = updateSoundPoint
 	EditorState.updateParticle = updateParticle
 	EditorState.stopParticle = stopParticle
 	return
@@ -157,6 +207,35 @@ addEventHandler("mapEditorTextures", resourceRoot, function(entries)
 			refresh(object)
 		end
 	end
+end, false)
+
+local sounds = {}
+local soundTimer
+local function refreshSounds()
+	local cx, cy, cz = getCameraMatrix()
+	local dimension, interior = getElementDimension(localPlayer), getCameraInterior()
+	for node, state in pairs(sounds) do
+		if not isElement(node) then
+			stopSoundPoint(state)
+			sounds[node] = nil
+		elseif dimension == getElementDimension(node) and interior == getElementInterior(node) then
+			updateSoundPoint(state, node, cx, cy, cz)
+		elseif state.entered then
+			stopSoundPoint(state)
+		end
+	end
+end
+
+addEvent("mapEditorSounds", true)
+addEventHandler("mapEditorSounds", resourceRoot, function(entries)
+	for node, settings in pairs(entries) do
+		if isElement(node) then
+			if sounds[node] then stopSoundPoint(sounds[node]) end
+			sounds[node] = {settings = settings}
+		end
+	end
+	refreshSounds()
+	if not soundTimer then soundTimer = setTimer(refreshSounds, 250, 0) end
 end, false)
 
 -- Effects cannot be assigned to a dimension. Only create them in the

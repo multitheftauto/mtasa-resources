@@ -74,6 +74,9 @@ function ElementEdit.create(player, elementType, resourceName, parameters, optio
 		return false
 	end
 	outputConsole("Created '" .. elementType .. ":" .. tostring(element) .. "' from '" .. resourceName .. "'")
+	if elementType == "editorSound" then
+		setElementData(element, "me:dimension", parameters and parameters.dimension or 0)
+	end
 	return register(element, player, options, true)
 end
 

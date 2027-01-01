@@ -1,4 +1,4 @@
-local visibleElements = {editorEffect=true, water=true, object=true, vehicle=true, marker=true, pickup=true, ped=true, blip=true, radararea=true, editorColShape=true, editorColPolygon=true}
+local visibleElements = {editorEffect=true, editorSound=true, water=true, object=true, vehicle=true, marker=true, pickup=true, ped=true, blip=true, radararea=true, editorColShape=true, editorColPolygon=true}
 local pending
 
 function cancelAutoSnap()
@@ -19,7 +19,7 @@ function autoSnap(element, retry)
 	if not x then return false end
 
 	local radius
-	if kind == "blip" or kind == "editorEffect" then
+	if kind == "blip" or kind == "editorEffect" or kind == "editorSound" then
 		-- Blips have no model radius. Frame the editor icon from 10 units away.
 		radius = 2
 	elseif kind == "editorColPolygon" then

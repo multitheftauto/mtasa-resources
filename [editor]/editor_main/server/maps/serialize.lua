@@ -57,8 +57,8 @@ local function getMapElementData ( element )
 		elementData.rotation = {edf.edfGetElementRotation(element)}
 		elementData.posX, elementData.posY, elementData.posZ = nil, nil, nil
 		elementData.rotX, elementData.rotY, elementData.rotZ = nil, nil, nil
-	elseif Polygon.isShape(kind) then
-		elementData.interior = nil
+	elseif kind == "editorSound" or Polygon.isShape(kind) then
+		if kind ~= "editorSound" then elementData.interior = nil end
 		elementData.position = {getElementPosition(element)}
 		elementData.posX, elementData.posY, elementData.posZ = nil, nil, nil
 		elementData.rotation, elementData.rotX, elementData.rotY, elementData.rotZ = nil, nil, nil, nil

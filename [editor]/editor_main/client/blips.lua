@@ -6,32 +6,42 @@ local nextRefresh = 0
 local normal, hover, selected = tocolor(230, 230, 230), tocolor(92, 224, 255), tocolor(255, 220, 60)
 local background = tocolor(20, 22, 28, 220)
 
--- Blips and particle emitters share the same screen-space selection handles.
+local function stopPoint(point)
+	if point.emitter then editor.stopParticle(point) end
+	if point.speaker then editor.stopSoundPoint(point) end
+end
+
+-- Blips, sounds and particle emitters share screen-space selection handles.
 local function refresh()
 	local old = blips
 	blips = {}
 	for _, map in ipairs(getElementsByType("mapContainer", resourceRoot)) do
-		for _, kind in ipairs({"blip", "editorEffect"}) do
+		for _, kind in ipairs({"blip", "editorEffect", "editorSound"}) do
 			for _, element in ipairs(getElementsByType(kind, map)) do
 				if not isElementLocal(element) and not getElementData(element, "edf:rep", false) then
-					blips[element] = old[element] or {emitter = kind == "editorEffect"}
+					blips[element] = old[element] or {emitter = kind == "editorEffect", speaker = kind == "editorSound"}
 					old[element] = nil
 				end
 			end
 		end
 	end
 	for _, point in pairs(old) do
-		if point.emitter then editor.stopParticle(point) end
+		stopPoint(point)
 	end
 end
 
 addEventHandler("onClientElementCreate", resourceRoot, function()
 	local kind = getElementType(source)
-	if kind == "blip" or kind == "editorEffect" then nextRefresh = 0 end
+	if kind == "blip" or kind == "editorEffect" or kind == "editorSound" then nextRefresh = 0 end
 end)
 
 addEventHandler("onClientElementDataChange", resourceRoot, function(key)
 	local point = blips[source]
+	if point and point.speaker and (key == "url" or key == "container" or key == "bankId" or key == "soundId"
+		or key == "looped" or key == "maxDistance" or key == "volume" or key == "speed") then
+		editor.stopSoundPoint(point)
+		point.settings = nil
+	end
 	if point and point.emitter and (key == "effect" or key == "speed" or key == "density"
 		or key == "drawDistance" or key == "rotX" or key == "rotY" or key == "rotZ") then
 		point.settings = nil
@@ -40,7 +50,7 @@ end)
 
 addEventHandler("onClientElementDestroy", resourceRoot, function()
 	local point = blips[source]
-	if point and point.emitter then editor.stopParticle(point) end
+	if point then stopPoint(point) end
 	blips[source] = nil
 end)
 
@@ -78,7 +88,7 @@ local function render()
 	if not editor.mode or (editor.suspended and editor.suspendReason ~= "properties") or getElementData(resourceRoot, "g_in_test") then
 		if next(blips) then
 			for _, point in pairs(blips) do
-				if point.emitter then editor.stopParticle(point) end
+				stopPoint(point)
 			end
 			blips, nextRefresh = {}, 0
 		end
@@ -97,7 +107,15 @@ local function render()
 	local range, dimension = editor.maxSelectDistance ^ 2, getWorkingDimension()
 	for blip, point in pairs(blips) do
 		local visibleHere = getElementDimension(blip) == dimension
-		if point.emitter then
+		if point.speaker then
+			visibleHere = visibleHere and getElementInterior(blip) == interior
+			if visibleHere and not editor.suspended then
+				point.settings = point.settings or getAllElementData(blip)
+				editor.updateSoundPoint(point, blip, cx, cy, cz)
+			elseif point.entered then
+				editor.stopSoundPoint(point)
+			end
+		elseif point.emitter then
 			visibleHere = visibleHere and getElementInterior(blip) == interior
 			if visibleHere then
 				point.settings = point.settings or getAllElementData(blip)
@@ -107,7 +125,7 @@ local function render()
 				editor.stopParticle(point)
 			end
 		end
-		if visibleHere and (point.emitter or showBlips) then
+		if visibleHere and (point.emitter or point.speaker or showBlips) then
 			local x, y, z = getElementPosition(blip)
 			local distance = (x - cx)^2 + (y - cy)^2 + (z - cz)^2
 			if distance <= range then
@@ -128,8 +146,10 @@ local function render()
 		local edge = point.active and selected or blip == target and hover or normal
 		dxDrawRectangle(x - halfSize, y - halfSize, halfSize * 2, halfSize * 2, edge)
 		dxDrawRectangle(x - 16.5, y - 16.5, 33, 33, background)
-		local icon = not point.emitter and getBlipIcon(blip)
-		if point.emitter then
+		local icon = not point.emitter and not point.speaker and getBlipIcon(blip)
+		if point.speaker then
+			dxDrawImage(x - 15, y - 15, 30, 30, "client/images/icons/speaker.png")
+		elseif point.emitter then
 			dxDrawImage(x - 15, y - 15, 30, 30, "client/images/icons/flame.png")
 		elseif icon == 0 then
 			local r, g, b = getBlipColor(blip)

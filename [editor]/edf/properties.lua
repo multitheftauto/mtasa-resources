@@ -194,6 +194,17 @@ local types = {
 		model = model,
 		collisions = field(getCollisions, not clientSide and storeCollisions),
 	},
+	editorSound = {
+		speed = field(nil, function(_, value)
+			return type(value) == "number" and value > 0 and value < math.huge
+		end),
+		volume = field(nil, function(_, value)
+			return type(value) == "number" and value >= 0 and value <= 1
+		end),
+		maxDistance = field(nil, function(_, value)
+			return type(value) == "number" and value % 1 == 0 and value >= 1 and value <= 8191
+		end),
+	},
 	editorEffect = {
 		effect = field(nil, function(_, value) return type(value) == "string" and #value > 0 and #value < 96 end),
 		density = field(nil, function(_, value) return type(value) == "number" and value >= 0 and value <= 2 end),

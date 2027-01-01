@@ -23,10 +23,11 @@ function MapIO.writeScriptingExtension(outPath)
     local header = [[
 -- FILE: mapEditorScriptingExtension_s.lua
 -- PURPOSE: Prevent the map editor feature set being limited by what MTA can load from a map file by adding a script file to maps
--- VERSION: RemoveWorldObjects (v1) AutoLOD (v5) MarkerTarget (v2) DeleteElementData (v1) ColShapes (v3) Particles (v1) Textures (v1)
+-- VERSION: RemoveWorldObjects (v1) AutoLOD (v5) MarkerTarget (v2) DeleteElementData (v1) ColShapes (v3) Particles (v1) Sounds (v2) Textures (v1)
 
 local usedLODModels = {}
 local particles = {}
+local sounds = {}
 local textures = {}
 local LOD_MAP = {}
 local removedModels
@@ -152,6 +153,15 @@ function onResourceStartOrStop(startedResource)
 	end
 
 	if startEvent then
+		for _, node in ipairs(getElementsByType("editorSound", source)) do
+			local data = getAllElementData(node)
+			setElementDimension(node, tonumber(data.dimension) or getElementDimension(node))
+			setElementInterior(node, tonumber(data.interior) or getElementInterior(node))
+			sounds[node] = {
+				url = data.url, container = data.container, bankId = data.bankId, soundId = data.soundId,
+				looped = data.looped, volume = data.volume, speed = data.speed, maxDistance = data.maxDistance,
+			}
+		end
 		-- Keep the effect settings for late joiners even when map data is cleared.
 		for _, node in ipairs(getElementsByType("editorEffect", source)) do
 			local data = getAllElementData(node)
@@ -286,6 +296,7 @@ local function onPlayerResourceStart(resourceElement)
 
 	triggerClientEvent(source, "setLODsClient", resourceRoot, usedLODModels)
 	if next(textures) then triggerClientEvent(source, "mapEditorTextures", resourceRoot, textures) end
+	if next(sounds) then triggerClientEvent(source, "mapEditorSounds", resourceRoot, sounds) end
 	if next(particles) then triggerClientEvent(source, "mapEditorParticles", resourceRoot, particles) end
 end
 addEventHandler("onPlayerResourceStart", root, onPlayerResourceStart)

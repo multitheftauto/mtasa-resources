@@ -83,7 +83,7 @@ local function selection(element, cursor)
 		area = kind == "radararea",
 		lift = (kind == "pickup" or kind == "marker" or kind == "blip") and 1 or 0,
 	}
-	if kind == "editorEffect" then
+	if kind == "editorEffect" or kind == "editorSound" then
 		state.lift = 0.1
 	elseif kind == "editorColShape" and getElementData(element, "type") == "Sphere" then
 		state.lift = tonumber(getElementData(element, "radius")) or 3

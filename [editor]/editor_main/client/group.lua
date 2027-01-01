@@ -30,7 +30,7 @@ function Group.handleFor(element)
 	local kind = getElementType(handle)
 	if not isElementLocal(handle) and (kind == "object" or kind == "building" or kind == "vehicle" or kind == "ped"
 		or kind == "pickup" or kind == "marker" or Polygon.isShape(kind)
-		or kind == "radararea" or kind == "blip" or kind == "editorEffect" or kind == "water") then return handle end
+		or kind == "radararea" or kind == "blip" or kind == "editorEffect" or kind == "editorSound" or kind == "water") then return handle end
 end
 
 local function choose(elements, mode)

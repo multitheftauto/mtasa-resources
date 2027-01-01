@@ -86,6 +86,15 @@ local function applyBulk()
 end
 
 function ui.apply(convert)
+	if ui.elementType == "editorSound" then
+		for _, control in ipairs(ui.controls) do
+			if control.datafield == "speed" and (not ui.bulk or guiCheckBoxGetSelected(control.caption))
+				and not ui.validSoundSpeed(control:getValue()) then
+				outputMessage("Enter a sound speed greater than zero.", 255, 180, 0)
+				return false
+			end
+		end
+	end
 	if ui.elementType == "water" then
 		for _, control in ipairs(ui.controls) do
 			if (control.datafield == "sizeX" or control.datafield == "sizeY") and (not ui.bulk or guiCheckBoxGetSelected(control.caption)) then

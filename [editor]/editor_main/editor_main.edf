@@ -141,4 +141,17 @@
 		<data name="dimension" type="integer:0,65535" description="MTA dimension" default="0" />
 		<data name="collisions" type="selection:true,false" description="Enable collisions when the map runs" default="true" />
 	</element>
+	<element name="editorSound" friendlyname="3D sound" icon="client/images/icons/speaker.png">
+		<data name="url" friendlyname="File or URL" type="string" description="A client file in the map resource, a :resource/path or a direct audio URL. Leave blank for GTA sounds." default="" required="false" persistDefault="false" />
+		<data name="container" friendlyname="Container" type="selection:genrl,feet,pain_a,script,spc_ea,spc_fa,spc_ga,spc_na,spc_pa" description="GTA audio container" default="genrl" />
+		<data name="bankId" friendlyname="Bank ID" type="integer:0,65535" description="Audio bank in the selected container" default="136" />
+		<data name="soundId" friendlyname="Sound ID" type="integer:0,65535" description="Sound within the selected bank" default="65" />
+		<data name="looped" friendlyname="Looped" type="selection:false,true" description="Loop while in range or play once on entry" default="true" persistDefault="true" />
+		<data name="volume" friendlyname="Volume" type="number" description="Volume from 0 to 1" default="1" />
+		<data name="speed" friendlyname="Speed" type="number" description="Playback speed multiplier. 1 is normal, 0.5 is half speed, 2 is double speed." default="1" />
+		<data name="maxDistance" friendlyname="Max distance" type="integer:1,8191" description="Maximum audible distance in metres" default="20" />
+		<data name="position" type="coord3d" description="Sound position" default="0,0,0" />
+		<data name="interior" type="integer:0,255" description="GTA interior world" default="0" />
+		<data name="dimension" type="integer:0,65535" description="MTA dimension" default="0" />
+	</element>
 </def>

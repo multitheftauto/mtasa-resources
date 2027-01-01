@@ -54,7 +54,7 @@ function doCreateElement ( elementType, resourceName, creationParameters, attach
 	creationParameters = creationParameters or {}
 	if not creationParameters.position then
 		local targetX, targetY, targetZ = processCameraLineOfSight()
-		if elementType == "editorEffect" then
+		if elementType == "editorEffect" or elementType == "editorSound" then
 			creationParameters.position = {targetX, targetY, targetZ + 0.1}
 		elseif elementType == "editorColShape" then
 			creationParameters.position = {targetX, targetY, targetZ}
@@ -78,7 +78,10 @@ function doCreateElement ( elementType, resourceName, creationParameters, attach
 		end
 	end
 
-	local requiresCreationBox = false
+	local requiresCreationBox = elementType == "editorSound" and not creationParameters.container
+	if requiresCreationBox then
+		creationParameters.interior = getWorkingInterior()
+	end
 	for dataField, dataDefinition in pairs(definition.data) do
 		-- if it is required, doesn't have a default, and we don't have an initial value, show the creation box
 		if dataDefinition.required and dataDefinition.default == nil and creationParameters[dataField] == nil then
