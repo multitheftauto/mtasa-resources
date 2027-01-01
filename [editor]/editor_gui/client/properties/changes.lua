@@ -17,7 +17,7 @@ ui.equalValues = equal
 function ui.restorePreview()
 	for _, control in ipairs(ui.controls) do
 		local previous = control.originalValue
-		if not control.scaleShortcut and not equal(control:getValue(), previous) then
+		if not control.validDirection and not control.scaleShortcut and not equal(control:getValue(), previous) then
 			control:setValue(previous)
 		end
 	end
@@ -33,7 +33,7 @@ local function createElementFromFields()
 	local elementType, resource = ui.elementType, ui.resourceName
 	local parameters, attach, shortcut = ui.creation.parameters, ui.creation.attach, ui.creation.shortcut
 	for _, control in ipairs(ui.controls) do
-		parameters[control.datafield] = control:getValue()
+		if control.datafield then parameters[control.datafield] = control:getValue() end
 	end
 	ui.close()
 	if triggerEvent("onClientElementPreCreate", root, elementType, resource, parameters, attach, shortcut) then
@@ -135,6 +135,10 @@ function ui.apply(convert)
 				outputMessage("Building X and Y must be between -3000 and 3000.", 255, 0, 0)
 				return false
 			end
+		end
+		if control.validDirection and not control:validDirection() then
+			outputMessage("Enter a non-zero spotlight direction.", 255, 128, 0)
+			return false
 		end
 		if control.name == "coord3d" and not ui.validCoordinates(control:getValue()) then
 			outputMessage("Invalid coordinates for " .. control.label .. ".", 255, 0, 0)

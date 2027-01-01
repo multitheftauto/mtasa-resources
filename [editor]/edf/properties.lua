@@ -205,6 +205,15 @@ local types = {
 			return type(value) == "number" and value % 1 == 0 and value >= 1 and value <= 8191
 		end),
 	},
+	editorSearchLight = {
+		length = shapeSize, endRadius = shapeSize,
+		startRadius = field(nil, function(_, value) return type(value) == "number" and value >= 0 and value < math.huge end),
+		renderSpot = field(nil, function(_, value) return value == "true" or value == "false" end),
+	},
+	editorLight = {
+		radius = shapeSize,
+		lightType = field(nil, function(_, value) return value == "Point" or value == "Spot" or value == "Dark" end),
+	},
 	editorEffect = {
 		effect = field(nil, function(_, value) return type(value) == "string" and #value > 0 and #value < 96 end),
 		density = field(nil, function(_, value) return type(value) == "number" and value >= 0 and value <= 2 end),

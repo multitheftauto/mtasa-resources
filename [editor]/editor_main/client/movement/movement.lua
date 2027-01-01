@@ -102,7 +102,7 @@ function Movement.snapshot(handle)
 		end
 	elseif kind == "ped" or kind == "player" then
 		state.rotation = {getElementRotation(handle, "default", true)}
-	elseif kind == "editorEffect" then
+	elseif kind == "editorEffect" or kind == "editorLight" or kind == "editorSearchLight" then
 		state.rotation = {exports.edf:edfGetElementRotation(handle)}
 	elseif kind == "editorColPolygon" then
 		state.minZ = getElementData(handle, "minZ", false) or ""

@@ -30,7 +30,7 @@ function Group.handleFor(element)
 	local kind = getElementType(handle)
 	if not isElementLocal(handle) and (kind == "object" or kind == "building" or kind == "vehicle" or kind == "ped"
 		or kind == "pickup" or kind == "marker" or Polygon.isShape(kind)
-		or kind == "radararea" or kind == "blip" or kind == "editorEffect" or kind == "editorSound" or kind == "water") then return handle end
+		or kind == "radararea" or kind == "blip" or kind == "editorEffect" or kind == "editorLight" or kind == "editorSearchLight" or kind == "editorSound" or kind == "water") then return handle end
 end
 
 local function choose(elements, mode)
@@ -272,8 +272,9 @@ function Group.begin(elements, disableChildren)
 		local handle = Group.handleFor(element)
 		local item = Movement.snapshot(handle)
 		item.handle = handle
-		item.ped = getElementType(handle) == "ped"
-		item.emitter = getElementType(handle) == "editorEffect"
+		local kind = getElementType(handle)
+		item.ped = kind == "ped"
+		item.emitter = kind == "editorEffect" or kind == "editorLight" or kind == "editorSearchLight"
 		-- Repeated props often have identical orientations. Their immutable bases can be shared.
 		local last, r = group.items[i - 1], item.rotation
 		if not r or (r[1] == 0 and r[2] == 0 and r[3] == 0) then

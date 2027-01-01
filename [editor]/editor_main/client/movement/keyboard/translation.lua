@@ -55,7 +55,7 @@ function keyboard.translate(state)
 	local speed = Movement.getSpeed(speeds)
 	x, y, z = x * speed, y * speed, z * speed
 	local kind = localSpace and getElementType(state.element)
-	if kind and kind ~= "editorColPolygon" and kind ~= "water" and kind ~= "editorEffect" and kind ~= "editorSound" then
+	if kind and kind ~= "editorColPolygon" and kind ~= "water" and kind ~= "editorEffect" and kind ~= "editorLight" and kind ~= "editorSearchLight" and kind ~= "editorSound" then
 		x, y, z = localPosition(state, x, y, z)
 	else
 		x, y, z = cameraPosition(state, x, y, z)

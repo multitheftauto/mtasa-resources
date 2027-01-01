@@ -52,7 +52,7 @@ local function getMapElementData ( element )
 		elseif kind == "object" then
 			elementData.scale, elementData.scaleX, elementData.scaleY, elementData.scaleZ = nil, nil, nil, nil
 		end
-	elseif kind == "editorEffect" then
+	elseif kind == "editorEffect" or kind == "editorLight" or kind == "editorSearchLight" then
 		elementData.position = {getElementPosition(element)}
 		elementData.rotation = {edf.edfGetElementRotation(element)}
 		elementData.posX, elementData.posY, elementData.posZ = nil, nil, nil

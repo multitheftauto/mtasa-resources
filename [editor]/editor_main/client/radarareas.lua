@@ -152,7 +152,7 @@ local function draw(area, point, cx, cy, cz)
 		point.sx, point.sy = sx, sy
 		dxDrawRectangle(sx - 18, sy - 18, 36, 36, edge)
 		dxDrawRectangle(sx - 16, sy - 16, 32, 32, dark)
-		dxDrawImage(sx - 15, sy - 15, 30, 30, "client/images/icons/radararea.png")
+		dxDrawImage(sx - 15, sy - 15, 30, 30, "client/images/handles/radararea.png")
 	end
 	if editor.suspended or editor.selectedElement ~= area or Group.active or editor.mode ~= editor.CURSOR_MODE
 		or editor.submode ~= editor.KEYBOARD_SUBMODE then return end

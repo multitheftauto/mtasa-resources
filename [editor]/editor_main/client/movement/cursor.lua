@@ -75,15 +75,15 @@ end
 
 local function selection(element, cursor)
 	local kind = getElementType(element)
-	local edfRotation = kind == "editorEffect" or exports.edf:isRotatableMarker(element)
+	local edfRotation = kind == "editorEffect" or kind == "editorLight" or kind == "editorSearchLight" or exports.edf:isRotatableMarker(element)
 	if edfRotation then clearElementQuat(element) end
 	local bounds = kind == "object" or kind == "building" or kind == "vehicle" or kind == "ped"
 	local state = {
 		element = element, cursor = cursor, bounds = bounds, vehicle = kind == "vehicle", rotatable = bounds or edfRotation,
 		area = kind == "radararea",
-		lift = (kind == "pickup" or kind == "marker" or kind == "blip") and 1 or 0,
+		lift = (kind == "pickup" or kind == "marker" or kind == "blip" or kind == "editorLight") and 1 or 0,
 	}
-	if kind == "editorEffect" or kind == "editorSound" then
+	if kind == "editorEffect" or kind == "editorSound" or kind == "editorSearchLight" then
 		state.lift = 0.1
 	elseif kind == "editorColShape" and getElementData(element, "type") == "Sphere" then
 		state.lift = tonumber(getElementData(element, "radius")) or 3

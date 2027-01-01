@@ -1,6 +1,7 @@
 local ui = GUIState.properties
 
 local waitingForRelease = false
+local typeLabels = {building = "Building", editorSound = "3D sound", editorLight = "Light", editorSearchLight = "Searchlight"}
 
 local function updateID(key)
 	if key ~= "me:ID" then return end
@@ -118,7 +119,7 @@ function openPropertiesBox(element, resourceName, shortcut, parameters, attach, 
 		ui.elementType, ui.resourceName = element, resourceName
 		ui.creation = {parameters = parameters or {}, attach = attach ~= false, shortcut = creationShortcut}
 		if element == "editorSound" then ui.seedSound(ui.creation.parameters) end
-		guiSetText(ui.window, "NEW ELEMENT: " .. (element == "editorSound" and "3D sound" or element))
+		guiSetText(ui.window, "NEW ELEMENT: " .. (typeLabels[element] or element))
 	else
 		ui.element = element
 		ui.elementType = getElementType(element)
@@ -129,7 +130,7 @@ function openPropertiesBox(element, resourceName, shortcut, parameters, attach, 
 		guiSetText(ui.id, id)
 		addEventHandler("onClientElementDataChange", element, updateID)
 	end
-	guiSetText(ui.typeLabel, ui.elementType == "building" and "Building" or ui.elementType == "editorSound" and "3D sound" or ui.elementType)
+	guiSetText(ui.typeLabel, typeLabels[ui.elementType] or ui.elementType)
 	local single = not ui.creating and not bulk
 	guiSetVisible(ui.bulkHint, bulk ~= false and bulk ~= nil)
 	guiSetVisible(ui.convert, single and (ui.elementType == "object" or ui.elementType == "building"))

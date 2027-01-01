@@ -154,4 +154,24 @@
 		<data name="interior" type="integer:0,255" description="GTA interior world" default="0" />
 		<data name="dimension" type="integer:0,65535" description="MTA dimension" default="0" />
 	</element>
+	<element name="editorLight" friendlyname="Light" icon="client/images/icons/light.png">
+		<data name="lightType" friendlyname="Light type" type="selection:Point,Spot,Dark" description="Point lights shine in all directions. Rotate spotlights to aim them. Dark lights darken nearby surfaces." default="Point" />
+		<data name="color" type="color" description="RGB light colour. Alpha is ignored." default="#FFFFFFFF" />
+		<data name="radius" type="number" description="Light radius in metres" default="3" />
+		<data name="position" type="coord3d" description="Light position" default="0,0,0" />
+		<data name="rotation" type="coord3d" description="Spotlight rotation in degrees. Zero points straight down." default="0,0,0" />
+		<data name="interior" type="integer:0,255" description="GTA interior world" default="0" />
+		<data name="dimension" type="integer:0,65535" description="MTA dimension" default="0" />
+	</element>
+	<element name="editorSearchLight" friendlyname="Searchlight" icon="client/images/icons/searchlight.png">
+		<data name="position" type="coord3d" description="Beam source. Moving it moves the entire searchlight." default="0,0,0" />
+		<data name="rotation" type="coord3d" description="Aim in degrees. Zero points straight down." default="0,0,0" />
+		<data name="length" friendlyname="Length" type="number" description="Distance from source to target in metres" default="20" />
+		<data name="startRadius" friendlyname="Start radius" type="number" description="Beam radius at the source" default="0.25" />
+		<data name="endRadius" friendlyname="End radius" type="number" description="Beam radius at the target" default="3" />
+		<data name="renderSpot" friendlyname="Render spot" type="selection:true,false" description="Illuminate the surface at the end of the beam" default="true" />
+		<data name="color" type="color" description="Beam colour" default="#C8C8FFFF" />
+		<data name="interior" type="integer:0,255" description="GTA interior world" default="0" />
+		<data name="dimension" type="integer:0,65535" description="MTA dimension" default="0" />
+	</element>
 </def>

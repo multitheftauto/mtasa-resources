@@ -96,7 +96,12 @@ function editor.polygonPoint(sx, sy, z, draw)
 		local water, wx, wy, wz = testLineAgainstWater(cx, cy, cz, tx, ty, tz)
 		if water and (not hit or (wz-cz)^2 < (z-cz)^2) then x, y, z = wx, wy, wz
 		elseif not hit then return end
-		z = z + (draft and draft.water and 0.1 or 0.15)
+		if draft and draft.searchlight then
+			-- Keep the source selectable and put the spot directly on the target surface.
+			if not draft.points[1] then z = z + 0.1 end
+		else
+			z = z + (draft and draft.water and 0.1 or 0.15)
+		end
 	end
 	if (x-cx)^2 + (y-cy)^2 + (z-cz)^2 > editor.maxSelectDistance^2 then return end
 	-- Round once from the ray hit. An intermediate snap can cross a grid boundary.
@@ -108,6 +113,57 @@ function editor.polygonPoint(sx, sy, z, draw)
 		x, y = Movement.snap(x, step), Movement.snap(y, step)
 	end
 	return x, y, z
+end
+
+-- Searchlights use two independent surface hits, never a shared placement plane.
+local function beamAim(start, x, y, z)
+	local dx, dy, dz = x-start.x, y-start.y, z-start.z
+	local length = math.sqrt(dx*dx + dy*dy + dz*dz)
+	if length < 0.01 then return end
+	local pitch = math.deg(math.atan2(math.sqrt(dx*dx + dy*dy), -dz))
+	local yaw = math.deg(math.atan2(-dx, dy))
+	return length, pitch, yaw
+end
+
+local function placeBeam(draft, sx, sy)
+	local x, y, z = editor.polygonPoint(sx, sy)
+	if not x then return message("Click a surface within selection range.") end
+	local start = draft.points[1]
+	if not start then
+		draft.points[1] = {x=x, y=y, z=z}
+		return
+	end
+	local length, pitch, yaw = beamAim(start, x, y, z)
+	if not length then return message("Choose a target away from the source.") end
+	editorCancelPolygon()
+	return doCreateElement("editorSearchLight", draft.resource, {
+		position = {start.x, start.y, start.z}, rotation = {pitch, 0, yaw}, length = length,
+	}, false)
+end
+
+local function previewBeam(draft)
+	local start = draft.points[1]
+	if not start then return end
+	local sx, sy = getScreenFromWorldPosition(start.x, start.y, start.z)
+	if sx then dxDrawRectangle(sx-5, sy-5, 10, 10, yellow) end
+	local u, v = getCursorPosition()
+	if u and not editor_gui.guiGetMouseOverElement() then
+		local x, y, z = editor.polygonPoint(u*screenX, v*screenY)
+		if x then
+			local length, pitch, yaw = beamAim(start, x, y, z)
+			if length then
+				local aim = draft.aim
+				if not aim or aim.length ~= length or aim.rotX ~= pitch or aim.rotZ ~= yaw then
+					draft.aim = {length=length, rotX=pitch, rotZ=yaw}
+				end
+				editor.updateSearchLight(draft, draft.aim, start.x, start.y, start.z, getWorkingDimension(), getWorkingInterior())
+				dxDrawLine3D(start.x, start.y, start.z, x, y, z, yellow, 2)
+				dxDrawRectangle(u*screenX-4, v*screenY-4, 8, 8, green)
+				return
+			end
+		end
+	end
+	editor.stopLight(draft)
 end
 
 local function finish()
@@ -138,11 +194,17 @@ end
 function editor.undoPolygonPoint()
 	local draft = editor.polygonDraft
 	if #draft.points == 0 then return end
+	if draft.searchlight then editor.stopLight(draft) end
 	table.remove(draft.points)
 	if #draft.points == 0 then draft.z = nil end
 end
 
 function editor.polygonClick(button, sx, sy)
+	if editor.polygonDraft.searchlight then
+		if button == "right" then return editorCancelPolygon() end
+		if button == "left" then return placeBeam(editor.polygonDraft, sx, sy) end
+		return
+	end
 	if button == "right" then return finish() end
 	if button ~= "left" then return end
 	local draft = editor.polygonDraft
@@ -171,7 +233,7 @@ local function keyPressed(key, down)
 	if not down or guiGetInputEnabled() or isMTAWindowActive() then return end
 	if key == "escape" then editorCancelPolygon()
 	elseif key == "backspace" then editor.undoPolygonPoint()
-	elseif key == "enter" then finish()
+	elseif key == "enter" and not editor.polygonDraft.searchlight then finish()
 	else return end
 	cancelEvent()
 end
@@ -181,7 +243,10 @@ local function renderDraft()
 	local points, z = draft.points, draft.z
 	local text = draft.water and ("Water (%d/4)    XY grid: 2 units    Click: add    Enter / right click: triangle    Backspace: undo    Esc: cancel"):format(#points)
 		or ("Polygon (%d)    Left click: add    Backspace: undo    Enter / right click: finish    Esc: cancel"):format(#points)
-	if draft.water and #points == 2 then
+	if draft.searchlight then
+		text = points[1] and "Searchlight    Click target    Backspace: change source    Esc: cancel"
+			or "Searchlight    Click source    Esc: cancel"
+	elseif draft.water and #points == 2 then
 		text = "Water (2/4)    Green: triangle or rectangle    Blue: rectangle    Backspace: undo    Esc: cancel"
 	elseif draft.water and #points == 3 then
 		text = Polygon.waterCorners(points) and "Water (3/4)    Click: rectangle    Enter / right click: triangle    Backspace: undo    Esc: cancel"
@@ -191,6 +256,7 @@ local function renderDraft()
 	local left, top = (screenX - width) / 2, screenY - 106
 	dxDrawRectangle(left, top, width, 28, dark)
 	dxDrawText(text, left, top, left + width, top + 28, yellow, 1, "default-bold", "center", "center")
+	if draft.searchlight then return previewBeam(draft) end
 	for i, p in ipairs(points) do
 		local prev = points[i-1]
 		if prev and not draft.water then dxDrawLine3D(prev.x, prev.y, z, p.x, p.y, z, green, 3) end
@@ -260,14 +326,15 @@ end
 
 function editorCancelPolygon()
 	if not editor.polygonDraft then return end
+	if editor.polygonDraft.searchlight then editor.stopLight(editor.polygonDraft) end
 	editor.polygonDraft = nil
 	removeEventHandler("onClientRender", root, renderDraft)
 	removeEventHandler("onClientKey", root, keyPressed)
 end
 
-function editorBeginPolygon(resource, water)
+function editorBeginPointPlacement(resource, kind)
 	if editor.polygonDraft then
-		local same = editor.polygonDraft.water == water
+		local same = editor.polygonDraft.kind == kind
 		editorCancelPolygon()
 		if same then return end
 	end
@@ -276,7 +343,7 @@ function editorBeginPolygon(resource, water)
 	if editor.mode ~= editor.CURSOR_MODE then setMode(editor.CURSOR_MODE) end
 	editor.cancelClick()
 	maybeCancelWorldBuildingMode("down")
-	editor.polygonDraft = {resource = resource, points = {}, water = water}
+	editor.polygonDraft = {resource = resource, points = {}, kind = kind, water = kind == "water", searchlight = kind == "editorSearchLight"}
 	addEventHandler("onClientRender", root, renderDraft)
 	addEventHandler("onClientKey", root, keyPressed)
 	return true

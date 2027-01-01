@@ -44,17 +44,17 @@ function doCreateElement ( elementType, resourceName, creationParameters, attach
 	if elementType == "editorEffect" and not (creationParameters and creationParameters.effect) then
 		return EditorState.openEffectBrowser(resourceName, definition.data.effect.validvalues)
 	end
-	if elementType == "water" and not (creationParameters and creationParameters.position) then
-		return editorBeginPolygon(resourceName, true)
-	end
-	if elementType == "editorColPolygon" and not (creationParameters and creationParameters.points) then
-		return editorBeginPolygon(resourceName)
+	creationParameters = creationParameters or {}
+	if (elementType == "editorColPolygon" and not creationParameters.points)
+		or ((elementType == "water" or elementType == "editorSearchLight") and not creationParameters.position) then
+		return editorBeginPointPlacement(resourceName, elementType)
 	end
 	editorCancelPolygon()
-	creationParameters = creationParameters or {}
 	if not creationParameters.position then
 		local targetX, targetY, targetZ = processCameraLineOfSight()
-		if elementType == "editorEffect" or elementType == "editorSound" then
+		if elementType == "editorLight" then
+			creationParameters.position = {targetX, targetY, targetZ + 1}
+		elseif elementType == "editorEffect" or elementType == "editorSound" then
 			creationParameters.position = {targetX, targetY, targetZ + 0.1}
 		elseif elementType == "editorColShape" then
 			creationParameters.position = {targetX, targetY, targetZ}

@@ -63,7 +63,8 @@ function applyIncrementalRotation(element, axis, angle, world_space)
 	offset_quat[4] = math.cos(arad / 2)
 
 	-- Get rotation patch userdata
-	local edfRotation = getElementType(element) == "editorEffect" or exports.edf:isRotatableMarker(element)
+	local kind = getElementType(element)
+	local edfRotation = kind == "editorEffect" or kind == "editorLight" or kind == "editorSearchLight" or exports.edf:isRotatableMarker(element)
 	local enableRotPatch = edfRotation or exports["editor_gui"]:sx_getOptionData("enableRotPatch")
 
 	-- Get current rotation

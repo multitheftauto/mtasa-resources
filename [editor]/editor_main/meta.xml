@@ -138,6 +138,9 @@
 	<export function="showCrosshair" type="client" />
 	<export function="setWorkingDimension" type="client" />
 	<export function="getWorkingInterior" type="client" />
+	<export function="getEditorLightDirection" type="client" />
+	<export function="getEditorLightArguments" type="client" />
+	<export function="getEditorSearchLightEnd" type="client" />
 	<export function="setWorkingInterior" type="client" />
 	<export function="suspend" type="client" />
 	<export function="resume" type="client" />
@@ -177,12 +180,22 @@
 	<file src="client/images/crosshair.png" />
 	<file src="client/images/cursor.png" />
 
+	<file src="client/images/handles/colpolygon.png" />
+	<file src="client/images/handles/colshape.png" />
+	<file src="client/images/handles/flame.png" />
+	<file src="client/images/handles/light.png" />
+	<file src="client/images/handles/radararea.png" />
+	<file src="client/images/handles/searchlight.png" />
+	<file src="client/images/handles/speaker.png" />
+	<file src="client/images/handles/water.png" />
 	<file src="client/images/icons/blip.png" />
 	<file src="client/images/icons/radararea.png" />
 	<file src="client/images/icons/colpolygon.png" />
 	<file src="client/images/icons/water.png" />
 	<file src="client/images/icons/flame.png" />
 	<file src="client/images/icons/speaker.png" />
+	<file src="client/images/icons/light.png" />
+	<file src="client/images/icons/searchlight.png" />
 	<file src="client/images/icons/building.png" />
 	<file src="client/images/icons/colshape.png" />
 	<file src="client/images/icons/marker.png" />

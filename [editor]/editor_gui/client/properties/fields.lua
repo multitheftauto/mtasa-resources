@@ -69,7 +69,10 @@ local function addControl(field, definition, value, preview, mixed)
 		parameters.min, parameters.max = 0, 1
 	elseif ui.elementType == "editorEffect" and (field == "density" or field == "speed") then
 		parameters.min, parameters.max = 0, field == "density" and 2 or 32
-	elseif ui.elementType == "editorColShape" and shapeSizes[field] then
+	elseif ui.elementType == "editorSearchLight" and field == "startRadius" then
+		parameters.min = 0
+	elseif (ui.elementType == "editorSearchLight" and (field == "length" or field == "endRadius"))
+		or (ui.elementType == "editorColShape" and shapeSizes[field]) or (ui.elementType == "editorLight" and field == "radius") then
 		parameters.min = 0.01
 	elseif kind == "integer" and definition.validvalues then
 		parameters.min, parameters.max = tonumber(definition.validvalues[1]), tonumber(definition.validvalues[2])
@@ -116,6 +119,7 @@ local function addControl(field, definition, value, preview, mixed)
 	ui.describeControl(control, control.caption, definition.description)
 	nextY = nextY + height + 5
 	contentHeight = math.max(contentHeight, nextY + (dropdown[kind] and 205 or 0))
+	return control
 end
 
 local browseButton, previewButton, stopButton
@@ -141,7 +145,13 @@ local function previewAudio(button)
 	end
 end
 
+local lightWarning
+
 function ui.clearControls()
+	if lightWarning then
+		destroyElement(lightWarning)
+		lightWarning = nil
+	end
 	if previewButton then
 		ui.closeSoundBrowser()
 		destroyElement(browseButton)
@@ -279,6 +289,63 @@ local function rectangularWater(element)
 	return x1 == x3 and x2 == x4 and y1 == y2 and y3 == y4
 end
 
+-- Direction is a shortcut for rotation so moving, saving and undo use the same transform.
+local function addLightDirection()
+	local rotation, kind = findField("rotation"), findField("lightType")
+	local function vector()
+		local angles = rotation:getValue()
+		if not ui.validCoordinates(angles) then return end
+		local x, y, z = editor_main.getEditorLightDirection(unpack(angles))
+		return {tonumber(("%.6f"):format(x)), tonumber(("%.6f"):format(y)), tonumber(("%.6f"):format(z))}
+	end
+	local direction = addControl(nil, {
+		datatype = "coord3d", friendlyname = "Direction",
+		description = "Spot lights only. Enter a non-zero vector, e.g. 0, 0, -1 for down. The direction is normalized.",
+	}, vector())
+	local aim = guiCreateButton(10, nextY, 180, 23, "Aim along camera", false, ui.pane)
+	direction.GUI.aim = aim
+	nextY = nextY + 28
+	local syncing = false
+	local function refresh()
+		if syncing then return end
+		local v = vector()
+		if not v then return end
+		syncing = true
+		direction:setValue(v)
+		syncing = false
+	end
+	local function updateEnabled()
+		local enabled = kind:getValue() == "Spot"
+		for _, widget in pairs(direction.GUI) do guiSetEnabled(widget, enabled) end
+		if not enabled then refresh() end
+	end
+	function direction:validDirection()
+		if kind:getValue() ~= "Spot" then return true end
+		local v = self:getValue()
+		return ui.validCoordinates(v) and (v[1] ~= 0 or v[2] ~= 0 or v[3] ~= 0)
+	end
+	local function point(x, y, z)
+		local pitch = math.deg(math.atan2(math.sqrt(x*x + y*y), -z))
+		local yaw = math.deg(math.atan2(-x, y))
+		syncing = true
+		rotation:setValue({tonumber(("%.5f"):format(pitch)), 0, tonumber(("%.5f"):format(yaw))})
+		syncing = false
+	end
+	direction:addChangeHandler(function()
+		if not syncing and kind:getValue() == "Spot" and direction:validDirection() then
+			point(unpack(direction:getValue()))
+		end
+	end)
+	direction:addHandler("onClientGUIClick", aim, function()
+		local x, y, z, tx, ty, tz = getCameraMatrix()
+		point(tx-x, ty-y, tz-z)
+		refresh()
+	end)
+	rotation:addChangeHandler(refresh)
+	kind:addChangeHandler(updateEnabled)
+	updateEnabled()
+end
+
 function ui.buildFields(elementType, resourceName)
 	local element = ui.element
 	local data
@@ -289,6 +356,14 @@ function ui.buildFields(elementType, resourceName)
 		local definition = assert(resource and resource[elementType], "Missing EDF for " .. elementType)
 		if element then setupParent(element, definition) end
 		data = definition.data
+	end
+
+	if elementType == "editorLight" then
+		local warning = "Lights can be faint and have no visible glow at the source. You may only see the effect on nearby players or vehicles. Use a searchlight for a visible beam."
+		lightWarning = guiCreateLabel(10, nextY, 280, 90, warning, false, ui.pane)
+		guiLabelSetColor(lightWarning, 255, 203, 96)
+		guiLabelSetHorizontalAlign(lightWarning, "left", true)
+		nextY = nextY + 95
 	end
 
 	local fields = {}
@@ -327,6 +402,7 @@ function ui.buildFields(elementType, resourceName)
 				end
 			end
 			addControl(name, field, value, preview)
+			if elementType == "editorLight" and name == "rotation" then addLightDirection() end
 			if elementType == "editorSound" and name == "url" then
 				guiEditSetMaxLength(findField("url").GUI.editField, 2048)
 			end

@@ -1,6 +1,6 @@
 -- FILE: mapEditorScriptingExtension_c.lua
 -- PURPOSE: Prevent the map editor feature set being limited by what MTA can load from a map file by adding a script file to maps
--- VERSION: RemoveWorldObjects (v1) AutoLOD (v3) BreakableObjects (v1) Particles (v1) Sounds (v2) Textures (v1)
+-- VERSION: RemoveWorldObjects (v1) AutoLOD (v3) BreakableObjects (v1) Particles (v1) Sounds (v2) Lights (v1) Searchlights (v1) Textures (v1)
 
 -- Shared by the editor's live previews and the client script copied to saved maps.
 local containers = {genrl=true, feet=true, pain_a=true, script=true, spc_ea=true, spc_fa=true,
@@ -49,6 +49,98 @@ local function updateSoundPoint(state, node, cx, cy, cz)
 	local speed = tonumber(settings.speed)
 	setSoundSpeed(sound, speed and speed > 0 and speed < math.huge and speed or 1)
 	setSoundMaxDistance(sound, range)
+end
+
+local lightTypes = {Point = 0, Spot = 1, Dark = 2}
+
+local function beamDirection(rx, ry, rz)
+	-- Rotate local -Z in the same ZYX order as the editor's quaternion controls.
+	local pitch, roll, yaw = math.rad(tonumber(rx) or 0), math.rad(tonumber(ry) or 0), math.rad(tonumber(rz) or 0)
+	local u, v = -math.sin(roll) * math.cos(pitch), math.sin(pitch)
+	local dx = u * math.cos(yaw) - v * math.sin(yaw)
+	local dy = u * math.sin(yaw) + v * math.cos(yaw)
+	local dz = -math.cos(roll) * math.cos(pitch)
+	return dx, dy, dz
+end
+
+local function searchLightEnd(x, y, z, rx, ry, rz, length)
+	local dx, dy, dz = beamDirection(rx, ry, rz)
+	length = math.max(0.01, tonumber(length) or 20)
+	return x + dx*length, y + dy*length, z + dz*length
+end
+
+local function lightArguments(kind, x, y, z, radius, color, rx, ry, rz)
+	local mode = lightTypes[kind] or 0
+	local r, g, b = getColorFromString(color or "#FFFFFFFF")
+	local dx, dy, dz = 0, 0, 0
+	if mode == 1 then
+		dx, dy, dz = beamDirection(rx, ry, rz)
+	end
+	return mode, x, y, z, math.max(0.01, tonumber(radius) or 3), r or 255, g or 255, b or 255, dx, dy, dz
+end
+
+local function stopLight(state)
+	if isElement(state.light) then destroyElement(state.light) end
+	state.light = nil
+end
+
+local function updateSearchLight(state, options, x, y, z, dimension, interior)
+	local spot = options.renderSpot ~= "false" and options.renderSpot ~= false and options.renderSpot ~= "0"
+	if state.dimension ~= dimension or state.interior ~= interior or state.spot ~= spot then stopLight(state) end
+	local changed = state.options ~= options
+	if not changed and isElement(state.light) and state.x == x and state.y == y and state.z == z then return end
+
+	local tx, ty, tz = searchLightEnd(x, y, z, options.rotX, options.rotY, options.rotZ, options.length)
+	local startRadius = math.max(0, tonumber(options.startRadius) or 0.25)
+	local endRadius = math.max(0.01, tonumber(options.endRadius) or 3)
+	if not isElement(state.light) then
+		state.light = createSearchLight(x, y, z, tx, ty, tz, startRadius, endRadius, spot)
+		if not state.light then return end
+		setElementDimension(state.light, dimension)
+		setElementInterior(state.light, interior)
+		changed = true
+	else
+		setSearchLightStartPosition(state.light, x, y, z)
+		setSearchLightEndPosition(state.light, tx, ty, tz)
+		if changed then
+			setSearchLightStartRadius(state.light, startRadius)
+			setSearchLightEndRadius(state.light, endRadius)
+		end
+	end
+	if changed and setSearchLightColor then
+		local r, g, b, a = getColorFromString(options.color or "#C8C8FFFF")
+		if r then setSearchLightColor(state.light, tocolor(r, g, b, a or 255)) end
+	end
+	state.dimension, state.interior, state.spot = dimension, interior, spot
+	state.options, state.x, state.y, state.z = options, x, y, z
+	state.tx, state.ty, state.tz = tx, ty, tz
+end
+
+local function updateLight(state, options, x, y, z, dimension, interior)
+	if state.dimension ~= dimension or state.interior ~= interior then stopLight(state) end
+	if not isElement(state.light) or state.options ~= options then
+		local mode, _, _, _, radius, r, g, b, dx, dy, dz = lightArguments(options.lightType, x, y, z,
+			options.radius, options.color, options.rotX, options.rotY, options.rotZ)
+		if state.mode ~= mode then stopLight(state) end
+		if not isElement(state.light) then
+			state.light = createLight(mode, x, y, z, radius, r, g, b, dx, dy, dz)
+			if not state.light then return end
+			setElementDimension(state.light, dimension)
+			setElementInterior(state.light, interior)
+			state.dimension, state.interior = dimension, interior
+			state.x, state.y, state.z = x, y, z
+		else
+			setLightRadius(state.light, radius)
+			setLightColor(state.light, r, g, b)
+			if mode == 1 then setLightDirection(state.light, dx, dy, dz) end
+		end
+		state.options, state.mode, state.radius = options, mode, radius
+		state.dx, state.dy, state.dz = dx, dy, dz
+	end
+	if state.x ~= x or state.y ~= y or state.z ~= z then
+		setElementPosition(state.light, x, y, z)
+		state.x, state.y, state.z = x, y, z
+	end
 end
 
 local function stopParticle(state)
@@ -192,6 +284,12 @@ if editor then
 	addEventHandler("onClientResourceStart", resourceRoot, function()
 		for _, object in ipairs(getElementsByType("object", resourceRoot, true)) do refresh(object) end
 	end)
+	getEditorSearchLightEnd = searchLightEnd
+	EditorState.updateSearchLight = updateSearchLight
+	getEditorLightDirection = beamDirection
+	getEditorLightArguments = lightArguments
+	EditorState.updateLight = updateLight
+	EditorState.stopLight = stopLight
 	EditorState.stopSoundPoint = stopSoundPoint
 	EditorState.updateSoundPoint = updateSoundPoint
 	EditorState.updateParticle = updateParticle
@@ -238,37 +336,42 @@ addEventHandler("mapEditorSounds", resourceRoot, function(entries)
 	if not soundTimer then soundTimer = setTimer(refreshSounds, 250, 0) end
 end, false)
 
--- Effects cannot be assigned to a dimension. Only create them in the
--- viewer's current dimension and interior.
-local particles = {}
+-- Restrict both effects and lights to the viewer's dimension and interior.
+local visuals = {}
 local refreshTimer
-local function refreshParticles()
+local function refreshVisuals()
 	local dimension, interior = getElementDimension(localPlayer), getCameraInterior()
 	local now = getTickCount()
-	for node, state in pairs(particles) do
+	for node, state in pairs(visuals) do
 		if not isElement(node) then
-			stopParticle(state)
-			particles[node] = nil
+			state.stop(state)
+			visuals[node] = nil
 		elseif dimension == getElementDimension(node) and interior == getElementInterior(node) then
 			local x, y, z = getElementPosition(node)
-			updateParticle(state, state.settings, x, y, z, dimension, interior, now)
-		elseif state.particle then
-			stopParticle(state)
+			state.update(state, state.settings, x, y, z, dimension, interior, now)
+		elseif state.particle or state.light then
+			state.stop(state)
 		end
 	end
 end
 
-addEvent("mapEditorParticles", true)
-addEventHandler("mapEditorParticles", resourceRoot, function(entries)
-	for node, settings in pairs(entries) do
-		if isElement(node) then
-			particles[node] = particles[node] or {}
-			particles[node].settings = settings
+local function registerVisuals(event, update, stop)
+	addEvent(event, true)
+	addEventHandler(event, resourceRoot, function(entries)
+		for node, settings in pairs(entries) do
+			if isElement(node) then
+				if visuals[node] then visuals[node].stop(visuals[node]) end
+				visuals[node] = {settings = settings, update = update, stop = stop}
+			end
 		end
-	end
-	refreshParticles()
-	if not refreshTimer then refreshTimer = setTimer(refreshParticles, 250, 0) end
-end, false)
+		refreshVisuals()
+		if not refreshTimer then refreshTimer = setTimer(refreshVisuals, 250, 0) end
+	end, false)
+end
+
+registerVisuals("mapEditorParticles", updateParticle, stopParticle)
+registerVisuals("mapEditorLights", updateLight, stopLight)
+registerVisuals("mapEditorSearchLights", updateSearchLight, stopLight)
 
 function setLODsClient(lodTbl)
 	for model in pairs(lodTbl) do

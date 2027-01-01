@@ -336,7 +336,7 @@ local function draw(element, s, cx, cy, cz)
 		dxDrawRectangle(sx - 18, sy - 18, 36, 36, color)
 		dxDrawRectangle(sx - 16, sy - 16, 32, 32, dark)
 		local icon = water and "water" or polygon and "colpolygon" or "colshape"
-		dxDrawImage(sx - 15, sy - 15, 30, 30, "client/images/icons/" .. icon .. ".png")
+		dxDrawImage(sx - 15, sy - 15, 30, 30, "client/images/handles/" .. icon .. ".png")
 	end
 	if polygon or editor.suspended or Group.active or element ~= editor.selectedElement
 		or editor.mode ~= editor.CURSOR_MODE or editor.submode ~= editor.KEYBOARD_SUBMODE then return end

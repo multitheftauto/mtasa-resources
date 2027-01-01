@@ -157,7 +157,7 @@ local function renderHoverOverGridLines()
 	local element = getTargetedElement()
 	if not isElement(element) or getElementDimension(element) ~= getElementDimension(localPlayer) then return end
 	local kind = getElementType(element)
-	if kind == "blip" or kind == "editorEffect" or kind == "editorSound" or kind == "water" or kind == "radararea" or Polygon.isShape(kind) then return end
+	if kind == "blip" or kind == "editorEffect" or kind == "editorLight" or kind == "editorSearchLight" or kind == "editorSound" or kind == "water" or kind == "radararea" or Polygon.isShape(kind) then return end
 	if element == attachedToElement and exports.editor_gui:sx_getOptionData("enableBox") then return end
 
 	local x, y, z = edf.edfGetElementPosition(element)

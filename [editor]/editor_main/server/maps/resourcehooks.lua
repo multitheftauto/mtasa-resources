@@ -120,11 +120,11 @@ function flattenTree ( baseElement, newParent, newEditorParent, resourceTable )
 			local edfElements = EditorState.definitions.loaded[fromResource].elements
 			local elementDimension = edf.edfGetElementDimension(element) or 0
 			-- Custom map nodes carry their dimension as an XML attribute.
-			if elementType == "editorEffect" or elementType == "editorSound" or Polygon.isShape(elementType) then
+			if elementType == "editorEffect" or elementType == "editorLight" or elementType == "editorSearchLight" or elementType == "editorSound" or Polygon.isShape(elementType) then
 				elementDimension = tonumber(getElementData(element, "dimension", false)) or elementDimension
 			end
 
-			if elementType == "editorEffect" or elementType == "editorSound" then
+			if elementType == "editorEffect" or elementType == "editorLight" or elementType == "editorSearchLight" or elementType == "editorSound" then
 				setElementInterior(element, tonumber(getElementData(element, "interior", false)) or 0)
 			end
 			-- Older maps omitted looped for one-shot sounds. New saves always write it.

@@ -3,7 +3,7 @@ local ui = GUIState.properties
 local names = {
 	object = "object", building = "building", vehicle = "vehicle", ped = "ped",
 	marker = "marker", pickup = "pickup", blip = "blip", radararea = "area",
-	editorColShape = "shape", editorColPolygon = "polygon", editorEffect = "effect", editorSound = "sound",
+	editorColShape = "shape", editorColPolygon = "polygon", editorEffect = "effect", editorSound = "sound", editorLight = "light", editorSearchLight = "searchlight",
 	water = "water", removeWorldObject = "removal",
 }
 
@@ -152,6 +152,16 @@ local function generate(kind, element, p, id)
 		assert(ui.validSoundSpeed(p.speed))
 		set("setSoundSpeed", p.speed)
 		set("setSoundMaxDistance", p.maxDistance)
+	elseif kind == "editorSearchLight" then
+		local tx, ty, tz = editor_main.getEditorSearchLightEnd(x, y, z, rx, ry, rz, p.length)
+		create("createSearchLight", x, y, z, tx, ty, tz, p.startRadius, p.endRadius, p.renderSpot == "true")
+		table.insert(lines, 1, "-- Client-side")
+		lines[#lines + 1] = "if not searchlight then return end"
+		local r, g, b, a = getColorFromString(p.color)
+		lines[#lines + 1] = "if setSearchLightColor then setSearchLightColor(searchlight, tocolor(" .. arguments(r, g, b, a or 255) .. ")) end"
+	elseif kind == "editorLight" then
+		create("createLight", editor_main.getEditorLightArguments(p.lightType, x, y, z, p.radius, p.color, rx, ry, rz))
+		table.insert(lines, 1, "-- Client-side")
 	elseif kind == "editorEffect" then
 		create("createEffect", p.effect, x, y, z, rx, ry, rz, p.drawDistance, false)
 		set("setEffectDensity", p.density)
@@ -181,6 +191,10 @@ function ui.copyLua(button)
 	if button ~= "left" or not ui.open or ui.bulk or not isElement(ui.element) then return end
 	local values = {}
 	for _, control in ipairs(ui.controls) do
+		if control.validDirection and not control:validDirection() then
+			outputMessage("Enter a non-zero spotlight direction.", 255, 128, 0)
+			return false
+		end
 		if control.datafield and not control.scaleShortcut then
 			local value = control:getValue()
 			if value == nil or (control.name == "coord3d" and not ui.validCoordinates(value)) then

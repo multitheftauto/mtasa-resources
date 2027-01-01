@@ -23,10 +23,12 @@ function MapIO.writeScriptingExtension(outPath)
     local header = [[
 -- FILE: mapEditorScriptingExtension_s.lua
 -- PURPOSE: Prevent the map editor feature set being limited by what MTA can load from a map file by adding a script file to maps
--- VERSION: RemoveWorldObjects (v1) AutoLOD (v5) MarkerTarget (v2) DeleteElementData (v1) ColShapes (v3) Particles (v1) Sounds (v2) Textures (v1)
+-- VERSION: RemoveWorldObjects (v1) AutoLOD (v5) MarkerTarget (v2) DeleteElementData (v1) ColShapes (v3) Particles (v1) Sounds (v2) Lights (v1) Searchlights (v1) Textures (v1)
 
 local usedLODModels = {}
 local particles = {}
+local lights = {}
+local searchlights = {}
 local sounds = {}
 local textures = {}
 local LOD_MAP = {}
@@ -153,6 +155,24 @@ function onResourceStartOrStop(startedResource)
 	end
 
 	if startEvent then
+		for _, node in ipairs(getElementsByType("editorSearchLight", source)) do
+			local data = getAllElementData(node)
+			setElementDimension(node, tonumber(data.dimension) or getElementDimension(node))
+			setElementInterior(node, tonumber(data.interior) or getElementInterior(node))
+			searchlights[node] = {
+				length = data.length, startRadius = data.startRadius, endRadius = data.endRadius,
+				color = data.color, renderSpot = data.renderSpot, rotX = data.rotX, rotY = data.rotY, rotZ = data.rotZ,
+			}
+		end
+		for _, node in ipairs(getElementsByType("editorLight", source)) do
+			local data = getAllElementData(node)
+			setElementDimension(node, tonumber(data.dimension) or getElementDimension(node))
+			setElementInterior(node, tonumber(data.interior) or getElementInterior(node))
+			lights[node] = {
+				lightType = data.lightType, color = data.color, radius = data.radius,
+				rotX = data.rotX, rotY = data.rotY, rotZ = data.rotZ,
+			}
+		end
 		for _, node in ipairs(getElementsByType("editorSound", source)) do
 			local data = getAllElementData(node)
 			setElementDimension(node, tonumber(data.dimension) or getElementDimension(node))
@@ -297,6 +317,8 @@ local function onPlayerResourceStart(resourceElement)
 	triggerClientEvent(source, "setLODsClient", resourceRoot, usedLODModels)
 	if next(textures) then triggerClientEvent(source, "mapEditorTextures", resourceRoot, textures) end
 	if next(sounds) then triggerClientEvent(source, "mapEditorSounds", resourceRoot, sounds) end
+	if next(searchlights) then triggerClientEvent(source, "mapEditorSearchLights", resourceRoot, searchlights) end
+	if next(lights) then triggerClientEvent(source, "mapEditorLights", resourceRoot, lights) end
 	if next(particles) then triggerClientEvent(source, "mapEditorParticles", resourceRoot, particles) end
 end
 addEventHandler("onPlayerResourceStart", root, onPlayerResourceStart)
