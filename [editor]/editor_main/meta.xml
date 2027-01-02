@@ -57,6 +57,7 @@
 
 	<!-- Server element editing API and client event adapters -->
 	<script src="server/elements/api.lua" type="server" />
+	<script src="server/elements/pedanimations.lua" type="server" />
 	<script src="server/elements/creation.lua" type="server" />
 	<script src="server/elements/changes.lua" type="server" />
 	<script src="server/elements/group.lua" type="server" />

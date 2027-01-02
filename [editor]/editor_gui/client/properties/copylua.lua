@@ -184,6 +184,14 @@ local function generate(kind, element, p, id)
 	if p.frozen == "true" then set("setElementFrozen", true) end
 	if p.collisions == "false" then set("setElementCollisionsEnabled", false) end
 	if kind == "object" then addMovement(lines, p) end
+	if kind == "ped" and p.animName and p.animName ~= "" then
+		local posed = p.animPose >= 0
+		set("setPedAnimation", p.animBlock, p.animName, posed and -1 or p.animDuration,
+			posed or p.animLoop == "true", not posed and p.animUpdatePosition == "true",
+			not posed and p.animInterruptible == "true", posed or p.animFreezeLastFrame == "true", p.animBlend)
+		if posed or p.animSpeed ~= 1 then set("setPedAnimationSpeed", p.animName, posed and 0 or p.animSpeed) end
+		if posed then set("setPedAnimationProgress", p.animName, p.animPose) end
+	end
 	return table.concat(lines, "\n")
 end
 
@@ -203,6 +211,7 @@ function ui.copyLua(button)
 			values[control.datafield] = value
 		end
 	end
+	ui.writeAnimation(values, nil, true)
 	local id = guiGetText(ui.id)
 	if getElementData(ui.element, "me:autoID", false) and id == getElementID(ui.element) then id = "" end
 	local ok, code = pcall(generate, ui.elementType, ui.element, values, id)

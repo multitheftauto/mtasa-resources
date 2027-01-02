@@ -272,7 +272,43 @@ addEventHandler("onClientElementDestroy", root, function()
 	saved[source], previews[source] = nil, nil
 end)
 
+-- Animation RPCs can arrive before GTA loads the association. Entity sync
+-- also omits the selected frame. Retry briefly, only for affected peds.
+local playbackSettings = {}
+local function restorePlayback(ped, attempts)
+	if not isElement(ped) or not isElementStreamedIn(ped) then return end
+	local settings = playbackSettings[ped]
+	if editor then
+		local pose = tonumber(getElementData(ped, "animPose", false)) or -1
+		local speed = tonumber(getElementData(ped, "animSpeed", false)) or 1
+		if pose < 0 and speed == 1 then return end
+		settings = {name = getElementData(ped, "animName", false), speed = pose >= 0 and 0 or speed,
+			progress = pose >= 0 and pose or nil}
+	end
+	if not settings or type(settings.name) ~= "string" or settings.name == "" then return end
+	local _, playing = getPedAnimation(ped)
+	if playing and playing:lower() == settings.name:lower() then
+		local ready = setPedAnimationSpeed(ped, settings.name, settings.speed)
+		if settings.progress then ready = setPedAnimationProgress(ped, settings.name, settings.progress) and ready end
+		if ready then return end
+	end
+	if attempts > 0 then setTimer(restorePlayback, 100, 1, ped, attempts - 1) end
+end
+
+local function queuePlayback(ped)
+	if not isElement(ped) or not isElementStreamedIn(ped) then return end
+	if playbackSettings[ped] or (editor and getElementData(ped, "animName", false)) then
+		setTimer(restorePlayback, 100, 1, ped, 8)
+	end
+end
+
+addEventHandler("onClientElementStreamIn", root, function()
+	if getElementType(source) == "ped" then queuePlayback(source) end
+end)
+
 if editor then
+	addEvent("editor:pedPlayback", true)
+	addEventHandler("editor:pedPlayback", resourceRoot, queuePlayback, false)
 	addEvent("editor:previewTextures", false)
 	addEventHandler("editor:previewTextures", root, function(data)
 		previews[source] = data
@@ -283,6 +319,7 @@ if editor then
 	end)
 	addEventHandler("onClientResourceStart", resourceRoot, function()
 		for _, object in ipairs(getElementsByType("object", resourceRoot, true)) do refresh(object) end
+		for _, ped in ipairs(getElementsByType("ped", root, true)) do queuePlayback(ped) end
 	end)
 	getEditorSearchLightEnd = searchLightEnd
 	EditorState.updateSearchLight = updateSearchLight
@@ -296,6 +333,12 @@ if editor then
 	EditorState.stopParticle = stopParticle
 	return
 end
+
+addEvent("mapEditorPedPlayback", true)
+addEventHandler("mapEditorPedPlayback", resourceRoot, function(entries)
+	playbackSettings = entries
+	for ped in pairs(entries) do queuePlayback(ped) end
+end, false)
 
 addEvent("mapEditorTextures", true)
 addEventHandler("mapEditorTextures", resourceRoot, function(entries)

@@ -84,6 +84,16 @@
 	</element>
 	<element name="ped" friendlyname="Ped">
 		<data name="model" type="skinID" description="Ped skin model" default="0" />
+		<data name="animBlock" type="string" default="" required="false" persistDefault="false" />
+		<data name="animName" type="string" default="" required="false" persistDefault="false" />
+		<data name="animDuration" type="integer" default="-1" required="false" persistDefault="false" />
+		<data name="animLoop" type="selection:true,false" default="true" required="false" persistDefault="false" />
+		<data name="animUpdatePosition" type="selection:false,true" default="false" required="false" persistDefault="false" />
+		<data name="animInterruptible" type="selection:false,true" default="false" required="false" persistDefault="false" />
+		<data name="animFreezeLastFrame" type="selection:true,false" default="true" required="false" persistDefault="false" />
+		<data name="animBlend" type="integer" default="250" required="false" persistDefault="false" />
+		<data name="animSpeed" type="number" default="1" required="false" persistDefault="false" />
+		<data name="animPose" type="number" default="-1" required="false" persistDefault="false" />
 		<data name="position" type="coord3d" description="XYZ position" default="0,0,0" />
 		<data name="rotZ" type="number" description="Z rotation" default="0" />
 		<data name="interior" type="integer" description="GTA interior world" default="0" />

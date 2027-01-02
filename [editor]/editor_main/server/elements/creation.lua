@@ -1,9 +1,16 @@
 local WAIT_LOAD_INTERVAL = 100 --ms
 
+function ElementEdit.applyPedAnimation(ped, clear)
+	if PedAnimations.apply(ped, clear) then
+		triggerClientEvent(root, "editor:pedPlayback", resourceRoot, ped)
+	end
+end
+
 function ElementEdit.makeStatic(element)
 	if getElementType(element) == "vehicle" then
 		triggerClientEvent(root, "doSetVehicleStatic", element)
 	elseif getElementType(element) == "ped" then
+		ElementEdit.applyPedAnimation(element)
 		triggerClientEvent(root, "doSetPedStatic", element)
 	else
 		for i, child in ipairs(getElementChildren(element)) do
@@ -68,6 +75,11 @@ function ElementEdit.create(player, elementType, resourceName, parameters, optio
 	local definition = EditorState.definitions.loaded[resource]
 	if not definition or not definition.elements[elementType] then return false end
 
+	local animation
+	if elementType == "ped" and parameters and (parameters.animBlock or parameters.animName) then
+		animation = PedAnimations.read(nil, parameters)
+		if not animation then return false end
+	end
 	local element = edf.edfCreateElement(elementType, player, resource, parameters or {}, true)
 	if not element then
 		outputDebugString("Failed to create '" .. elementType .. "' from '" .. resourceName .. "'")
@@ -76,6 +88,9 @@ function ElementEdit.create(player, elementType, resourceName, parameters, optio
 	outputConsole("Created '" .. elementType .. ":" .. tostring(element) .. "' from '" .. resourceName .. "'")
 	if elementType == "editorSound" then
 		setElementData(element, "me:dimension", parameters and parameters.dimension or 0)
+	end
+	if animation then
+		for key, value in pairs(animation) do setElementData(element, key, value) end
 	end
 	return register(element, player, options, true)
 end

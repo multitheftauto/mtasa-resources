@@ -23,10 +23,11 @@ function MapIO.writeScriptingExtension(outPath)
     local header = [[
 -- FILE: mapEditorScriptingExtension_s.lua
 -- PURPOSE: Prevent the map editor feature set being limited by what MTA can load from a map file by adding a script file to maps
--- VERSION: RemoveWorldObjects (v1) AutoLOD (v5) MarkerTarget (v2) DeleteElementData (v1) ColShapes (v3) Particles (v1) Sounds (v2) Lights (v1) Searchlights (v1) Textures (v1)
+-- VERSION: RemoveWorldObjects (v1) AutoLOD (v5) MarkerTarget (v2) DeleteElementData (v1) ColShapes (v3) Particles (v1) Sounds (v2) PedAnimations (v1) Lights (v1) Searchlights (v1) Textures (v1)
 
 local usedLODModels = {}
 local particles = {}
+local playbackSettings = {}
 local lights = {}
 local searchlights = {}
 local sounds = {}
@@ -155,6 +156,9 @@ function onResourceStartOrStop(startedResource)
 	end
 
 	if startEvent then
+		for _, ped in ipairs(getElementsByType("ped", source)) do
+			playbackSettings[ped] = PedAnimations.apply(ped)
+		end
 		for _, node in ipairs(getElementsByType("editorSearchLight", source)) do
 			local data = getAllElementData(node)
 			setElementDimension(node, tonumber(data.dimension) or getElementDimension(node))
@@ -315,6 +319,7 @@ local function onPlayerResourceStart(resourceElement)
 	end
 
 	triggerClientEvent(source, "setLODsClient", resourceRoot, usedLODModels)
+	if next(playbackSettings) then triggerClientEvent(source, "mapEditorPedPlayback", resourceRoot, playbackSettings) end
 	if next(textures) then triggerClientEvent(source, "mapEditorTextures", resourceRoot, textures) end
 	if next(sounds) then triggerClientEvent(source, "mapEditorSounds", resourceRoot, sounds) end
 	if next(searchlights) then triggerClientEvent(source, "mapEditorSearchLights", resourceRoot, searchlights) end
@@ -338,7 +343,12 @@ LOD_MAP = {
         body = ""
     end
 
-    local out = header .. body .. footer
+    local animationFile = fileOpen("server/elements/pedanimations.lua", true)
+    if not animationFile then return false end
+    local playback = fileRead(animationFile, fileGetSize(animationFile))
+    fileClose(animationFile)
+    if not playback then return false end
+    local out = "local PedAnimations\n" .. playback .. "\n" .. header .. body .. footer
 
     local fh = fileCreate(outPath)
     if not fh then return false end

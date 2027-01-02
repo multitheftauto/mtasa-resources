@@ -200,8 +200,8 @@ function ui.openSoundBrowser(field)
 	button(12, 94, "Replay", function() audition(s) end)
 	button(112, 82, "Stop", ui.stopSoundPreview)
 	local looped = guiCreateCheckBox(208, h-43, 92, 30, "Looped", s.looped, false, window)
-	addEventHandler("onClientGUIClick", looped, function(button)
-		if button ~= "left" then return end
+	addEventHandler("onClientGUIClick", looped, function(mouseButton)
+		if mouseButton ~= "left" then return end
 		s.looped = guiCheckBoxGetSelected(looped)
 		if isElement(preview) then audition(s) end
 	end, false)

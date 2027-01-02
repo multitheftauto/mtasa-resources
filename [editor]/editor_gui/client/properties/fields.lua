@@ -148,6 +148,7 @@ end
 local lightWarning
 
 function ui.clearControls()
+	ui.clearAnimation()
 	if lightWarning then
 		destroyElement(lightWarning)
 		lightWarning = nil
@@ -373,8 +374,13 @@ function ui.buildFields(elementType, resourceName)
 			if not rectangularWater(water) then hideSize = true break end
 		end
 	end
+	if elementType == "ped" and data.animBlock then
+		ui.addAnimation(nextY, data)
+		nextY = nextY + 30
+	end
 	for name in pairs(data) do
-		if not hideSize or (name ~= "sizeX" and name ~= "sizeY") then table.insert(fields, name) end
+		local animation = elementType == "ped" and ui.animationFields[name]
+		if not animation and (not hideSize or (name ~= "sizeX" and name ~= "sizeY")) then table.insert(fields, name) end
 	end
 	table.sort(fields, function(a, b) return data[a].index < data[b].index end)
 	for _, name in ipairs(fields) do
@@ -430,6 +436,9 @@ function ui.buildFields(elementType, resourceName)
 				end
 			end
 		end)
+	end
+	if elementType == "ped" and element and not ui.bulk and findField("model") then
+		findField("model"):addChangeHandler(ui.previewPedAnimation)
 	end
 	if elementType == "editorColShape" and not ui.bulk then
 		local shape = findField("type")

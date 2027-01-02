@@ -35,6 +35,7 @@ local function createElementFromFields()
 	for _, control in ipairs(ui.controls) do
 		if control.datafield then parameters[control.datafield] = control:getValue() end
 	end
+	ui.writeAnimation(parameters)
 	ui.close()
 	if triggerEvent("onClientElementPreCreate", root, elementType, resource, parameters, attach, shortcut) then
 		triggerServerEvent("doCreateElement", localPlayer, elementType, resource, parameters, attach, shortcut)
@@ -59,6 +60,7 @@ end
 
 local function applyBulk()
 	local patch = {}
+	ui.writeAnimation(patch)
 	for _, control in ipairs(ui.controls) do
 		if guiCheckBoxGetSelected(control.caption) then
 			local value = control:getValue()
@@ -149,6 +151,7 @@ function ui.apply(convert)
 	local element = ui.element
 	local before, after = {}, {}
 	readHeader(element, before, after)
+	ui.writeAnimation(after, before)
 	for _, control in ipairs(ui.controls) do
 		local field = control.datafield
 		local value = control:getValue()

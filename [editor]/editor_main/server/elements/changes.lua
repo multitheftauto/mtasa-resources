@@ -159,6 +159,15 @@ local function apply(action, forward)
 			return false
 		end
 	end
+	-- Restart once after the entire patch, including undo, redo and model changes.
+	if getElementType(action.element) == "ped" then
+		for _, field in ipairs(action.fields) do
+			if field == "model" or PedAnimations.defaults[field] ~= nil then
+				ElementEdit.applyPedAnimation(action.element, true)
+				break
+			end
+		end
+	end
 	-- Apply naming last so model changes cannot overwrite the restored ID.
 	if to.id ~= nil then
 		syncID(action.element, to.id)
@@ -208,12 +217,25 @@ function ElementEdit.setProperties(player, element, values, previous)
 			if previous then previous.points = getElementData(element, "points", false) end
 		end
 	end
+	local animation
+	if getElementType(element) == "ped" then
+		for key in pairs(PedAnimations.defaults) do
+			if previous and previous[key] ~= nil and values[key] == nil then return false end
+			if values[key] ~= nil and not animation then
+				animation = PedAnimations.read(element, values)
+				if not animation then return false end
+			end
+		end
+	end
 	local fields, before, after = {}, {}, {}
 	for field, value in pairs(values) do
 		if not validProperty(field, value) then return false end
 		local old
 		local transform = field == "position" or field == "rotation"
-		if (field == "upgrades" and getElementType(element) == "vehicle")
+		if animation and animation[field] ~= nil then
+			value = animation[field]
+			old = getElementData(element, field, false) or PedAnimations.defaults[field]
+		elseif (field == "upgrades" and getElementType(element) == "vehicle")
 			or (field == "amount" and getElementType(element) == "pickup") then
 			old = previousValue(element, field)
 			if not old then return false end
