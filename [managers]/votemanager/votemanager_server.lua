@@ -320,6 +320,13 @@ end
 --this handler processes client votes
 addEventHandler("onClientSendVote", root,
 	function (voteID)
+		if not client or source ~= client then
+			return false
+		end
+		if type(voteID) ~= "number" or voteID % 1 ~= 0 then
+			return false
+		end
+
 		--ignore the client request if the event was cancelled
 		if wasEventCancelled() then
 			return false
@@ -333,7 +340,7 @@ addEventHandler("onClientSendVote", root,
 			return false
 		end
 		--check the vote option is valid
-		if not (activePoll[voteID] or voteID == -1) then
+		if voteID ~= -1 and (voteID < 1 or voteID > #activePoll or not activePoll[voteID]) then
 			return false
 		end
 
