@@ -1,6 +1,7 @@
 local spam = {}
 
 function syncHorn()
+	if not client or source ~= client then return false end
 	local vehicle = getPedOccupiedVehicle(client)
 	if vehicle and getVehicleType(vehicle) == "Train" and getVehicleController(vehicle) == client then
 		if spam[client] and getTickCount() - spam[client] < 5000 then return end

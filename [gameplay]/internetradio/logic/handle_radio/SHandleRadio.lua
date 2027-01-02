@@ -123,9 +123,7 @@ function clearPlayerSpeaker(playerOrSpeaker, forceDestroy)
 end
 
 function onServerCreateSpeaker(streamURL, speakerVolume)
-	if (not client) then
-		return false
-	end
+	if not client or source ~= client or type(streamURL) ~= "string" or type(speakerVolume) ~= "number" then return false end
 
 	local createDelayPassed = getOrSetPlayerDelay(client, "create_speaker", RADIO_CREATE_SPEAKER_DELAY)
 
@@ -180,9 +178,7 @@ addEvent("onServerCreateSpeaker", true)
 addEventHandler("onServerCreateSpeaker", root, onServerCreateSpeaker)
 
 function onServerSetSpeakerVolume(speakerVolume)
-	if (not client or client ~= source) then
-		return false
-	end
+	if not client or source ~= client or type(speakerVolume) ~= "number" then return false end
 
 	local createDelayPassed = getOrSetPlayerDelay(client, "volume", RADIO_VOLUME_DELAY)
 
@@ -208,9 +204,7 @@ addEvent("onServerSetSpeakerVolume", true)
 addEventHandler("onServerSetSpeakerVolume", root, onServerSetSpeakerVolume)
 
 function onServerToggleSpeaker()
-	if (not client) then
-		return false
-	end
+	if not client or source ~= client then return false end
 
 	local toggleDelayPassed = getOrSetPlayerDelay(client, "toggle_speaker", RADIO_TOGGLE_SPEAKER_DELAY)
 
@@ -234,9 +228,7 @@ addEvent("onServerToggleSpeaker", true)
 addEventHandler("onServerToggleSpeaker", root, onServerToggleSpeaker)
 
 function onServerDestroySpeaker()
-	if (not client) then
-		return false
-	end
+	if not client or source ~= client then return false end
 
 	local destroyDelayPassed = getOrSetPlayerDelay(client, "destroy_speaker", RADIO_DESTROY_SPEAKER_DELAY)
 

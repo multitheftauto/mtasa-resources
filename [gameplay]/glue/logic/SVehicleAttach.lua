@@ -35,7 +35,7 @@ local function processAttachData(attachData)
 		local attachDataValue = attachData[attachDataID]
 		local attachDataNumber = typeCheck(attachDataValue, "number")
 
-		if (not attachDataNumber) then
+		if not attachDataNumber or not (math.abs(attachDataValue) < math.huge) then
 			return false
 		end
 	end
@@ -107,6 +107,11 @@ function detachAttachedVehicleElements(vehicleElement, skipGlueTasks)
 end
 
 function onServerVehicleAttachElement(attachElement, attachToElement, attachData, playerWeaponSlot)
+	if not client or source ~= client or not isElement(attachElement) or not isElement(attachToElement) then return false end
+	if playerWeaponSlot ~= nil and (type(playerWeaponSlot) ~= "number" or playerWeaponSlot % 1 ~= 0 or playerWeaponSlot < 0 or playerWeaponSlot > 12) then
+		return false
+	end
+
 	local canAttachElement = canPlayerAttachElementToVehicle(client, attachElement, attachToElement)
 
 	if (not canAttachElement) then
@@ -132,6 +137,7 @@ addEvent("onServerVehicleAttachElement", true)
 addEventHandler("onServerVehicleAttachElement", root, onServerVehicleAttachElement)
 
 function onServerVehicleDetachElement(detachElement)
+	if not client or source ~= client or not isElement(detachElement) then return false end
 	local canDetachElement, detachFromElement = canPlayerDetachElementFromVehicle(client, detachElement)
 
 	if (not canDetachElement) then
@@ -148,6 +154,7 @@ addEvent("onServerVehicleDetachElement", true)
 addEventHandler("onServerVehicleDetachElement", root, onServerVehicleDetachElement)
 
 function onServerVehicleDetachElements()
+	if not client or source ~= client then return false end
 	local vehicleToDetachElements = canPlayerDetachElementsFromVehicle(client)
 
 	if (not vehicleToDetachElements) then

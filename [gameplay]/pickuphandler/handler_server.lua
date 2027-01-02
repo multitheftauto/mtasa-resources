@@ -24,6 +24,9 @@ addEventHandler ( "ph_onPlayerPickupAccept", root,
 			if ( getPickupType ( sourcePickup ) ~= 2 or isPedInVehicle ( client ) ) then
 				return
 			end
+			if getElementDimension(client) ~= getElementDimension(sourcePickup) or getElementInterior(client) ~= getElementInterior(sourcePickup) then
+				return
+			end
 			local x, y, z = getElementPosition ( client )
 			local px, py, pz = getElementPosition ( sourcePickup )
 			if ( getDistanceBetweenPoints3D ( x, y, z, px, py, pz ) > 5 ) then

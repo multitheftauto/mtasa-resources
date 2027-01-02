@@ -110,6 +110,12 @@ end
 local idLoc = { ["interiorReturn"] = "refid",["interiorEntry"] = "id" }
 addEventHandler ( "doTriggerServerEvents",root,
 	function( interior, resource, id )
+		if not client or source ~= client or not isElement(interior) or type(resource) ~= "string" then return false end
+		if type(id) ~= "string" and type(id) ~= "number" then return end
+		local entries = interiors[getResourceFromName(resource)]
+		local pair = entries and entries[id]
+		if not pair or (pair.entry ~= interior and pair["return"] ~= interior) then return end
+
 		local eventCanceled1, eventCanceled2
 		eventCanceled1 = triggerEvent ( "onPlayerInteriorHit", client, interior, resource, id )
 		eventCanceled2 = triggerEvent ( "onInteriorHit", interior, client )

@@ -365,7 +365,10 @@ function setVehicleSaved ( vehicle, saved )
 end
 if serverside then
     addEvent ( "setSaved", true )
-    addEventHandler ( "setSaved", root, setVehicleSaved )
+    addEventHandler ( "setSaved", root, function ( vehicle, saved )
+        if not client or source ~= root or type(saved) ~= "boolean" then return end
+        setVehicleSaved ( vehicle, saved )
+    end )
 end
 
 

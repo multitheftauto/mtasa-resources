@@ -46,7 +46,7 @@ addEventHandler("onPlayerQuit", root,
 addEvent("driveby_syncDrivebyState", true)
 addEventHandler("driveby_syncDrivebyState", root,
 	function(enabled)
-		if client ~= source then return end
+		if not client or client ~= source or type(enabled) ~= "boolean" then return end
 		syncedPlayerStates[client] = enabled
 	end
 )

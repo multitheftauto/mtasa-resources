@@ -46,8 +46,11 @@ local function canPlayerBeWithinOtherPlayerStreamDistance(player, otherPlayer)
 end
 
 addEventHandler("voice_local:setPlayerBroadcast", root, function(players)
-    if not client then return end
+    if not client or source ~= client then return end
     if type(players) ~= "table" then return end
+    for player, talking in pairs(players) do
+        if not isElement(player) or getElementType(player) ~= "player" or type(talking) ~= "boolean" then return end
+    end
     broadcasts[client] = {client}
 
     for player, _ in pairs(players) do
@@ -65,7 +68,7 @@ addEventHandler("voice_local:setPlayerBroadcast", root, function(players)
 end)
 
 addEventHandler("voice_local:addToPlayerBroadcast", root, function(player)
-    if not client then return end
+    if not client or source ~= client or player == client then return end
     if not (isElement(player) and getElementType(player) == "player") then return end
 
     if not broadcasts[client] then
@@ -91,7 +94,7 @@ addEventHandler("voice_local:addToPlayerBroadcast", root, function(player)
 end)
 
 addEventHandler("voice_local:removeFromPlayerBroadcast", root, function(player)
-    if not client then return end
+    if not client or source ~= client or player == client then return end
     if not (isElement(player) and getElementType(player) == "player") then return end
 
     if not broadcasts[client] then

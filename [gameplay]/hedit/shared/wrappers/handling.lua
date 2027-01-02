@@ -187,7 +187,12 @@ function setVehicleHandling ( vehicle, property, value, withLog )
 end
 if serverside then
     addEvent ( "setHandling", true )
-    addEventHandler ( "setHandling", root, setVehicleHandling )
+    addEventHandler ( "setHandling", root, function ( vehicle, property, value, withLog )
+        if not client or source ~= root then return end
+        if withLog ~= nil and type(withLog) ~= "boolean" then return end
+        if not isValidHandlingArgument(property, value) then return end
+        setVehicleHandling ( vehicle, property, value, withLog )
+    end )
 end
 
 

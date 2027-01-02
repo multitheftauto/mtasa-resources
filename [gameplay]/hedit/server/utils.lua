@@ -21,34 +21,65 @@ addEventHandler ( "onPlayerResourceStart", root, function ( startedResource )
 end )
 
 
-function handlingMod ( arg )
-    if not isValidPlayer ( client ) then
-        if DEBUGMODE then
-            error ( "Invalid sourceplayer at event '"..eventName.."'!", 2 )
-        end
-        return false
-    end
+local function isFiniteNumber(value)
+    local number = tonumber(value)
+    return number and math.abs(number) < math.huge
+end
 
-    if not isValidVehicle ( source ) then
-        if DEBUGMODE then
-            error ( "Invalid vehicle at event '"..eventName.."'!", 2 )
+function isValidHandlingArgument(property, value)
+    if type(property) ~= "string" or not isHandlingPropertyValid(property) then return false end
+    if type(value) == "string" and #value > 128 then return false end
+    if property == "identifier" then return type(value) == "string" end
+    if property == "ABS" and (type(value) == "boolean" or value == "true" or value == "false") then return true end
+    if property == "centerOfMass" then
+        if type(value) == "string" then
+            local x, y, z = value:match("^([^,]+),([^,]+),([^,]+)$")
+            return isFiniteNumber(x) and isFiniteNumber(y) and isFiniteNumber(z)
         end
-        return false
+        if type(value) ~= "table" then return false end
+        for key in pairs(value) do
+            if key ~= 1 and key ~= 2 and key ~= 3 then return false end
+        end
+        return isFiniteNumber(value[1]) and isFiniteNumber(value[2]) and isFiniteNumber(value[3])
+    end
+    if isHandlingPropertyHexadecimal(property) and type(value) == "string" then
+        return #value <= 8 and value:match("^%x+$") ~= nil
+    end
+    if isHandlingPropertyCorrectable(property) and type(value) == "string" then
+        return isValueCorrected(value) ~= nil or value == "tall" or isFiniteNumber(value)
+    end
+    return isFiniteNumber(value)
+end
+
+function handlingMod ( handling )
+    if not isValidPlayer(client) or not isValidVehicle(source) then return false end
+    if eventName == "resetHandling" then
+        if type(handling) ~= "number" or handling % 1 ~= 0 or not isValidVehicleModel(handling) then return false end
+    else
+        if type(handling) ~= "table" or not next(handling) then return false end
+        for property, value in pairs(handling) do
+            -- The GTA IV importer calls the monetary field monetaryValue.
+            if property == "monetaryValue" then
+                if not isFiniteNumber(value) then return false end
+            elseif not isValidHandlingArgument(property, value) then
+                return false
+            end
+        end
     end
 
     local executeEvent = {
         resetHandling = function ( )
-            setHandlingFromTable ( source, getOriginalHandling ( arg ) )
+            setHandlingFromTable ( source, getOriginalHandling ( handling ) )
             setVehicleSaved ( source, true )
             addLogEntry ( source, client, "resetted", nil, nil, 1 )
         end,
         loadClientHandling = function ( )
-            setHandlingFromTable ( source, arg )
+            setHandlingFromTable ( source, handling )
             setVehicleSaved ( source, true )
             addLogEntry ( source, client, "loaded", nil, nil, 1 )
         end,
         importHandling = function ( )
-            setHandlingFromTable ( source, arg )
+            setHandlingFromTable ( source, handling )
             setVehicleSaved ( source, false )
             addLogEntry ( source, client, "imported", nil, nil, 1 )
         end
@@ -98,7 +129,7 @@ function setHandlingFromTable ( vehicle, tab, exe )
 end
 
 local function onRemoteLockRequest(vehicle, state)
-	if source ~= client then
+	if not client or source ~= client or not isValidVehicle(vehicle) or type(state) ~= "boolean" then
 		return
 	end
 

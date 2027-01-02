@@ -23,6 +23,7 @@ if isVoiceEnabled() then
 
 
 	function addPlayerMutedBy ()
+		if not client or not isElement(source) or getElementType(source) ~= "player" then return false end
 		mutedBy[client] = mutedBy[client] or {}
 		mutedBy[client][source] = true
 		updateMuted ( client )
@@ -30,6 +31,7 @@ if isVoiceEnabled() then
 	addEventHandler ( "voice_mutePlayerForPlayer", root, addPlayerMutedBy )
 
 	function removePlayerMutedBy ()
+		if not client or not isElement(source) or getElementType(source) ~= "player" then return false end
 		if mutedBy[client] then
 			mutedBy[client][source] = nil
 			--Refresh the player
@@ -38,11 +40,21 @@ if isVoiceEnabled() then
 	end
 	addEventHandler ( "voice_unmutePlayerForPlayer", root, removePlayerMutedBy )
 
-	function addPlayerMutedByTable (players) --Single packet for multiple muted players
-		for i,player in ipairs(players) do
-			source = player
-			addPlayerMutedBy()
+	function addPlayerMutedByTable (players)
+		if not client or source ~= client or type(players) ~= "table" then return end
+		local count = 0
+		for index, player in pairs(players) do
+			if type(index) ~= "number" or index % 1 ~= 0 or index < 1 or index > #players then return end
+			if not isElement(player) or getElementType(player) ~= "player" then return end
+			count = count + 1
 		end
+		if count ~= #players or count > getPlayerCount() then return end
+
+		mutedBy[client] = mutedBy[client] or {}
+		for _, player in ipairs(players) do
+			mutedBy[client][player] = true
+		end
+		updateMuted ( client )
 	end
 	addEventHandler ( "voice_muteTableForPlayer", root, addPlayerMutedByTable )
 

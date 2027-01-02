@@ -214,6 +214,7 @@ end
 addEventHandler("onPlayerResourceStart", root, onPlayerResourceStartScoreboard)
 
 function requestServerInfo()
+	if client and source ~= client then return end
 	local mapmanager = getResourceFromName( "mapmanager" )
 	local output = {}
 	output.forceshowteams = forceShowTeams

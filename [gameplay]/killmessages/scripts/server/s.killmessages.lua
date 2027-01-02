@@ -60,11 +60,15 @@ addEventHandler('onPlayerWasted', root, createKillMessage)
 
 addEvent('outputKillFromClient', true)
 addEventHandler('outputKillFromClient', root, function(killer, veh)
-    if (source ~= client) then
+    if not client or source ~= client then
         return
     end
 
-    if (not isElement(killer)) then
+    if not isElement(killer) or getElementType(killer) ~= "player" then
+        return
+    end
+
+    if veh and (not isElement(veh) or getElementType(veh) ~= "vehicle") then
         return
     end
 

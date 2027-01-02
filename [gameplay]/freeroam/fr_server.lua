@@ -116,8 +116,10 @@ addEventHandler('onResourceStart', resourceRoot,
 	end
 )
 
-function onLocalSettingChange(setting,value)
-	if client ~= source then return end
+function onLocalSettingChange(setting, value)
+	if not client or client ~= source or not g_PlayerData[client] then return end
+	if setting ~= "warping" and setting ~= "knifing" and setting ~= "ghostmode" then return end
+	if type(value) ~= "boolean" then return end
 	g_PlayerData[client].settings[setting] = value
 	triggerClientEvent("onClientFreeroamLocalSettingChange",client,setting,value)
 end
@@ -349,6 +351,7 @@ end
 local sawnoffAntiAbuse = {}
 
 function giveMeWeapon(weapon, amount)
+	weapon = tonumber(weapon)
 	local player = client
 	if table.find(getOption('weapons.disallowed'), weapon) then
 		errMsg((getWeaponNameFromID(weapon) or tostring(weapon)) .. 's are not allowed', player)
@@ -566,6 +569,7 @@ addEventHandler('onPlayerQuit', root, quitHandler)
 addEvent('onServerCall', true)
 addEventHandler('onServerCall', resourceRoot,
 	function(fnName, ...)
+		if not client or source ~= resourceRoot or type(fnName) ~= "string" then return end
 		source = client		-- Some called functions require 'source' to be set to the triggering client
 		local fnInfo = g_RPCFunctions[fnName]
 

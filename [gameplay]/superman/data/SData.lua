@@ -38,7 +38,11 @@ local function canElementDataBeChanged(clientElement, sourceElement, dataKey, ne
 end
 
 local function onServerSupermanSetData(dataKey, dataValue)
-	if (not client) then
+	if not client or source ~= client then
+		return false
+	end
+
+	if type(dataKey) ~= "string" or not SUPERMAN_ALLOWED_DATA_KEYS[dataKey] or type(dataValue) ~= "boolean" then
 		return false
 	end
 

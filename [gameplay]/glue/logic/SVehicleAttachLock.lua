@@ -13,6 +13,7 @@ function isVehicleAttachLocked(vehicleElement)
 end
 
 function onServerVehicleToggleAttachLock()
+	if not client or source ~= client then return false end
 	local vehicleToToggleLock = canPlayerToggleVehicleAttachLock(client)
 
 	if (not vehicleToToggleLock) then

@@ -4,6 +4,7 @@ addEvent("onFastRopeDestroy")
 addEvent("onFastRopeCreate")
 addEvent("onPlayerFastRope")
 function disableAnims ()
+	if not client or source ~= resourceRoot then return false end
 	setPedAnimation(client)
 end
 addEvent("frope_animoff", true)

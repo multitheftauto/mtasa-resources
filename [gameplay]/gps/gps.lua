@@ -1,9 +1,22 @@
 local floor = math.floor
 
-local allowedRPC = {
-	calculatePathByCoords = true,
-	calculatePathByNodeIDs = true
-}
+local function isFinite(value)
+	local number = tonumber(value)
+	return number and math.abs(number) < math.huge
+end
+
+local function isNodeID(id)
+	return type(id) == "number" and id % 1 == 0 and id >= 0
+end
+
+local function validRequest(fnName, x1, y1, z1, x2, y2, z2)
+	if fnName == "calculatePathByNodeIDs" then
+		return isNodeID(x1) and isNodeID(y1)
+	end
+	return fnName == "calculatePathByCoords"
+		and isFinite(x1) and isFinite(y1) and (z1 == nil or isFinite(z1))
+		and isFinite(x2) and isFinite(y2) and (z2 == nil or isFinite(z2))
+end
 
 local function getAreaID(x, y)
 	return floor((y + 3000)/750)*8 + floor((x + 3000)/750)
@@ -132,7 +145,7 @@ end
 addEvent('onServerCall', true)
 addEventHandler('onServerCall', root,
 	function(fnName, ...)
-		if allowedRPC[fnName] and _G[fnName] then
+		if client and source == client and validRequest(fnName, ...) then
 			_G[fnName](...)
 		end
 	end
@@ -141,8 +154,11 @@ addEventHandler('onServerCall', root,
 addEvent('onServerCallback', true)
 addEventHandler('onServerCallback', root,
 	function(crID, fnName, ...)
-		if allowedRPC[fnName] and _G[fnName] then
+		if not client or source ~= client or type(crID) ~= "number" or crID % 1 ~= 0 or crID < 1 then return end
+		if validRequest(fnName, ...) then
 			triggerClientEvent(client, 'onServerCallbackReply', resourceRoot, crID, _G[fnName](...))
+		else
+			triggerClientEvent(client, 'onServerCallbackReply', resourceRoot, crID, false)
 		end
 	end
 )
@@ -150,11 +166,8 @@ addEventHandler('onServerCallback', root,
 addEvent('gps_spawnPlayer', true)
 addEventHandler('gps_spawnPlayer', root,
 	function(x, y, z)
-		if client and client == source then
-			x, y, z = tonumber(x), tonumber(y), tonumber(z)
-			if x and y and z then
-				spawnPlayer(client, x, y, z)
-			end
-		end
+		if not client or source ~= client then return end
+		if not isFinite(x) or not isFinite(y) or not isFinite(z) then return end
+		spawnPlayer(client, tonumber(x), tonumber(y), tonumber(z))
 	end
 )
