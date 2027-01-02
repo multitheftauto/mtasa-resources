@@ -30,7 +30,13 @@ addEvent('onRequestAddonsChange', true )
 addEventHandler('onRequestAddonsChange', resourceRoot,
 	function(addonsInfoMap)
 		if checkClient( true, source, 'onRequestAddonsChange' ) then return end
-		setAddonsInfo( addonsInfoMap );
+		if type(addonsInfoMap) ~= "table" then return end
+		local addons = getAddonsInfo()
+		for name, info in pairs(addonsInfoMap) do
+			if not addons[name] or type(info) ~= "table" or info.name ~= name or type(info.enabled) ~= "boolean" then return end
+			addons[name].enabled = info.enabled
+		end
+		setAddonsInfo( addons )
 	end
 )
 

@@ -24,7 +24,7 @@ end
 addEventHandler("onSettingChange", resourceRoot, carfadeSettings.settingsChanged)
 
 function carfadeSettings.sendSettingsToClient()
-	if not client then
+	if not client or source ~= resourceRoot then
 		return
 	end
 	triggerClientEvent( client, "race_carfade.updateSettings", client, carfadeSettings.values )

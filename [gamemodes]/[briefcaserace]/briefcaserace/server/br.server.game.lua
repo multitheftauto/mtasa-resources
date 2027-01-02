@@ -425,8 +425,8 @@ end
 -- game event - player hits the briefcase
 function onPlayerBriefcaseHit_brgame()
 	if source ~= client then return end
-	assert(theBriefcase and theBriefcase:isIdle(), "Briefcase hit - the briefcase does not exist or is not idle")---asserts, but it's ok since client has multiple hits in one short period
-	assert(not settings.teams or isPlayerOnValidTeam(source), "Player not on valid team")
+	if not theBriefcase or not theBriefcase:isIdle() then return end
+	if settings.teams and not isPlayerOnValidTeam(client) then return end
 	-- make sure the player isn't dead (the latter might be the case if this event is triggered more than once)
 	if (not isPedDead(source)) then
 		local inVehicle = isPedInVehicle(source)
@@ -450,8 +450,8 @@ end
 -- game event - player delivers the briefcase
 function onPlayerObjectiveHit_brgame()
 	if source ~= client then return end
-	assert(theBriefcase and theBriefcase:getCarrier() == source, "Objective hit - the briefcase does not exist or the carrier isn't the guy who hit the objective")---asserts, but it's ok since client has multiple hits in one short period
-	assert(not settings.teams or isPlayerOnValidTeam(source), "Player not on valid team")
+	if not theBriefcase or theBriefcase:getCarrier() ~= client then return end
+	if settings.teams and not isPlayerOnValidTeam(client) then return end
 	if ( not settings.onfootonly or not isPedInVehicle ( source ) ) then
 		debugMessage("Removing carrier " .. getPlayerName(source) .. " due to objective hit.")
 		removeCarrier(source, 2)

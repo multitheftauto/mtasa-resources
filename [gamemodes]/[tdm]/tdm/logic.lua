@@ -230,6 +230,7 @@ addEventHandler ( "onPickupUse", root,
 
 addEvent ( "doSetColtStat", true )
 function setColtStat ( fullSkill, player )
+	if type(fullSkill) ~= "boolean" or (client and source ~= client) then return end
 	local stat = fullSkill and 999 or 900
 	player = client or player or source
 	setPedStat ( player, 69, stat )

@@ -681,11 +681,13 @@ addEvent('onPlayerReachCheckpointInternal', true)
 addEventHandler('onPlayerReachCheckpointInternal', root,
 	function(checkpointNum)
 		if checkClient( false, source, 'onPlayerReachCheckpointInternal' ) then return end
+		if type(checkpointNum) ~= "number" or checkpointNum % 1 ~= 0 or checkpointNum < 1 or checkpointNum > #g_Checkpoints then return end
         if not stateAllowsCheckpoint() then
             return
         end
 		local vehicle = g_Vehicles[source]
 		local checkpoint = g_Checkpoints[checkpointNum]
+		if not checkpoint or not isElement(vehicle) then return end
 		if checkpoint.vehicle then
 			if getElementModel(vehicle) ~= tonumber(checkpoint.vehicle) then
 				clientCall(source, 'removeVehicleNitro')
@@ -712,14 +714,16 @@ addEventHandler('onPlayerReachCheckpointInternal', root,
 addEvent('onPlayerPickUpRacePickup')
 addEvent('onPlayerPickUpRacePickupInternal', true)
 addEventHandler('onPlayerPickUpRacePickupInternal', root,
-	function(pickupID, respawntime)
+	function(pickupID)
 		if checkClient( false, source, 'onPlayerPickUpRacePickupInternal' ) then return end
+		if type(pickupID) ~= "string" and (type(pickupID) ~= "number" or pickupID % 1 ~= 0) then return end
 		local pickup = g_Pickups[table.find(g_Pickups, 'id', pickupID)]
 		local vehicle = g_Vehicles[source]
-		if not pickup or not vehicle then return end
-		if respawntime and tonumber(respawntime) >= 50 and not pickup.isRespawning then
+		if not pickup or not isElement(vehicle) or pickup.isRespawning then return end
+		local respawntime = tonumber(pickup.respawn)
+		if respawntime and respawntime >= 50 then
 			pickup.isRespawning = true
-			TimerManager.createTimerFor("map"):setTimer(ServerLoadPickup, tonumber(respawntime), 1, pickupID)
+			TimerManager.createTimerFor("map"):setTimer(ServerLoadPickup, respawntime, 1, pickupID)
 			clientCall(root, 'unloadPickup', pickupID)
 		end
 		if pickup.type == 'nitro' then
@@ -990,6 +994,7 @@ addEvent('onClientRequestSpectate', true)
 addEventHandler('onClientRequestSpectate', root,
 	function(enable)
 		if checkClient( false, source, 'onClientRequestSpectate' ) then return end
+		if type(enable) ~= "boolean" then return end
 		-- Checks if switching on
 		local player = source
 		if enable then
@@ -1058,6 +1063,7 @@ addEvent('onClientNotifySpectate', true)
 addEventHandler('onClientNotifySpectate', root,
 	function(enable)
 		if checkClient( false, source, 'onClientNotifySpectate' ) then return end
+		if type(enable) ~= "boolean" then return end
 		setPlayerSpectating(source, enable)
 	end
 )

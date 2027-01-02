@@ -61,7 +61,7 @@ end
 
 addEvent("dojoinTeam1",true )
 function joinTeam1( player )
-	player = client or player
+	if client and (source ~= client or player ~= client) then return end
 	if (countPlayersInTeam(team1) - countPlayersInTeam(team2) > balanceamount) then
 		outputChatBox("Can't join RED too many players", player, 255, 69, 0)
 		triggerClientEvent(player,"doshowTeamWindow",player)
@@ -73,7 +73,7 @@ addEventHandler ( "dojoinTeam1", root, joinTeam1 )
 
 addEvent("dojoinTeam2",true )
 function joinTeam2( player )
-	player = client or player
+	if client and (source ~= client or player ~= client) then return end
 	if (countPlayersInTeam(team2) - countPlayersInTeam(team1) > balanceamount) then
 		outputChatBox("Can't join BLUE too many players", player, 255, 69, 0)
 		triggerClientEvent(player,"doshowTeamWindow",player)
@@ -285,7 +285,7 @@ end
 addEvent ("domercspawn", true )
 
 function mercspawn(thisplayer)
-	thisplayer = client or thisplayer
+	if client and (source ~= client or thisplayer ~= client) then return end
 	currentmap = call(getResourceFromName"mapmanager","getRunningGamemodeMap")
 	local mapinterior = get(getResourceName(currentmap)..".#interior")
 	if mapinterior == false then
@@ -319,7 +319,7 @@ addEventHandler ( "domercspawn", root, mercspawn )
 addEvent ("dospyspawn", true )
 
 function spyspawn(thisplayer)
-	thisplayer = client or thisplayer
+	if client and (source ~= client or thisplayer ~= client) then return end
 	currentmap = call(getResourceFromName"mapmanager","getRunningGamemodeMap")
 	local mapinterior = get(getResourceName(currentmap)..".#interior")
 	if mapinterior == false then
@@ -352,8 +352,15 @@ addEventHandler ( "dospyspawn", root, spyspawn )
 
 addEvent ( "givetheguns",true )
 
+local primaryWeapons = { ["spaz-12"] = true, m4 = true, shotgun = true, sniper = true, ak47 = true, rifle = true }
+local secondaryWeapons = { ["desert eagle"] = true, pistols = true, uzis = true, ["tec-9s"] = true, silenced = true }
+local throwables = { grenade = true, satchel = true, teargas = true, molotov = true }
+local gadgets = { ["radar burst"] = true, goggles = true, ["prox mine"] = true, camera = true, shield = true, cloak = true, armor = true }
+
 function gearup (thisplayer, primarySelection, secondarySelection, throwableSelection, spygadgetSelection)
-	thisplayer = client or thisplayer
+	if not primaryWeapons[primarySelection] or not secondaryWeapons[secondarySelection] then return end
+	if not throwables[throwableSelection] or not gadgets[spygadgetSelection] then return end
+	if client and (source ~= client or thisplayer ~= client) then return end
 	setPedStat ( thisplayer, 69, 999 )
 	setPedStat ( thisplayer, 70, 999 )
 	setPedStat ( thisplayer, 71, 999 )

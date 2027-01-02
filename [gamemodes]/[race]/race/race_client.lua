@@ -553,7 +553,7 @@ function handleHitPickup(pickup)
 	elseif pickup.type == 'repair' then
 		fixVehicle(g_Vehicle)
 	end
-	triggerServerEvent('onPlayerPickUpRacePickupInternal', localPlayer, pickup.id, pickup.respawn)
+	triggerServerEvent('onPlayerPickUpRacePickupInternal', localPlayer, pickup.id)
 	playSoundFrontEnd(46)
 end
 

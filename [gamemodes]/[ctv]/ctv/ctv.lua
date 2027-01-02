@@ -198,6 +198,7 @@ end
 addEvent('onVanDrown', true)
 addEventHandler('onVanDrown', root,
 	function()
+		if not client or source ~= van or not isElement(van) then return end
 		if getElementHealth(van) > 250 then
 			blowVehicle(van)
 			triggerEvent('onVehicleExplode', van)

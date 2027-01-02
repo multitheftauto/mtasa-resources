@@ -341,6 +341,8 @@ end
 addEvent('onClientRequestToptimesUpdates', true)
 addEventHandler('onClientRequestToptimesUpdates', root,
 	function( bOn, clientRevision )
+		if not client or source ~= client or type(bOn) ~= "boolean" then return end
+		if type(clientRevision) ~= "number" or clientRevision % 1 ~= 0 or clientRevision < -1 then return end
 		g_SToptimesManager:doOnClientRequestToptimesUpdates( client, bOn, clientRevision )
 	end
 )

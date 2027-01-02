@@ -12,16 +12,12 @@ end
 
 addEvent('onServerCall_race', true)
 addEventHandler('onServerCall_race', resourceRoot,
-	function(fnName, ...)
-		if not client then return end
-		if fnName == 'setElementPosition' and (not g_Vehicles[client] or (...) ~= g_Vehicles[client]) then return end
-		if g_AllowedRPCFunctions[fnName] then
-			local fn = _G
-			for i,pathpart in ipairs(fnName:split('.')) do
-				fn = fn[pathpart]
-			end
-			fn(...)
-		end
+	function(fnName, vehicle, x, y, z)
+		if not client or source ~= resourceRoot or fnName ~= "setElementPosition" then return end
+		if not g_AllowedRPCFunctions[fnName] or not isElement(vehicle) or vehicle ~= g_Vehicles[client] then return end
+		if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then return end
+		if not (math.abs(x) < math.huge and math.abs(y) < math.huge and math.abs(z) < math.huge) then return end
+		setElementPosition(vehicle, x, y, z)
 	end
 )
 

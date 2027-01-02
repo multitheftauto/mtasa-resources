@@ -22,6 +22,7 @@ end
 addEvent('onServerCall_rw', true)
 addEventHandler('onServerCall_rw', root,
 	function(fnName, ...)
+		if not client or source ~= client or type(fnName) ~= "string" then return end
 		if g_AllowedRPCFunctions[fnName] then
 			local fn = _G
 			for i,pathpart in ipairs(fnName:split('.')) do

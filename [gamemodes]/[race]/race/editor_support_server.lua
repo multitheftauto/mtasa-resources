@@ -39,9 +39,9 @@ if isEditor() then
 	addEvent('onEditorSelectCustomVehicle',true)
 	addEventHandler('onEditorSelectCustomVehicle', resourceRoot,
 		function(player, vehicle)
-			if player ~= client then return end
+			if not client or player ~= client or source ~= resourceRoot or not isElement(g_Vehicles[client]) then return end
 			-- See if custom vehicle selected in F1 menu
-			if getElementType(vehicle) == "vehicle" then
+			if isElement(vehicle) and getElementType(vehicle) == "vehicle" then
 				local x,y,z = getElementPosition(player)
 				local distance = getDistanceBetweenPoints3D(x, y, z, getElementPosition(vehicle))
 				-- Is nearby, not mine and has no driver?
@@ -60,9 +60,10 @@ if isEditor() then
 	addEvent('onEditorSelectMapVehicle',true)
 	addEventHandler('onEditorSelectMapVehicle', resourceRoot,
 		function(player, dir)
-			if player ~= client then return end
+			if not client or player ~= client or source ~= resourceRoot or not isElement(g_Vehicles[client]) then return end
 			local vehicle = g_Vehicles[client]
 
+			if dir ~= nil and dir ~= -1 and dir ~= 1 then return end
 			if not dir then
 				-- Last used custom model
 				local modelid = getElementData( player, "race.editor.lastCustomVehicle" )
@@ -106,7 +107,9 @@ if isEditor() then
 	addEvent('onEditorChangeForCheckpoint',true)
 	addEventHandler('onEditorChangeForCheckpoint', resourceRoot,
 		function(player, checkpointNum)
-			if player ~= client then return end
+			if not client or player ~= client or source ~= resourceRoot or not isElement(g_Vehicles[client]) then return end
+			if type(checkpointNum) ~= "number" or checkpointNum % 1 ~= 0 or checkpointNum < 0 or checkpointNum >= #g_Checkpoints then return end
+			if not g_Spawnpoints[1] then return end
 			-- Starting from cp, go backwards until a vehicle change is found
 			local vehicle = g_Vehicles[player]
 			fixVehicle(vehicle)

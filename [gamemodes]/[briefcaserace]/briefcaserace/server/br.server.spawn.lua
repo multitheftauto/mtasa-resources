@@ -170,6 +170,7 @@ end
 
 -- triggered by client
 function onPlayerTeamSelect(team)
+	if not isElement(team) or getElementType(team) ~= "team" then return end
 	if source ~= client then return end
 	if (isTeamValid(team)) then
 		local refuse = false

@@ -617,6 +617,7 @@ function destroyBlipsAttachedTo(player)
 end
 
 function Event_clientScriptLoaded ( player )
+	if client and (source ~= root or player ~= client) then return end
 	player = client or player
 
 

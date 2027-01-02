@@ -148,6 +148,9 @@ end
 addEvent( "onDebug", true )
 addEventHandler( "onDebug", resourceRoot,
 	function( msg, mapname, extra )
+		if not client or type(msg) ~= "string" or type(mapname) ~= "string" then return end
+		if extra ~= nil and type(extra) ~= "string" then return end
+		if msg:find("%c") or mapname:find("%c") or (extra and extra:find("%c")) then return end
 		outputDebugServer( "[CLIENT " .. tostring(getPlayerName(client)) .. "] " .. tostring( msg ), mapname, nil, extra )
 	end,
 	false
