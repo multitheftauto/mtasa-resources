@@ -39,6 +39,13 @@ end
 addEvent("aScreenShot",true)
 addEventHandler("aScreenShot",root,
 	function (action,player,arg1)
+		if not client or source ~= client or type(action) ~= "string" then return end
+		if action == "new" and (not isElement(player) or getElementType(player) ~= "player") then return end
+		if action == "delete" or action == "view" then
+			player = tonumber(player)
+			if not player or player % 1 ~= 0 or player < 0 then return end
+			if action == "view" and type(arg1) ~= "string" then return end
+		end
 		local admin = client
 		if not isElement(admin) then return end
 		if not action then return end

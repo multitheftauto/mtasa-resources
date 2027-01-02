@@ -5,7 +5,7 @@ local function validSirenTable(sirens)
 		if type(index) ~= "number" or index % 1 ~= 0 or index < 1 or index > #sirens then return false end
 		if type(siren) ~= "table" then return false end
 		for key, value in pairs(siren) do
-			if type(value) ~= "number" or not (math.abs(value) < math.huge) then return false end
+			if type(value) ~= "number" or value ~= value or math.abs(value) >= math.huge then return false end
 			if key ~= "x" and key ~= "y" and key ~= "z" then
 				if key ~= "Red" and key ~= "Green" and key ~= "Blue" and key ~= "Alpha" and key ~= "Min_Alpha" then return false end
 				if value < 0 or value > 255 then return false end

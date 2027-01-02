@@ -261,13 +261,14 @@ end
 addEvent("aClientPerformanceUpdate", true)
 addEventHandler("aClientPerformanceUpdate", root,
     function(fps)
+        if not client or source ~= client then return end
         local playerData = aPlayers[client]
         if not playerData then
             return
         end
 
         local numericFPS = tonumber(fps)
-        if (not numericFPS) or numericFPS < 0 or numericFPS > 500 then
+        if not numericFPS or numericFPS % 1 ~= 0 or numericFPS < 0 or numericFPS > 500 then
             return
         end
 
@@ -311,11 +312,158 @@ function aAction(type, action, admin, player, data, more)
     end
 end
 
+local function isPlayerTarget(player)
+    return isElement(player) and getElementType(player) == "player"
+end
+
+local function isFinite(value)
+    local number = tonumber(value)
+    return number and math.abs(number) < math.huge
+end
+
+local function isInteger(value, minimum, maximum)
+    local number = tonumber(value)
+    return number and number % 1 == 0 and number >= minimum and number <= maximum
+end
+
+local function validPlayerAction(player, action, data, extra)
+    if not isPlayerTarget(player) or type(action) ~= "string" then return false end
+    if action == "warpto" then
+        return isPlayerTarget(data) or (type(data) == "table" and isFinite(data[1]) and isFinite(data[2]) and isFinite(data[3]))
+    elseif action == "setteam" then
+        return isElement(data) and getElementType(data) == "team"
+    elseif action == "setstat" then
+        return isInteger(data, 0, 300) and isFinite(extra)
+    elseif action == "giveweapon" then
+        return isInteger(data, 0, 46) and isInteger(extra, 0, 2147483647)
+    elseif action == "givevehicle" then
+        return isInteger(data, 400, 611)
+    elseif action == "setdimension" then
+        return isInteger(data, 0, 65535)
+    elseif action == "setskin" then
+        return isInteger(data, 0, 312)
+    elseif action == "sethealth" or action == "setarmour" or action == "setmoney" or action == "slap" then
+        return isFinite(data)
+    elseif action == "setnick" or action == "shout" or action == "kick" then
+        return type(data) == "string"
+    elseif action == "setinterior" then
+        return type(data) == "string" or isFinite(data)
+    elseif action == "setgroup" then
+        return type(data) == "boolean" and type(extra) == "string" and aclGetGroup(extra)
+    elseif action == "ban" then
+        return type(data) == "string"
+    elseif action == "getscreen" then
+        return data == nil or data == SCREENSHOT_QLOW or data == SCREENSHOT_QMEDIUM or data == SCREENSHOT_QHIGH
+    end
+    return aFunctions.player[action] ~= nil
+end
+
+local function validVehicleAction(player, action, data)
+    if not isPlayerTarget(player) or type(action) ~= "string" then return false end
+    if action == "customize" then
+        if type(data) ~= "table" then return false end
+        if data[1] == "remove" then return true end
+        for _, upgrade in ipairs(data) do
+            if upgrade ~= "all" and not isInteger(upgrade, 1000, 1193) then return false end
+        end
+        return true
+    elseif action == "setpaintjob" then
+        return isInteger(data, 0, 3)
+    elseif action == "setcolor" then
+        if type(data) ~= "table" then return false end
+        for i = 1, 4 do
+            if not isInteger(data[i], 0, 126) then return false end
+        end
+        return true
+    end
+    return action == "repair" or action == "blowvehicle" or action == "destroyvehicle"
+end
+
+local function validReport(action, data)
+    if action == "new" then
+        return type(data) == "table" and type(data.category) == "string" and type(data.subject) == "string"
+            and type(data.message) == "string" and (not data.suspect or type(data.suspect) == "string")
+    elseif action == "delete" then
+        if type(data) ~= "table" or type(data[2]) ~= "table" then return false end
+        data = data[1]
+    elseif action ~= "read" then
+        return action == "get"
+    end
+    return type(data) == "number" and data % 1 == 0 and data >= 1
+end
+
+local configRanges = {
+    max_player_triggered_events_per_interval = {1, 1000},
+    player_triggered_event_interval = {50, 5000},
+    camera_sync_interval = {50, 4000},
+    player_sync_interval = {50, 4000},
+    keysync_analog_sync_interval = {50, 4000},
+    keysync_mouse_sync_interval = {50, 4000},
+    ped_sync_interval = {50, 4000},
+    unoccupied_vehicle_sync_interval = {50, 4000},
+    lightweight_sync_interval = {200, 4000}
+}
+
+local function validConfig(config)
+    if type(config) ~= "table" then return false end
+    for name, value in pairs(config) do
+        if type(value) ~= "string" then return false end
+        local range = configRanges[name]
+        if range then
+            if not isInteger(value, range[1], range[2]) then return false end
+        elseif name == "bandwidth_reduction" then
+            if value ~= "none" and value ~= "medium" and value ~= "maximum" then return false end
+        elseif name == "bullet_sync" then
+            if value ~= "0" and value ~= "1" then return false end
+        elseif name ~= "minclientversion" and name ~= "recommendedclientversion" then
+            return false
+        end
+    end
+    return true
+end
+
+local function validResourceAction(name, action, setting, value)
+    if type(name) ~= "string" or type(action) ~= "string" then return false end
+    if action == "setsetting" then return type(setting) == "string" and type(value) == "string" end
+    if action == "resetsetting" then return type(setting) == "string" end
+    return action == "start" or action == "stop" or action == "restart"
+end
+
+local function validTeamAction(action, name, r, g, b)
+    if action == "destroyteam" then return isElement(name) and getElementType(name) == "team" end
+    return action == "createteam" and type(name) == "string" and name ~= ""
+        and isInteger(r, 0, 255) and isInteger(g, 0, 255) and isInteger(b, 0, 255)
+end
+
+local function validServerAction(action, data, extra)
+    if type(action) ~= "string" then return false end
+    if action == "setconfig" then
+        return validConfig(data)
+    elseif action == "setworldproperty" or action == "setglitch" then
+        return type(data) == "string" and (extra == "on" or extra == "off")
+    elseif action == "setblurlevel" or action == "setheathazelevel" then
+        return isInteger(data, 0, 255)
+    elseif action == "setpingkicker" or action == "setfpskicker" or action == "setidlekicker" then
+        return isFinite(data)
+    elseif action == "settime" then
+        return isInteger(data, 0, 23) and isInteger(extra, 0, 59)
+    elseif action == "setweather" or action == "blendweather" then
+        return isInteger(data, 0, 255)
+    elseif action == "setgamespeed" or action == "setgravity" or action == "setwaveheight" or action == "setfpslimit" then
+        return isFinite(data)
+    elseif action == "setgame" or action == "setmap" or action == "setpassword" then
+        return type(data) == "string"
+    end
+    return aFunctions.server[action] ~= nil
+end
+
+
 addEvent("aTeam", true)
 addEventHandler(
     "aTeam",
     root,
     function(action, name, ...)
+        if client and (source ~= client or not validTeamAction(action, name, ...)) then return end
         if not client then
             client = source
         end
@@ -341,6 +489,7 @@ addEventHandler(
     "aPlayer",
     root,
     function(player, action, ...)
+        if client and (source ~= client or not validPlayerAction(player, action, ...)) then return end
         if not client then
             client = source
         end
@@ -368,6 +517,7 @@ addEventHandler(
     "aVehicle",
     root,
     function(player, action, ...)
+        if client and (source ~= client or not validVehicleAction(player, action, ...)) then return end
 		if not client then
             client = source
         end
@@ -412,6 +562,7 @@ addEventHandler(
     "aResource",
     root,
     function(name, action, ...)
+        if client and (source ~= client or not validResourceAction(name, action, ...)) then return end
         if not client then
             client = source
         end
@@ -444,6 +595,7 @@ addEventHandler(
     "aServer",
     root,
     function(action, ...)
+        if client and (source ~= client or not validServerAction(action, ...)) then return end
         if not client then
             client = source
         end
@@ -469,12 +621,14 @@ addEventHandler(
     "aServerGlitchRefresh",
     root,
     function()
+        if not client or source ~= client then return end
         triggerClientEvent(client, "aClientRefresh", client, isGlitchEnabled("quickreload"), isGlitchEnabled("fastmove"), isGlitchEnabled("fastfire"), isGlitchEnabled("crouchbug"), isGlitchEnabled("highcloserangedamage"), isGlitchEnabled("hitanim"), isGlitchEnabled("fastsprint"), isGlitchEnabled("baddrivebyhitbox"), isGlitchEnabled("quickstand"), isGlitchEnabled("kickoutofvehicle_onmodelreplace"))
     end
 )
 
 addEvent("aServerConfigRefresh", true)
 addEventHandler("aServerConfigRefresh", root, function()
+    if not client or source ~= client then return end
     triggerClientEvent(client, "aClientConfigRefresh", client, getServerConfigSetting("minclientversion"), getServerConfigSetting("recommendedclientversion"), getServerConfigSetting("bandwidth_reduction"), getServerConfigSetting("bullet_sync"), getServerConfigSetting("max_player_triggered_events_per_interval"), getServerConfigSetting("camera_sync_interval"), getServerConfigSetting("player_sync_interval"), getServerConfigSetting("player_triggered_event_interval"), getServerConfigSetting("keysync_analog_sync_interval"), getServerConfigSetting("keysync_mouse_sync_interval"), getServerConfigSetting("ped_sync_interval"), getServerConfigSetting("unoccupied_vehicle_sync_interval"), getServerConfigSetting("lightweight_sync_interval"))
 end)
 
@@ -483,6 +637,7 @@ addEventHandler(
     "aMessage",
     root,
     function(action, data)
+        if client and (source ~= client or not validReport(action, data)) then return end
         if (action == "new") then
             local time = getRealTime()
             local id = #aReports + 1
@@ -534,6 +689,7 @@ addEventHandler(
     "aAdminChat",
     root,
     function(chat)
+		if client and source ~= client then return end
 		local sender = client or source -- This is not a security flaw, see the adminChatCommandName 2 functions below
         if not sender or not hasObjectPermissionTo(sender, "general.tab_adminchat", false) then
             return
@@ -560,7 +716,8 @@ addEventHandler(
     EVENT_ANONYMOUS_UPDATE,
     root,
     function(state)
-        if (hasObjectPermissionTo(client, "general.adminpanel", false)) then
+        if not client or source ~= client or type(state) ~= "boolean" then return end
+        if aPlayers[client] and hasObjectPermissionTo(client, "general.adminpanel", false) then
             aPlayers[client]["AnonymousAdmin"] = state
         end
     end
@@ -579,10 +736,9 @@ addEventHandler(
     "aMapWarp",
     resourceRoot,
     function(x, y, z)
+        if not client or source ~= resourceRoot then return end
         local pX, pY, pZ = tonumber(x), tonumber(y), tonumber(z)
-        if not pX or not pY or not pZ then
-            return
-        end
+        if not isFinite(pX) or not isFinite(pY) or not isFinite(pZ) then return end
 
         if (not hasObjectPermissionTo(client, "general.adminMapWarp", false)) then
             return

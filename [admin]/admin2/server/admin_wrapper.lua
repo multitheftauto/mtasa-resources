@@ -90,7 +90,7 @@ end
 function warp(p, to)
     local x, y, z, r, dim, int
     if type(to) == "table" then
-        x, y, z = unpack(to)
+        x, y, z = to[1], to[2], to[3]
         r, dim, int = 0, 0, 0
     else
         x, y, z = getElementPosition(to)

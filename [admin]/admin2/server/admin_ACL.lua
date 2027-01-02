@@ -300,13 +300,25 @@ local aACLFunctions = {
 addEvent(EVENT_ACL, true)
 addEventHandler(EVENT_ACL, root,
     function(action, ...)
+        if not client or client ~= source or not aACLFunctions[action] then return end
         if not hasObjectPermissionTo( client, "general.tab_acl", false ) then
             outputServerLog( ( "[ADMIN SECURITY]: Player %s [%s %s] attempted to tamper with server ACL without proper rights" ):format( client.name, client.ip, client.serial ) )
             return
         end
-        if action then
-            aACLFunctions[action](...)
+        local operation, group, object = ...
+        if action == ACL_GROUPS then
+            if operation ~= nil and operation ~= ACL_GET and operation ~= ACL_ADD and operation ~= ACL_REMOVE then return end
+            if (operation == ACL_ADD or operation == ACL_REMOVE) and (type(group) ~= "string" or group == "") then return end
+        else
+            if type(group) ~= "string" or not aclGetGroup(group) then return end
+            if operation ~= ACL_GET and operation ~= ACL_ADD and operation ~= ACL_REMOVE then return end
+            if operation ~= ACL_GET and (type(object) ~= "string" or object == "") then return end
+            if operation == ACL_REMOVE then
+                if action == ACL_USERS and not object:match("^user%..+") then return end
+                if action == ACL_RESOURCES and not object:match("^resource%..+") then return end
+            end
         end
+        aACLFunctions[action](...)
     end
 )
 

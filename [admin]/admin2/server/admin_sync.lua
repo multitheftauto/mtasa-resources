@@ -16,11 +16,22 @@ local function hasClientPermissionTo(strRight)
     return true
 end
 
+local function validSyncRequest(kind, data)
+    if kind == SYNC_PLAYER then
+        return isElement(data) and getElementType(data) == "player" and aPlayers[client]
+    elseif kind == SYNC_RESOURCE then
+        return type(data) == "string" and getResourceFromName(data)
+    end
+    return kind == SYNC_PLAYERS or kind == SYNC_RESOURCES or kind == SYNC_ADMINS or kind == SYNC_SERVER
+        or kind == SYNC_BANS or kind == SYNC_MESSAGES or kind == SYNC_MUTES
+end
+
 addEvent(EVENT_SYNC, true)
 addEventHandler(
     EVENT_SYNC,
     root,
     function(type, data)
+        if client and (source ~= client or not validSyncRequest(type, data)) then return end
 
         if not hasClientPermissionTo("general.adminpanel") then
             return

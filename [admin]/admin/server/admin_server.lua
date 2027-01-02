@@ -577,8 +577,129 @@ function isAnonAdmin4Victim ( admin )
 	return false
 end
 
+local function isPlayerTarget(player)
+	return isElement(player) and getElementType(player) == "player"
+end
+
+local function isFinite(value)
+	local number = tonumber(value)
+	return number and math.abs(number) < math.huge
+end
+
+local function isInteger(value, minimum, maximum)
+	local number = tonumber(value)
+	return number and number % 1 == 0 and number >= minimum and number <= maximum
+end
+
+local function validPlayerAction(player, action, data, extra, useSerial)
+	if not isPlayerTarget(player) or type(action) ~= "string" then return false end
+	if action == "warpto" then
+		return isPlayerTarget(data) or (type(data) == "table" and isFinite(data[1]) and isFinite(data[2]) and isFinite(data[3]))
+	elseif action == "setteam" then
+		return isElement(data) and getElementType(data) == "team"
+	elseif action == "setstat" then
+		return isInteger(data, 0, 300) and isFinite(extra)
+	elseif action == "giveweapon" then
+		return isInteger(data, 0, 46) and isInteger(extra, 0, 2147483647)
+	elseif action == "givevehicle" then
+		return isInteger(data, 400, 611)
+	elseif action == "setdimension" then
+		return isInteger(data, 0, 65535)
+	elseif action == "setskin" then
+		return isInteger(data, 0, 312)
+	elseif action == "sethealth" or action == "setarmour" or action == "setmoney" or action == "slap" then
+		return isFinite(data)
+	elseif action == "setnick" or action == "shout" or action == "kick" then
+		return type(data) == "string"
+	elseif action == "setinterior" then
+		return type(data) == "string" or isFinite(data)
+	elseif action == "setgroup" then
+		return type(data) == "boolean"
+	elseif action == "ban" or action == "mute" then
+		return (data == nil or type(data) == "string") and (not extra or isInteger(extra, 0, 2147483647))
+			and (useSerial == nil or type(useSerial) == "boolean")
+	end
+	return action == "freeze" or action == "removefromteam" or action == "jetpack" or action == "warp"
+end
+
+local function validVehicleAction(player, action, data)
+	if not isPlayerTarget(player) or type(action) ~= "string" then return false end
+	if action == "customize" then
+		if type(data) ~= "table" then return false end
+		if data[1] == "remove" then return true end
+		for _, upgrade in ipairs(data) do
+			if upgrade ~= "all" and not isInteger(upgrade, 1000, 1193) then return false end
+		end
+		return true
+	elseif action == "setpaintjob" then
+		return isInteger(data, 0, 3)
+	elseif action == "setplates" then
+		return type(data) == "table" and type(data[1]) == "string"
+	elseif action == "setcolor" or action == "setlights" then
+		if type(data) ~= "table" then return false end
+		for i = 1, (action == "setlights" and 1 or 4) do
+			if type(data[i]) ~= "string" or not data[i]:match("^#?%x%x%x%x%x%x$") then return false end
+		end
+		return true
+	end
+	return action == "repair" or action == "blowvehicle" or action == "destroyvehicle"
+end
+
+local function validReport(action, data)
+	if action == "new" then
+		return type(data) == "table" and type(data.category) == "string" and type(data.subject) == "string"
+			and type(data.message) == "string" and (not data.suspect or type(data.suspect) == "string")
+	elseif action == "read" or action == "delete" then
+		return type(data) == "number" and data % 1 == 0 and data >= 1
+	end
+	return action == "get"
+end
+
+local function validServerAction(action, data, extra)
+	if type(action) ~= "string" then return false end
+	if action == "settime" then
+		return isInteger(data, 0, 23) and isInteger(extra, 0, 59)
+	elseif action == "setweather" or action == "blendweather" then
+		return isInteger(data, 0, 255)
+	elseif action == "setgamespeed" or action == "setgravity" or action == "setwaveheight" or action == "setfpslimit" then
+		return isFinite(data)
+	elseif action == "setgame" or action == "setmap" or action == "setwelcome" or action == "shutdown" or action == "setpassword" then
+		return type(data) == "string"
+	end
+	return action == "clearchat"
+end
+
+local function validAdminAction(action, cmd, name, value, option)
+	if action == "password" then
+		return type(cmd) == "string" and type(name) == "string" and type(value) == "string"
+	elseif action == "settings" then
+		if type(name) ~= "string" or not getResourceFromName(name) then return false end
+		return cmd == "getall" or (cmd == "change" and type(value) == "string" and type(option) == "string")
+	elseif action == "resourcelist" then
+		return type(cmd) == "string" and getResourceFromName(cmd)
+	elseif action == "sync" then
+		if cmd == "playeraclgroups" then return isPlayerTarget(name) end
+		return cmd == "aclgroups" or ((cmd == "aclobjects" or cmd == "aclrights") and type(name) == "string")
+	elseif action == "aclcreate" or action == "acldestroy" then
+		return (cmd == "group" or cmd == "acl") and type(name) == "string" and name ~= ""
+	elseif action == "acladd" or action == "aclremove" then
+		if type(name) ~= "string" or type(value) ~= "string" or value == "" then return false end
+		if option ~= nil and type(option) ~= "boolean" then return false end
+		if cmd == "right" then return aclGet(name) end
+		return aclGetGroup(name) and (cmd == "object" or (cmd == "acl" and aclGet(value)))
+	elseif action == "adminpanel" then
+		return cmd == "updateAnonymous" and type(name) == "boolean"
+	end
+	return false
+end
+
 addEvent ( "aTeam", true )
 addEventHandler ( "aTeam", root, function ( action, name, r, g, b )
+	if client then
+		if type(name) ~= "string" or name == "" then return end
+		if action ~= "createteam" and action ~= "destroyteam" then return end
+		if action == "createteam" and (not isInteger(r, 0, 255) or not isInteger(g, 0, 255) or not isInteger(b, 0, 255)) then return end
+	end
 	if checkClient( "command."..action, source, 'aTeam', action ) then
 		return
 	end
@@ -627,6 +748,8 @@ local aAdminRights = {
 }
 addEvent ( "aAdmin", true )
 addEventHandler ( "aAdmin", root, function ( action, ... )
+	if client and not validAdminAction(action, ...) then return end
+	local arg = { ... }
 	if not action then
 		return
 	end
@@ -656,13 +779,18 @@ addEventHandler ( "aAdmin", root, function ( action, ... )
 			local value = arg[4]
 			-- Get previous value
 			local settings = aGetResourceSettings( resName )
+			if not settings or not settings[name] then return end
 			local oldvalue = settings[name].current
 			-- Match type
 			local changed
 			if type(oldvalue) == 'boolean' then value = value=='true'   end
-			if type(oldvalue) == 'number'  then value = tonumber(value) end
+			if type(oldvalue) == 'number' then
+				if not isFinite(value) then return end
+				value = tonumber(value)
+			end
 			if type(oldvalue) == "table" then
 				value = fromJSON("[["..value.."]]")
+				if type(value) ~= "table" then return end
 				changed = not table.compare(value, oldvalue)
 			else
 				changed = value ~= oldvalue
@@ -893,7 +1021,7 @@ end
 function warp ( p, to )
 	local x, y, z, r, dim, int
 	if type ( to ) == "table" then
-		x, y, z = unpack ( to )
+		x, y, z = to[1], to[2], to[3]
 		r, dim, int = 0, 0, 0
 	else
 		x, y, z = getElementPosition ( to )
@@ -914,6 +1042,7 @@ end
 
 addEvent ( "aPlayer", true )
 addEventHandler ( "aPlayer", root, function ( player, action, data, additional, additional2 )
+	if client and not validPlayerAction(player, action, data, additional, additional2) then return end
 	if checkClient( "command."..action, source, 'aPlayer', action ) then return end
 	if not isElement( player ) then
 		return	-- Ignore if player is no longer valid
@@ -1207,7 +1336,7 @@ addEventHandler ( "aPlayer", root, function ( player, action, data, additional, 
 				warpPlayer ( source, player )
 			else
 				warpPlayer ( player, data )
-				mdata = type ( data ) == "table" and getZoneName ( unpack ( data ) ) or getPlayerName ( data )
+				mdata = type ( data ) == "table" and getZoneName ( data[1], data[2], data[3] ) or getPlayerName ( data )
 			end
 		else
 			action = nil
@@ -1226,6 +1355,7 @@ end
 
 addEvent ( "aVehicle", true )
 addEventHandler ( "aVehicle", root, function ( player, action, data )
+	if client and not validVehicleAction(player, action, data) then return end
 	if checkClient( "command."..action, source, 'aVehicle', action ) then return end
 	if ( hasObjectPermissionTo ( client or source, "command."..action, false ) ) then
 		if ( not player ) then return end
@@ -1309,6 +1439,10 @@ end
 
 addEvent ( "aResource", true )
 addEventHandler ( "aResource", root, function ( name, action )
+	if client and action ~= "stopall" then
+		if action ~= "start" and action ~= "stop" and action ~= "restart" and action ~= "delete" then return end
+		if type(name) ~= "string" or not getResourceFromName(name) then return end
+	end
 	if checkClient( "command."..action, source, 'aResource', action ) then return end
 	local pname = getPlayerName ( source )
 	if ( hasObjectPermissionTo ( client or source, "command."..action, false ) ) then
@@ -1346,6 +1480,7 @@ end )
 
 addEvent ( "aServer", true )
 addEventHandler ( "aServer", root, function ( action, data, data2 )
+	if client and not validServerAction(action, data, data2) then return end
 	if checkClient( "command."..action, source, 'aServer', action ) then return end
 	if ( hasObjectPermissionTo ( client or source, "command."..action, false ) ) then
 		local mdata = tostring ( data )
@@ -1468,6 +1603,8 @@ end
 addEvent ( "aMessage", true )
 addEventHandler ( "aMessage", root,
 function ( action, data )
+	if action == "read" or action == "delete" then data = tonumber(data) end
+	if client and not validReport(action, data) then return end
 	if checkClient( false, source, 'aMessage', action ) then
 		return
 	end
@@ -1532,6 +1669,7 @@ end
 
 addEvent ( "aModdetails", true )
 addEventHandler ( "aModdetails", resourceRoot, function ( action, player )
+	if not client or source ~= resourceRoot or action ~= "get" or not isPlayerTarget(player) then return end
 	if source ~= resourceRoot then return end
 	if checkClient( false, client, 'aModdetails', action ) then return end
 	if ( hasObjectPermissionTo ( client, "general.adminpanel", false ) ) then
@@ -1543,6 +1681,15 @@ end )
 
 addEvent ( "aBans", true )
 addEventHandler ( "aBans", root, function ( action, data, arg1, arg2, arg3 )
+	if client then
+		if type(data) ~= "string" or data == "" then return end
+		if (action == "banserial" or action == "unbanserial") and not isValidSerial(data:upper()) then return end
+		if action == "banip" or action == "banserial" then
+			if type(arg1) ~= "string" or type(arg2) ~= "string" or not isInteger(arg3, 0, 2147483647) then return end
+		elseif action ~= "unbanip" and action ~= "unbanserial" then
+			return
+		end
+	end
 	if checkClient( "command."..action, source, 'aBans', action ) then return end
 	if ( hasObjectPermissionTo ( client or source, "command."..action, false ) ) then
 		local mdata = ""
@@ -1599,6 +1746,7 @@ end )
 
 addEvent ( "aAdminChat", true )
 addEventHandler ( "aAdminChat", root, function ( chat )
+	if type(chat) ~= "string" then return end
 	if #chat > ADMIN_CHAT_MAXLENGTH then
 		return
 	end

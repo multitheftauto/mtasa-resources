@@ -191,7 +191,9 @@ function aSynchCoroutineFunc( type, data, typeOfTag, banSearchTag )
 				tableOut[i].reason = getBanReason(ban)
 				tableOut[i].unban = getUnbanTime(ban)
 				local tType = getNeededTagType (data[1],ban)
-				if getNeededTagType (data[1],ban) and string.match (string.lower(tType),string.lower(data[2])) then
+				local ok, match = pcall(string.match, string.lower(tType or ""), string.lower(data[2]))
+				if not ok then return end
+				if tType and match then
 					if (isElement(source)) then -- In case the source has quit during coroutine loading
 						if cnt <= maxBanCount then
 							cnt = cnt + 1
@@ -224,6 +226,19 @@ end
 
 addEvent("aSync", true)
 addEventHandler("aSync", root, function(typed, data)
+	if client then
+		if typed ~= "player" and typed ~= "players" and typed ~= "resources" and typed ~= "admins" and typed ~= "server"
+			and typed ~= "bans" and typed ~= "bansmore" and typed ~= "messages" and typed ~= "bansearch" then return end
+		if typed == "player" and (not isElement(data) or getElementType(data) ~= "player" or not aPlayers[data]) then return end
+		if typed == "bansearch" then
+			if type(data) ~= "table" or type(data[1]) ~= "string" or type(data[2]) ~= "string" then return end
+			local tag = data[1]
+			if tag ~= "Name" and tag ~= "IP" and tag ~= "Serial" and tag ~= "By" and tag ~= "Reason" then return end
+			data = {tag, data[2]}
+		elseif typed == "bansmore" or (typed == "bans" and data ~= nil) then
+			if type(data) ~= "number" or data % 1 ~= 0 or data < 0 then return end
+		end
+	end
 	aSyncCoroutine = coroutine.create(aSynchCoroutineFunc)
 	coroutine.resume(aSyncCoroutine, typed, data)
 

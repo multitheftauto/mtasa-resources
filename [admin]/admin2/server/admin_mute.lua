@@ -206,6 +206,18 @@ function aGetMutesList()
 end
 
 function handleMuteRequest(action, data)
+    if client then
+        if type(data) ~= "table" then return end
+        if action == "mute" then
+            if not isElement(data.player) or getElementType(data.player) ~= "player" then return end
+            if type(data.reason) ~= "string" or type(data.duration) ~= "number" then return end
+            if data.duration % 1 ~= 0 or data.duration < 0 or data.duration > 2147483647 then return end
+        elseif action == "unmute" then
+            if type(data.serial) ~= "string" or #data.serial ~= 32 or not data.serial:match("^%x+$") then return end
+        else
+            return
+        end
+    end
     -- Basic security check
     if ( client and source ~= client ) then
         return
@@ -262,7 +274,7 @@ function handleMuteRequest(action, data)
                 aRemoveUnmuteTimer( data.serial ) -- if not found remove his serial from table
             end
 
-            aAction( "player", "unmute", source, ( player and data.player or mute.name ) )
+            aAction( "player", "unmute", source, ( player or mute.name ) )
         end
     end
 end

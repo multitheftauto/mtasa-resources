@@ -35,7 +35,7 @@ local function processAttachData(attachData)
 		local attachDataValue = attachData[attachDataID]
 		local attachDataNumber = typeCheck(attachDataValue, "number")
 
-		if not attachDataNumber or not (math.abs(attachDataValue) < math.huge) then
+		if not attachDataNumber or attachDataValue ~= attachDataValue or math.abs(attachDataValue) >= math.huge then
 			return false
 		end
 	end

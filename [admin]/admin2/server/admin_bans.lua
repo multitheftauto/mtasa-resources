@@ -111,7 +111,19 @@ function getBanData(ban)
     return t
 end
 
+local function validBanRequest(action, data)
+    if action == "unban" then return type(data) == "string" and data:match("^%d+$") ~= nil end
+    if action ~= "ban" or type(data) ~= "table" then return false end
+    if data.player and (not isElement(data.player) or getElementType(data.player) ~= "player") then return false end
+    if data.playerName and type(data.playerName) ~= "string" then return false end
+    if type(data.ip) ~= "string" or type(data.serial) ~= "string" or type(data.reason) ~= "string" then return false end
+    if data.ip == "" and data.serial == "" then return false end
+    if data.serial ~= "" and (#data.serial ~= 32 or not data.serial:match("^%x+$")) then return false end
+    return type(data.duration) == "number" and data.duration % 1 == 0 and data.duration >= 0 and data.duration <= 2147483647
+end
+
 local function handleBanRequest(action, data)
+    if client and not validBanRequest(action, data) then return end
     -- TODO: add commands 'ban' and 'unban'
     -- Basic security check
     if client and source ~= client then
@@ -131,7 +143,7 @@ local function handleBanRequest(action, data)
             ban = banPlayer(data.player, data.ip ~= "" and true, false, data.serial ~= "" and true, source, data.reason, data.duration)
         else
             ban = addBan(data.ip ~= "" and data.ip or nil, nil, data.serial ~= "" and data.serial or nil, source, data.reason, data.duration)
-            if data.playerName then
+            if ban and data.playerName then
                 setBanNick(ban, data.playerName)
             end
         end

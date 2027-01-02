@@ -752,7 +752,7 @@ function aClientGUITabSwitched( selectedTab )
 			-- Handle initial update of map list
 			if guiGridListGetRowCount( aTabMap.MapList ) == 0 then
 				if ( hasPermissionTo ( "command.listresources" ) ) then
-					triggerServerEvent ( "getMaps_s", localPlayer, localPlayer, true )
+					triggerServerEvent ( "getMaps_s", localPlayer, true )
 				end
 			end
 		elseif selectedTab == aTab4.Tab then

@@ -36,6 +36,8 @@ addEventHandler("onPlayerQuit", root,
 addEvent("ipb.toggle", true)
 addEventHandler("ipb.toggle", root,
     function (enabled, category)
+        if not client or source ~= client or type(enabled) ~= "boolean" then return end
+        if category ~= nil and category ~= false and type(category) ~= "string" then return end
         if enabled and client:hasIPBAccess() then
             addListener(client)
 
@@ -53,6 +55,7 @@ addEventHandler("ipb.toggle", root,
 addEvent("ipb.updateCategory", true)
 addEventHandler("ipb.updateCategory", root,
     function (category)
+        if not client or source ~= client or type(category) ~= "string" then return end
         if not isListening(client) then
             return
         end
@@ -65,6 +68,7 @@ addEventHandler("ipb.updateCategory", root,
 addEvent("ipb.updateOptions", true)
 addEventHandler("ipb.updateOptions", root,
     function (options)
+        if not client or source ~= client or type(options) ~= "string" then return end
         if not isListening(client) then
             return
         end
@@ -77,6 +81,7 @@ addEventHandler("ipb.updateOptions", root,
 addEvent("ipb.updateFilter", true)
 addEventHandler("ipb.updateFilter", root,
     function (filter)
+        if not client or source ~= client or type(filter) ~= "string" then return end
         if not isListening(client) then
             return
         end

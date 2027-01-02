@@ -29,7 +29,7 @@ local function validFrameValue(key, value)
 	if key == "s" or key == "lg" then return type(value) == "boolean" end
 	if key == "k" then return controls[value] end
 	if key == "i" then return value == "n" or value == "r" end
-	if type(value) ~= "number" or not (math.abs(value) < math.huge) then return false end
+	if type(value) ~= "number" or value ~= value or math.abs(value) >= math.huge then return false end
 	if key == "m" then return value % 1 == 0 and value >= 400 and value <= 611 end
 	if key == "p" then return value % 1 == 0 and value >= 0 and value <= 312 end
 	return true

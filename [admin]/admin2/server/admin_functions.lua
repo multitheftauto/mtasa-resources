@@ -463,7 +463,7 @@ aFunctions = {
         end,
         ["warpto"] = function(player, data)
             warpPlayer(player, data)
-            return true, type(data) == "table" and getZoneName(unpack(data)) or getPlayerName(data)
+            return true, type(data) == "table" and getZoneName(data[1], data[2], data[3]) or getPlayerName(data)
         end
     },
     vehicle = {

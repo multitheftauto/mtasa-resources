@@ -127,7 +127,8 @@ function placecamball(x, y, z)
 	local player = client
 	local px, py, pz = getElementPosition(player)
 	-- The client places the camera one unit away. Allow for movement during transit.
-	if not ((px - x)^2 + (py - y)^2 + (pz - z)^2 <= 25) then return end
+	local distanceSquared = (px - x)^2 + (py - y)^2 + (pz - z)^2
+	if distanceSquared ~= distanceSquared or distanceSquared > 25 then return end
 	local camball = createObject ( 3106, x, y, z )
 	local camcol = createColSphere ( x, y, z, 1 )
 	setElementData ( camcol, "camowner", player )

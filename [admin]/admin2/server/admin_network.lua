@@ -46,6 +46,7 @@ addEventHandler(
     EVENT_NETWORK,
     root,
     function(action, ...)
+        if not client or source ~= client or action ~= NETWORK_REQUEST then return end
         if (networkFunctions[action]) then
             local c = coroutine.create(networkFunctions[action])
             sourceCoroutine = c

@@ -31,9 +31,18 @@ end
 ---------------------------------------------------------
 -- Change from client
 ---------------------------------------------------------
+local panelOptions = {
+	["blockmods.type"] = { none=true, all=true, models_anims=true, weapons=true, players=true, custom=true },
+	["minclientconfig.type"] = { none=true, latest=true, release=true, custom=true }
+}
+
 addEvent( "onAcpSettingsChange", true )
 addEventHandler( "onAcpSettingsChange", resourceRoot,
 	function( name, value )
+		if not client or source ~= resourceRoot or type(name) ~= "string" or type(value) ~= "string" then return end
+		if name ~= "blockmods.customText" and name ~= "minclientconfig.customText" then
+			if not panelOptions[name] or not panelOptions[name][value] then return end
+		end
 		if not isPlayerAllowedHere(client) then return false end
 		setPanelSetting( name, value )
 	end

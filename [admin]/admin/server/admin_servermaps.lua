@@ -9,6 +9,7 @@
 **************************************]]
 
 function getServerMaps (loadList)
+	if client and type(loadList) ~= "boolean" then return end
 	if checkClient( true, source, 'getServerMaps' ) then return end
 	local tableOut = {}
 
@@ -58,6 +59,10 @@ addEvent("getMaps_s", true)
 addEventHandler("getMaps_s", root, getServerMaps)
 
 function startGamemodeMap(gamemode, map)
+	if client then
+		if type(gamemode) ~= "string" or type(map) ~= "string" or not getResourceFromName(map) then return end
+		if gamemode ~= "no gamemode" and not getResourceFromName(gamemode) then return end
+	end
 	if checkClient( true, source, 'startGamemodeMap' ) then return end
 
 	local mapmanager = getResourceFromName("mapmanager")
@@ -92,6 +97,12 @@ addEvent("startGamemodeMap_s", true)
 addEventHandler("startGamemodeMap_s", root, startGamemodeMap)
 
 function deleteRevertMap(delete, mapResName, mapName)
+	if client then
+		if type(delete) ~= "boolean" or type(mapResName) ~= "string" or type(mapName) ~= "string" then return end
+		local mapResource = getResourceFromName(mapResName)
+		if not mapResource or getResourceInfo(mapResource, "type") ~= "map" then return end
+		mapResName = getResourceName(mapResource)
+	end
 	if checkClient( true, source, 'deleteRevertMap' ) then return end
 	outputDebugString("delete = "..tostring(delete).." mapResName = "..tostring(mapResName).." mapName = "..tostring(mapName))
 	if mapResName then
@@ -133,6 +144,7 @@ addEventHandler("deleteRevertMap_s", root, deleteRevertMap)
 
 
 function setNextMap(mapName)
+	if type(mapName) ~= "string" or mapName == "" then return end
 	if checkClient( true, source, 'setNextMap', mapName ) then return end
 	executeCommandHandler("nextmap", source, mapName)
 end
