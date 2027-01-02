@@ -287,7 +287,7 @@ function GUI:fill(mode, columns, rows)
     if mode == STATS_MODE_NEW_LISTENER or mode == STATS_MODE_CATEGORY_CHANGE or mode == STATS_MODE_OPTIONS_CHANGE or mode == STATS_MODE_FILTER_CHANGE then
         self.statistics:wipe()
 
-        for index, columnName in pairs(columns) do
+        for index, columnName in ipairs(columns) do
             self.statistics:addColumn(columnName, 0.2)
         end
     end

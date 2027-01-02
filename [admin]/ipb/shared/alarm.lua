@@ -9,6 +9,7 @@ function saveHighCPUResources()
     local columns, rows = getPerformanceStats("Lua timing")
     local saveHighCPUResourcesAmount = tonumber(g_Settings["SaveHighCPUResourcesAmount"]) or 10
 
+    local playerCount
     for index, row in pairs(rows) do
         local usageText = row[2]:gsub("[^0-9%.]", "")
         local usage = tonumber(usageText) or 0
@@ -28,7 +29,8 @@ function saveHighCPUResources()
             end
 
             -- Record this high usage to table
-            table.insert(g_HighUsageResources, 1, {row[1], row[2], getDateTimeString()})
+            playerCount = playerCount or #getElementsByType("player")
+            table.insert(g_HighUsageResources, 1, {row[1], row[2], getDateTimeString(), playerCount})
 
             -- Make sure it won't get too big
             table.remove(g_HighUsageResources, 1000)
